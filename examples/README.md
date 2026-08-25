@@ -72,7 +72,7 @@ dependencies:
 
 The programs use empty configs and remove their servers on exit.
 
-- `quickstart` owns a new temporary socket directory.
+- `quickstart` and `fast-path` own new temporary socket directories.
 - Other programs use dedicated socket names: choose an unused name before
   running one, since an existing server on that socket can be modified or
   killed.
@@ -91,6 +91,12 @@ one the examples use when you run them:
 ```console
 $ go -C examples test ./...
 ```
+
+The documentation supervisor can run a supported example test on a daemon it
+lends. It runs `go test -v` for one package with `LIBTMUX_ARENA_DESCRIPTOR`,
+`LIBTMUX_ARENA_ARTIFACT`, `LIBTMUX_SOCKET_PATH` and `LIBTMUX_TMUX_BIN`. The test
+runs against the specified socket, prints a `LIBTMUX_ARENA_EVIDENCE=` record
+and leaves the supervisor's daemon running.
 
 They are a module of their own, so an example's dependency never reaches the
 library's `go.mod`. [CONTRIBUTING.md](../.github/CONTRIBUTING.md#generated-documentation)

@@ -72,6 +72,10 @@ func run(ctx context.Context) (err error) {
 		return fmt.Errorf("create session: %w", err)
 	}
 
+	return showGreeting(ctx, session)
+}
+
+func showGreeting(ctx context.Context, session tmux.Session) error {
 	// The command runs in a window of its own, with a terminal.
 	result, err := session.Run(ctx, "echo hello from tmux", tmux.RunOptions{})
 	if err != nil {
