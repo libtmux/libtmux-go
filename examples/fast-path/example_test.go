@@ -3,9 +3,7 @@ package main
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/libtmux/libtmux-go/examples/internal/exampletest"
 	"github.com/libtmux/libtmux-go/tmux"
@@ -13,21 +11,15 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	os.Exit(tmuxtest.Main(m))
+	os.Exit(exampletest.Main(m, "go-fast-path"))
 }
 
-// TestFastPath uses a short isolated socket below tmux's path limit.
 func TestFastPath(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
-
-	options := tmux.ServerOptions{SocketPath: filepath.Join(t.TempDir(), "tmux.sock")}
-	server, err := tmux.NewServer(options)
-	if err != nil {
-		t.Fatal(err)
+	runChecked := func(ctx context.Context, server tmux.Server) error {
+		tmuxtest.RequireVersion(ctx, t, server, tmux.MinimumConnectionVersion)
+		return run(ctx, server)
 	}
-	tmuxtest.RequireVersion(ctx, t, server, tmux.MinimumConnectionVersion)
-	printed := exampletest.Output(t, func() error { return run(ctx, options) })
-
-	exampletest.MatchesFile(t, printed, "output.txt")
+	if !exampletest.Borrow(t, runChecked) {
+		exampletest.Server(t, runChecked)
+	}
 }
