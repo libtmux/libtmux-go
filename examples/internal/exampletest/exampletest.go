@@ -4,10 +4,14 @@ package exampletest
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +19,155 @@ import (
 	"github.com/libtmux/libtmux-go/tmux"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
+
+const (
+	arenaDescriptorVariable = "LIBTMUX_ARENA_DESCRIPTOR"
+	arenaArtifactVariable   = "LIBTMUX_ARENA_ARTIFACT"
+	arenaSocketVariable     = "LIBTMUX_SOCKET_PATH"
+	arenaBinaryVariable     = "LIBTMUX_TMUX_BIN"
+)
+
+type arenaServer struct {
+	Server   tmux.Server
+	artifact string
+	active   bool
+}
+
+func resolveArenaServer(artifact string, lookup func(string) (string, bool)) (arenaServer, error) {
+	descriptor, _ := lookup(arenaDescriptorVariable)
+	if descriptor == "" {
+		return arenaServer{}, nil
+	}
+	reportedArtifact, _ := lookup(arenaArtifactVariable)
+	socketPath, _ := lookup(arenaSocketVariable)
+	binary, _ := lookup(arenaBinaryVariable)
+	if reportedArtifact == "" || socketPath == "" || binary == "" {
+		return arenaServer{}, errors.New("arena contract is incomplete")
+	}
+	if reportedArtifact != artifact {
+		return arenaServer{}, fmt.Errorf("arena artifact %q does not match %q", reportedArtifact, artifact)
+	}
+	server, err := tmux.NewServer(tmux.ServerOptions{Binary: binary, SocketPath: socketPath})
+	if err != nil {
+		return arenaServer{}, fmt.Errorf("configure arena tmux server: %w", err)
+	}
+	return arenaServer{Server: server, artifact: artifact, active: true}, nil
+}
+
+func (a arenaServer) emitEvidence(ctx context.Context) error {
+	evidence, err := a.evidence(ctx)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Printf("LIBTMUX_ARENA_EVIDENCE=%s\n", evidence)
+	return err
+}
+
+func (a arenaServer) evidence(ctx context.Context) ([]byte, error) {
+	serverPID, err := arenaServerPID(ctx, a.Server)
+	if err != nil {
+		return nil, err
+	}
+	actualSocketPath, err := arenaServerSocketPath(ctx, a.Server)
+	if err != nil {
+		return nil, err
+	}
+	if wantSocketPath := a.Server.SocketPath(); actualSocketPath != wantSocketPath {
+		return nil, fmt.Errorf("arena socket path %q does not match requested %q", actualSocketPath, wantSocketPath)
+	}
+	challenge, present, err := a.Server.GlobalSessionScope().RawOption(ctx, "@libtmux_arena_challenge")
+	if err != nil {
+		return nil, fmt.Errorf("read arena challenge: %w", err)
+	}
+	if !present || challenge == "" {
+		return nil, errors.New("arena challenge is empty")
+	}
+	return json.Marshal(struct {
+		Artifact   string `json:"artifact"`
+		Challenge  string `json:"challenge"`
+		Schema     int    `json:"schema"`
+		ServerPID  int    `json:"server_pid"`
+		SocketPath string `json:"socket_path"`
+	}{
+		Artifact:   a.artifact,
+		Challenge:  challenge,
+		Schema:     1,
+		ServerPID:  serverPID,
+		SocketPath: actualSocketPath,
+	})
+}
+
+func arenaServerPID(ctx context.Context, server tmux.Server) (int, error) {
+	value, err := arenaDisplayMessage(ctx, server, "#{pid}")
+	if err != nil {
+		return 0, fmt.Errorf("read arena server pid: %w", err)
+	}
+	serverPID, err := strconv.Atoi(value)
+	if err != nil {
+		return 0, fmt.Errorf("parse arena server pid %q: %w", value, err)
+	}
+	return serverPID, nil
+}
+
+func arenaServerSocketPath(ctx context.Context, server tmux.Server) (string, error) {
+	value, err := arenaDisplayMessage(ctx, server, "#{socket_path}")
+	if err != nil {
+		return "", fmt.Errorf("read arena server socket path: %w", err)
+	}
+	return value, nil
+}
+
+func arenaDisplayMessage(ctx context.Context, server tmux.Server, format string) (string, error) {
+	result, err := server.Cmd(ctx, "display-message", "-p", format)
+	if err != nil {
+		return "", err
+	}
+	if result.ExitCode != 0 || len(result.Stdout) != 1 {
+		return "", fmt.Errorf("exit %d, stdout %q", result.ExitCode, result.Stdout)
+	}
+	return result.Stdout[0], nil
+}
+
+var lent arenaServer
+
+// Main resolves the explicit arena loan before tmuxtest clears socket selectors.
+func Main(m *testing.M, artifact string) int {
+	var err error
+	lent, err = resolveArenaServer(artifact, os.LookupEnv)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	return tmuxtest.Main(m)
+}
+
+// Borrow runs against the lent server when present and reports its evidence.
+// Want holds the stable output fragments for examples whose output depends on
+// the server's existing sessions and IDs.
+func Borrow(t *testing.T, run func(context.Context, tmux.Server) error, want ...string) bool {
+	t.Helper()
+	if !lent.active {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	printed := Output(t, func() error { return run(ctx, lent.Server) })
+	if len(want) == 0 {
+		MatchesFile(t, printed, "output.txt")
+	}
+	for _, fragment := range want {
+		if !strings.Contains(printed, fragment) {
+			t.Fatalf("printed %q, want it to contain %q", printed, fragment)
+		}
+	}
+	if t.Failed() {
+		return true
+	}
+	if err := lent.emitEvidence(ctx); err != nil {
+		t.Fatalf("emit arena evidence: %v", err)
+	}
+	return true
+}
 
 // RequireTmux skips a real-tmux example below its stated feature floor.
 func RequireTmux(
