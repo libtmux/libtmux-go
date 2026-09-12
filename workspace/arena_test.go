@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strconv"
 	"testing"
 	"time"
 
@@ -63,8 +62,8 @@ func arenaServer(lookup func(string) (string, bool)) (tmux.Server, bool, error) 
 // Resolve the explicit loan before TestMain clears ambient socket selectors.
 var lentWorkspaceServer, workspaceLent, workspaceArenaErr = arenaServer(os.LookupEnv)
 
-func emitArenaEvidence(ctx context.Context, server tmux.Server) error {
-	evidence, err := arenaEvidence(ctx, server)
+func emitArenaEvidence(ctx context.Context, server tmux.Server, session tmux.Session) error {
+	evidence, err := arenaEvidence(ctx, server, session)
 	if err != nil {
 		return err
 	}
@@ -72,18 +71,15 @@ func emitArenaEvidence(ctx context.Context, server tmux.Server) error {
 	return err
 }
 
-func arenaEvidence(ctx context.Context, server tmux.Server) ([]byte, error) {
-	pidValue, err := arenaDisplayMessage(ctx, server, "#{pid}")
-	if err != nil {
-		return nil, fmt.Errorf("read arena server pid: %w", err)
+func arenaEvidence(ctx context.Context, server tmux.Server, session tmux.Session) ([]byte, error) {
+	formats := session.Formats()
+	serverPID, ok := formats.PID()
+	if !ok || serverPID <= 0 {
+		return nil, errors.New("arena session has no valid server pid")
 	}
-	serverPID, err := strconv.Atoi(pidValue)
-	if err != nil {
-		return nil, fmt.Errorf("parse arena server pid %q: %w", pidValue, err)
-	}
-	actualSocketPath, err := arenaDisplayMessage(ctx, server, "#{socket_path}")
-	if err != nil {
-		return nil, fmt.Errorf("read arena server socket path: %w", err)
+	actualSocketPath, ok := formats.SocketPath()
+	if !ok {
+		return nil, errors.New("arena session has no socket path")
 	}
 	if wantSocketPath := server.SocketPath(); actualSocketPath != wantSocketPath {
 		return nil, fmt.Errorf("arena socket path %q does not match requested %q", actualSocketPath, wantSocketPath)
@@ -108,17 +104,6 @@ func arenaEvidence(ctx context.Context, server tmux.Server) ([]byte, error) {
 		ServerPID:  serverPID,
 		SocketPath: actualSocketPath,
 	})
-}
-
-func arenaDisplayMessage(ctx context.Context, server tmux.Server, format string) (string, error) {
-	result, err := server.Cmd(ctx, "display-message", "-p", format)
-	if err != nil {
-		return "", err
-	}
-	if result.ExitCode != 0 || len(result.Stdout) != 1 {
-		return "", fmt.Errorf("exit %d, stdout %q", result.ExitCode, result.Stdout)
-	}
-	return result.Stdout[0], nil
 }
 
 func TestArenaEndpointFromLookup(t *testing.T) {
@@ -235,11 +220,13 @@ windows:
 	if err != nil {
 		t.Fatalf("build: %v", err)
 	}
-	defer func() {
+	t.Cleanup(func() {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), time.Second)
 		defer cleanupCancel()
-		_ = session.Kill(cleanupCtx)
-	}()
+		if err := session.Kill(cleanupCtx); err != nil {
+			t.Errorf("clean up arena workspace: %v", err)
+		}
+	})
 
 	name, _ := session.Name()
 	if name != "libtmux-workspace-arena" {
@@ -247,7 +234,7 @@ windows:
 	}
 
 	if workspaceLent {
-		if err := emitArenaEvidence(ctx, server); err != nil {
+		if err := emitArenaEvidence(ctx, server, session); err != nil {
 			t.Fatalf("emit arena evidence: %v", err)
 		}
 	}

@@ -23,7 +23,49 @@ func TestMain(m *testing.M) {
 			os.Exit(m.Run())
 		}
 	}
-	os.Exit(tmuxtest.Main(m))
+	os.Exit(arenaTestMain(func() int { return tmuxtest.Main(m) }))
+}
+
+func TestExampleCleanupRespectsArenaOwnership(t *testing.T) {
+	ctx := context.Background()
+	lent := tmuxtest.NewServer(ctx, t)
+	baseline, err := arenaSessionBaseline(ctx, lent)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	previous := exampleArena
+	t.Cleanup(func() { exampleArena = previous })
+	exampleArena = exampleArenaState{active: true, server: lent, baseline: baseline}
+
+	t.Run("owned server stops", func(t *testing.T) {
+		owned := tmuxtest.NewServer(ctx, t)
+		killExampleServer(owned)
+		alive, err := owned.IsAlive(ctx)
+		if err != nil || alive {
+			t.Fatalf("owned IsAlive() = (%t, %v), want (false, nil)", alive, err)
+		}
+		if len(exampleArena.refusals) != 0 {
+			t.Fatalf("owned cleanup refusals = %v", exampleArena.refusals)
+		}
+	})
+	t.Run("lent server keeps its original session", func(t *testing.T) {
+		if _, err := lent.NewSession(ctx, tmux.NewSessionRequest{Name: "example"}); err != nil {
+			t.Fatal(err)
+		}
+		killExampleServer(lent)
+		if exampleArena.cleanupErr != nil || len(exampleArena.refusals) != 1 {
+			t.Fatalf("lent cleanup error = %v, refusals = %v", exampleArena.cleanupErr, exampleArena.refusals)
+		}
+		sessions, err := lent.Sessions(ctx)
+		if err != nil || len(sessions) != 1 {
+			t.Fatalf("lent session count = %d, error = %v, want 1 and nil", len(sessions), err)
+		}
+		name, _ := sessions[0].Name()
+		if name != "work" {
+			t.Fatalf("lent session = %q, want work", name)
+		}
+	})
 }
 
 func TestServerLivenessDistinguishesDeadFromTransportFailure(t *testing.T) {
