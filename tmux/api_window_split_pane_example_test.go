@@ -29,7 +29,8 @@ func ExampleWindow_SplitPane_complete() {
 			return errors.Join(err, os.RemoveAll(directory))
 		}
 		defer func() {
-			// Cleanup has its own deadline because the operation may have timed out.
+			// Cleanup has its own deadline because the operation may have
+			// timed out.
 			cleanup, cancel := context.WithTimeout(
 				context.Background(),
 				5*time.Second,
@@ -65,12 +66,18 @@ func ExampleWindow_SplitPane_complete() {
 		if err != nil {
 			return fmt.Errorf("split window: %w", err)
 		}
-		pane, err = pane.Resize(ctx, tmux.ResizePaneRequest{Width: tmux.PaneCells(20)})
+		pane, err = pane.Resize(
+			ctx,
+			tmux.ResizePaneRequest{Width: tmux.PaneCells(20)},
+		)
 		if err != nil {
 			return fmt.Errorf("resize pane: %w", err)
 		}
 		text := "hello"
-		if err := pane.SendKeys(ctx, tmux.SendKeysRequest{Command: &text}); err != nil {
+		if err := pane.SendKeys(
+			ctx,
+			tmux.SendKeysRequest{Command: &text},
+		); err != nil {
 			return fmt.Errorf("send keys: %w", err)
 		}
 		// Capture reads one moment, so wait for the typed line to show first.
