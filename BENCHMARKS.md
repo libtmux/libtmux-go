@@ -21,7 +21,7 @@ predate the command version check and do not measure its extra version probes.
 
 ## tmux 3.2a
 
-```
+```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
 process                   105ms          17        0  7 panes on the server [0 0 1 2 3 4 5]
@@ -33,7 +33,7 @@ chained + connection        7ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.3a
 
-```
+```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
 process                   105ms          17        0  7 panes on the server [0 0 1 2 3 4 5]
@@ -45,7 +45,7 @@ chained + connection        8ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.4
 
-```
+```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
 process                   116ms          17        0  7 panes on the server [0 0 1 2 3 4 5]
@@ -57,7 +57,7 @@ chained + connection       19ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.5
 
-```
+```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
 process                   143ms          17        0  7 panes on the server [0 0 1 2 3 4 5]
@@ -69,7 +69,7 @@ chained + connection        9ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.6
 
-```
+```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
 process                   108ms          17        0  7 panes on the server [0 0 1 2 3 4 5]
@@ -81,7 +81,7 @@ chained + connection       18ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.7
 
-```
+```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
 process                   113ms          17        0  7 panes on the server [0 0 1 2 3 4 5]
@@ -93,7 +93,7 @@ chained + connection        9ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.7a
 
-```
+```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
 process                   187ms          17        0  7 panes on the server [0 0 1 2 3 4 5]
@@ -105,7 +105,7 @@ chained + connection       10ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.7b
 
-```
+```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
 process                    92ms          17        0  7 panes on the server [0 0 1 2 3 4 5]
@@ -117,7 +117,7 @@ chained + connection        7ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.7c
 
-```
+```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
 process                   102ms          17        0  7 panes on the server [0 0 1 2 3 4 5]
@@ -129,7 +129,7 @@ chained + connection        8ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.8
 
-```
+```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
 process                   124ms          17        0  7 panes on the server [0 0 1 2 3 4 5]
@@ -195,7 +195,7 @@ named above against tmux 3.7c, 20 iterations per size:
 ```console
 $ go test ./tmux/ \
     -run '^$' \
-    -bench 'BenchmarkLoadBufferFrom|BenchmarkSaveBufferTo|BenchmarkCaptureScrollback' \
+    -bench 'Benchmark(LoadBufferFrom|SaveBufferTo|CaptureScrollback)' \
     -benchtime 20x \
     -benchmem
 ```
@@ -238,7 +238,7 @@ woken by tmux. Ten waits each, for output 150ms away, on tmux 3.7d and the
 machine named above. `go -C benchmarks run .` prints this table too, and
 `TestWaitingEventDrivenCostsFewerProcesses` gates the comparison.
 
-```
+```text
 path                       wall   processes  clients  measurement
 ----------------------------------------------------------------------------------------
 polled capture            161ms          18        0  10 waits for output 150ms away
@@ -325,7 +325,10 @@ No tmux and no disk: decoding YAML into the document map and normalizing it
 into a build plan, on a fixed six-window, three-pane-each document.
 
 ```console
-$ go test ./workspace/internal/cli/ -run '^$' -bench 'BenchmarkDecodeDocument|BenchmarkNormalize' -benchmem
+$ go test ./workspace/internal/cli/ \
+    -run '^$' \
+    -bench 'BenchmarkDecodeDocument|BenchmarkNormalize' \
+    -benchmem
 ```
 
 | Call | Cost |

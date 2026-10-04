@@ -26,7 +26,8 @@ $ GITHUB_EVENT_NAME=pull_request uv run scripts/ci-plan/ci_plan.py
 Check a `needs` result the way the `required` job does:
 
 ```console
-$ NEEDS_JSON='{"plan":{"result":"success"}}' uv run scripts/ci-plan/ci_plan.py verify
+$ NEEDS_JSON='{"plan":{"result":"success"}}' \
+    uv run scripts/ci-plan/ci_plan.py verify
 ```
 
 Run its tests:
