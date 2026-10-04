@@ -502,12 +502,11 @@ reaching for a dependency can never put that dependency in the tmux module's
 
 ## Flaky, or broken?
 
-Some real-tmux tests are load-sensitive. A single failure is worth re-running in
-isolation before blaming a change, and worth investigating rather than shrugging
-at: several have turned out to be real defects in the test. Three signs it is
-the machine and not the code — the failing test moves between runs, the failure
-reads as `no server running` or `WaitDelay expired` rather than a wrong value,
-and the file it is in is not one the change touched.
+Some real-tmux tests are load-sensitive. Rerun a failure in isolation and
+compare the test and its diagnostics across repetitions. If tmux reports
+`no server running`, check whether the fixture started or lost its server.
+
+macOS: see [MACOS_CI.md](MACOS_CI.md).
 
 ## Done means
 
