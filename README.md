@@ -78,6 +78,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
 )
@@ -104,7 +105,9 @@ func run(ctx context.Context) (err error) {
 	}
 	// Cleanup runs even when ctx is the reason the program is leaving.
 	defer func() {
-		cleanup := server.Kill(context.WithoutCancel(ctx))
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer cancel()
+		cleanup := server.Kill(cleanupCtx)
 		if !errors.Is(cleanup, tmux.ErrNoServer) {
 			err = errors.Join(err, cleanup)
 		}
@@ -225,10 +228,7 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		return err
 	}
 	defer func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(
-			context.WithoutCancel(ctx),
-			time.Second,
-		)
+		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
@@ -770,10 +770,7 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		return fmt.Errorf("create session: %w", err)
 	}
 	defer func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(
-			context.WithoutCancel(ctx),
-			time.Second,
-		)
+		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
