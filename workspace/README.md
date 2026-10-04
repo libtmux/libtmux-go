@@ -164,7 +164,8 @@ list of them:
 
 ```yaml
 session_name: project
-start_directory: ~/src/project    # created beforehand; tmux falls back to $HOME if absent
+# Create this directory first. tmux uses $HOME if it is absent.
+start_directory: ~/src/project
 environment:
   PROJECT_ENV: development
 windows:

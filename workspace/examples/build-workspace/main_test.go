@@ -30,7 +30,8 @@ const hostileConfig = "set -g base-index 5\n" +
 func TestBuildWorkspacePrintsItsPublishedOutput(t *testing.T) {
 	for _, entry := range os.Environ() {
 		name, value, _ := strings.Cut(entry, "=")
-		if name == "TMUX" || name == "TMUX_PANE" || strings.HasPrefix(name, "LIBTMUX_SOCKET") {
+		if name == "TMUX" || name == "TMUX_PANE" ||
+			strings.HasPrefix(name, "LIBTMUX_SOCKET") {
 			t.Setenv(name, value)
 			if err := os.Unsetenv(name); err != nil {
 				t.Fatal(err)
@@ -45,7 +46,11 @@ func TestBuildWorkspacePrintsItsPublishedOutput(t *testing.T) {
 		}
 	}
 	home := t.TempDir()
-	if err := os.WriteFile(filepath.Join(home, ".tmux.conf"), []byte(hostileConfig), 0o600); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(home, ".tmux.conf"),
+		[]byte(hostileConfig),
+		0o600,
+	); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("HOME", home)
@@ -59,8 +64,12 @@ func TestBuildWorkspacePrintsItsPublishedOutput(t *testing.T) {
 	t.Cleanup(func() {
 		left, _ := filepath.Glob(filepath.Join(sockets, "tmux-*", "*"))
 		for _, socket := range left {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			_ = exec.CommandContext(ctx, tmuxBinary, "-S", socket, "kill-server").Run()
+			ctx, cancel := context.WithTimeout(
+				context.Background(),
+				5*time.Second,
+			)
+			args := []string{"-S", socket, "kill-server"}
+			_ = exec.CommandContext(ctx, tmuxBinary, args...).Run()
 			cancel()
 		}
 		_ = os.RemoveAll(sockets)
@@ -94,6 +103,10 @@ func TestBuildWorkspacePrintsItsPublishedOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 	if string(printed) != string(want) {
-		t.Errorf("the program printed:\n%s\noutput.txt says it prints:\n%s", printed, want)
+		t.Errorf(
+			"the program printed:\n%s\noutput.txt says it prints:\n%s",
+			printed,
+			want,
+		)
 	}
 }
