@@ -26,8 +26,17 @@ func TestMain(m *testing.M) {
 // It takes about a second: the program starts work that sleeps for one, so
 // that there is something to inspect while it runs.
 func TestAgentWorkflowPrintsItsPublishedOutput(t *testing.T) {
-	server := tmuxtest.NewServerWithOptions(t.Context(), t, tmuxtest.ServerOptions{})
-	tmuxtest.RequireVersion(t.Context(), t, server, tmux.MinimumConnectionVersion)
+	server := tmuxtest.NewServerWithOptions(
+		t.Context(),
+		t,
+		tmuxtest.ServerOptions{},
+	)
+	tmuxtest.RequireVersion(
+		t.Context(),
+		t,
+		server,
+		tmux.MinimumConnectionVersion,
+	)
 	// The program drives whatever tmux it is pointed at, with that tmux's own
 	// configuration and shell. A home with neither, and a plain shell, is the
 	// server its page describes.
@@ -39,7 +48,8 @@ func TestAgentWorkflowPrintsItsPublishedOutput(t *testing.T) {
 	// whether it is running in a pane, and an empty TMUX is that.
 	for _, entry := range os.Environ() {
 		name, value, _ := strings.Cut(entry, "=")
-		if name == "TMUX" || name == "TMUX_PANE" || strings.HasPrefix(name, "LIBTMUX_SOCKET") {
+		if name == "TMUX" || name == "TMUX_PANE" ||
+			strings.HasPrefix(name, "LIBTMUX_SOCKET") {
 			t.Setenv(name, value)
 			if err := os.Unsetenv(name); err != nil {
 				t.Fatal(err)
@@ -56,8 +66,12 @@ func TestAgentWorkflowPrintsItsPublishedOutput(t *testing.T) {
 	t.Cleanup(func() {
 		left, _ := filepath.Glob(filepath.Join(sockets, "tmux-*", "*"))
 		for _, socket := range left {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			_ = exec.CommandContext(ctx, server.Executable(), "-S", socket, "kill-server").Run()
+			ctx, cancel := context.WithTimeout(
+				context.Background(),
+				5*time.Second,
+			)
+			args := []string{"-S", socket, "kill-server"}
+			_ = exec.CommandContext(ctx, server.Executable(), args...).Run()
 			cancel()
 		}
 		_ = os.RemoveAll(sockets)
@@ -95,13 +109,21 @@ func TestAgentWorkflowPrintsItsPublishedOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 	if string(printed) != string(want) {
-		t.Errorf("the program printed:\n%s\noutput.txt says it prints:\n%s", printed, want)
+		t.Errorf(
+			"the program printed:\n%s\noutput.txt says it prints:\n%s",
+			printed,
+			want,
+		)
 	}
 	wantCalls, err := os.ReadFile("trace.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if calls.String() != string(wantCalls) {
-		t.Errorf("the program made these calls:\n%s\ntrace.txt says it makes:\n%s", calls.String(), wantCalls)
+		t.Errorf(
+			"the program made these calls:\n%s\ntrace.txt says it makes:\n%s",
+			calls.String(),
+			wantCalls,
+		)
 	}
 }
