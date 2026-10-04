@@ -21,7 +21,9 @@ func TestFastPath(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 
-	options := tmux.ServerOptions{SocketPath: filepath.Join(t.TempDir(), "tmux.sock")}
+	options := tmux.ServerOptions{
+		SocketPath: filepath.Join(t.TempDir(), "tmux.sock"),
+	}
 	server, err := tmux.NewServer(options)
 	if err != nil {
 		t.Fatal(err)
