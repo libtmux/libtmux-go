@@ -239,6 +239,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: libtmux/.github/actions/check-example-width@98091aefbfeef1dc556d5a561721f378794254cd
+
       - uses: actions/setup-go@v7
         with:
           go-version: stable
