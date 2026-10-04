@@ -17,7 +17,8 @@ modules, took 26 s ([measurement](../lib/README.md)).
 Print the report for the checkout:
 
 ```console
-$ GORELEASE=golang.org/x/exp/cmd/gorelease@latest uv run scripts/api-diff/api_diff.py
+$ GORELEASE=golang.org/x/exp/cmd/gorelease@latest \
+    uv run scripts/api-diff/api_diff.py
 ```
 
 Run its tests:
