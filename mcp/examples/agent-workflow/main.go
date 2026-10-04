@@ -38,14 +38,26 @@ type paneSummary struct {
 func main() {
 	socketName := flag.String("socket-name", "libtmux-agent-workflow",
 		`tmux socket name; "default" is the one your tmux command uses`)
-	traceCalls := flag.Bool("trace", false, "print the work calls and what came back, to standard error")
-	flag.BoolVar(&keepServer, "keep", false, "leave a server this program started running when it exits")
+	traceCalls := flag.Bool(
+		"trace",
+		false,
+		"print the work calls and what came back, to standard error",
+	)
+	flag.BoolVar(
+		&keepServer,
+		"keep",
+		false,
+		"leave a server this program started running when it exits",
+	)
 	flag.Parse()
 	if *traceCalls {
 		traced = os.Stderr
 	}
 	if _, set := os.LookupEnv(tmuxmcp.ToolsetsEnvironmentVariable); !set {
-		if err := os.Setenv(tmuxmcp.ToolsetsEnvironmentVariable, "inspect,manage,execute"); err != nil {
+		if err := os.Setenv(
+			tmuxmcp.ToolsetsEnvironmentVariable,
+			"inspect,manage,execute",
+		); err != nil {
 			fmt.Fprintln(os.Stderr, "agent-workflow:", err)
 			os.Exit(1)
 		}
@@ -64,7 +76,9 @@ var keepServer bool
 
 func run(ctx context.Context, socketName string) (err error) {
 	// An empty config, so what it prints does not depend on yours.
-	target, err := tmux.NewServer(tmux.ServerOptions{SocketName: socketName, ConfigFile: os.DevNull})
+	target, err := tmux.NewServer(
+		tmux.ServerOptions{SocketName: socketName, ConfigFile: os.DevNull},
+	)
 	if err != nil {
 		return err
 	}
@@ -86,8 +100,8 @@ func run(ctx context.Context, socketName string) (err error) {
 		return err
 	}
 
-	// A socket nobody has started yet is an ordinary arrival. Creation accepts
-	// no command or environment payload; tmux starts only the configured process.
+	// A fresh socket is normal. Session creation starts the configured
+	// process and accepts no command or environment payload.
 	if !server.Alive {
 		fmt.Println("no tmux server on that socket yet; starting one")
 		if err := call(ctx, session, "create_session", map[string]any{
@@ -95,8 +109,8 @@ func run(ctx context.Context, socketName string) (err error) {
 		}, nil); err != nil {
 			return err
 		}
-		// The server is this program's own, so it ends it. That goes through the
-		// library: the client has no teardown toolset to do it with.
+		// The program stops the server it owns through the Go library.
+		// The MCP client has no teardown toolset.
 		if !keepServer {
 			defer func() {
 				stopped := target.Kill(context.WithoutCancel(ctx))
@@ -105,7 +119,13 @@ func run(ctx context.Context, socketName string) (err error) {
 				}
 			}()
 		}
-		if err := call(ctx, session, "get_server_info", nil, &server); err != nil {
+		if err := call(
+			ctx,
+			session,
+			"get_server_info",
+			nil,
+			&server,
+		); err != nil {
 			return err
 		}
 	}
@@ -122,14 +142,17 @@ func run(ctx context.Context, socketName string) (err error) {
 		fmt.Printf("running in pane %s; leaving it untouched\n", origin)
 	} else {
 		origin = activePane(before.Panes)
-		fmt.Printf("not running inside this tmux server; using active pane %s\n", origin)
+		fmt.Printf(
+			"not running inside this tmux server; using active pane %s\n",
+			origin,
+		)
 	}
 	if origin == "" {
 		return fmt.Errorf("selected server has no active pane")
 	}
 
-	// Make room beside the origin. split_window starts the new pane's configured
-	// process and deliberately has no command field.
+	// split_window starts the new pane's configured process and accepts
+	// no command field.
 	var split struct {
 		PaneID string `json:"paneId"`
 	}
@@ -204,7 +227,11 @@ func run(ctx context.Context, socketName string) (err error) {
 		return err
 	}
 	if !waited.Found {
-		return fmt.Errorf("visible work ended with %s (%q)", waited.Outcome, waited.Matched)
+		return fmt.Errorf(
+			"visible work ended with %s (%q)",
+			waited.Outcome,
+			waited.Matched,
+		)
 	}
 
 	// Collect only output written after the baseline. linesMissed would mean
@@ -272,7 +299,11 @@ func run(ctx context.Context, socketName string) (err error) {
 
 // window reports which window a pane is in, so later listings can be narrowed
 // to it. One call is better than a guess: a pane id carries no window relation.
-func window(ctx context.Context, session *sdk.ClientSession, paneID string) (string, error) {
+func window(
+	ctx context.Context,
+	session *sdk.ClientSession,
+	paneID string,
+) (string, error) {
 	var info struct {
 		Pane struct {
 			WindowID string `json:"windowId"`
@@ -310,7 +341,10 @@ func panesInWindow(panes []paneSummary, windowID string) []paneSummary {
 // Over stdio this is the client's job and the server is a subprocess. Tool
 // names, arguments, metadata, and result shapes on either side are identical,
 // which lets this example run the same protocol without installing a client.
-func connect(ctx context.Context, target tmux.Server) (*sdk.ClientSession, func(), error) {
+func connect(
+	ctx context.Context,
+	target tmux.Server,
+) (*sdk.ClientSession, func(), error) {
 	clientTransport, serverTransport := sdk.NewInMemoryTransports()
 	instance, err := tmuxmcp.NewServer(target)
 	if err != nil {
@@ -323,7 +357,10 @@ func connect(ctx context.Context, target tmux.Server) (*sdk.ClientSession, func(
 		_ = instance.Close()
 		return nil, nil, fmt.Errorf("start the server: %w", err)
 	}
-	client := sdk.NewClient(&sdk.Implementation{Name: "agent-workflow", Version: "1"}, nil)
+	client := sdk.NewClient(
+		&sdk.Implementation{Name: "agent-workflow", Version: "1"},
+		nil,
+	)
 	session, err := client.Connect(ctx, clientTransport, nil)
 	if err != nil {
 		_ = serverSession.Close()
@@ -349,7 +386,10 @@ func call(
 	arguments any,
 	into any,
 ) error {
-	result, err := session.CallTool(ctx, &sdk.CallToolParams{Name: name, Arguments: arguments})
+	result, err := session.CallTool(
+		ctx,
+		&sdk.CallToolParams{Name: name, Arguments: arguments},
+	)
 	if err != nil {
 		return fmt.Errorf("%s: %w", name, err)
 	}
