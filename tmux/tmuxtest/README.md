@@ -169,7 +169,10 @@ binary := tmuxtest.ScriptedTmux(t,
 		Stderr:   "can't find pane: %7\n",
 		ExitCode: 1,
 	},
-	tmuxtest.ScriptedCommand{Contains: []string{"list-sessions"}, Stdout: "$5\n"},
+	tmuxtest.ScriptedCommand{
+		Contains: []string{"list-sessions"},
+		Stdout:   "$5\n",
+	},
 )
 server, err := tmux.NewServer(tmux.ServerOptions{Binary: binary})
 if err != nil {
