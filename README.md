@@ -152,6 +152,12 @@ change resources between commands. Session names match exactly, window names
 match within a session, and pane identity uses an application-selected user
 option. Multiple window or pane matches return an ambiguity error.
 
+`Discover` searches explicit socket directories or captured configured roots
+with entry, probe and time bounds. It returns diagnostics and truncation beside
+borrowed server handles. See the complete [lifecycle program](examples/lifecycle/)
+for adoption, discovery, failed-body cleanup and whole-server ownership on a
+disposable endpoint.
+
 ## Running a command to completion
 
 `Session.Run` is `os/exec` for a program that needs a terminal: the command
