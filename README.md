@@ -147,10 +147,11 @@ rejects empty or malformed metadata. Do not change, remove or shadow this option
 Cleanup checks the captured generation inside the destructive tmux dispatch.
 
 Find-or-create returns `Created` and an owner only for a new resource. Reuse is
-borrowed. Calls sharing one server's coordination serialize; other clients can
-change resources between commands. Session names match exactly, window names
-match within a session, and pane identity uses an application-selected user
-option. Multiple window or pane matches return an ambiguity error.
+borrowed. Calls sharing one server's coordination serialize with cancelable
+waits; other clients can change resources between commands. Session names match
+exactly, window names match within a session, and pane identity uses an
+application-selected user option. Multiple window or pane matches return an
+ambiguity error.
 
 `Discover` searches explicit socket directories or captured configured roots
 with entry, probe and time bounds. It returns diagnostics and truncation beside
