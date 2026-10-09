@@ -134,7 +134,7 @@ func tmuxNamedSocketDirectory(config serverConfig) string {
 
 func absoluteSocketPath(directory, path string) string {
 	if filepath.IsAbs(path) {
-		return filepath.Clean(path)
+		return path
 	}
 	return filepath.Clean(filepath.Join(directory, path))
 }
@@ -151,4 +151,13 @@ func environmentSocket(environment []string) (name, path string, source SocketSo
 		return value, "", SocketSourceEnvironmentName
 	}
 	return "", "", SocketSourceTmux
+}
+
+func appendSocketComponent(parent, leaf string) string {
+	// Cleaning before filesystem resolution can erase a missing component or
+	// change the destination of a symlink followed by '..'.
+	if strings.HasSuffix(parent, string(os.PathSeparator)) {
+		return parent + leaf
+	}
+	return parent + string(os.PathSeparator) + leaf
 }
