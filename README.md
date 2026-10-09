@@ -183,6 +183,9 @@ A nonzero exit status arrives in the result.
 [`examples/run-to-completion`](examples/run-to-completion) shows one, on a tmux
 server of its own.
 
+For discovery, adoption, failed-body cleanup, and whole-server ownership on a
+disposable endpoint, see [`examples/lifecycle`](examples/lifecycle).
+
 ## Find sessions, windows, and panes
 
 ### [`Server.Sessions`][tmux-server-sessions]: what tmux has now

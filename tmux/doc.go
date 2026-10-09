@@ -88,7 +88,8 @@
 //
 // FindOrCreate methods distinguish newly owned and reused borrowed resources.
 // Calls derived from one Server share serialization; independent constructors
-// and other clients can race.
+// and other clients can race. [Server.Discover] searches bounded socket roots
+// and retains per-candidate failures and truncation beside borrowed results.
 //
 // [Session], [Window], [Pane], and [Client] are materialized records, not live
 // handles. Reading their fields and relationships performs no I/O. Search and

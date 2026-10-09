@@ -26,6 +26,7 @@ with what the program prints, on every supported tmux.
 | Example | Shows | Read it for |
 | --- | --- | --- |
 | [`quickstart/`](quickstart/) | Run a command in tmux and print its screen and exit status | The shortest path from nothing to a pane running your command |
+| [`lifecycle/`](lifecycle/) | Adoption, discovery, find-or-create, cleanup errors | Owning remote resources on a disposable endpoint |
 | [`layout/`](layout/) | Apply a horizontal layout to two panes | Read back the pane widths |
 | [`object-model/`](object-model/) | Records, not live handles: what a rename returns, and a lookup that finds nothing | Why a rename hands back a new record, and how a lookup that finds nothing is reported |
 | [`testing-a-program/`](testing-a-program/) | A whole `go test` file that runs a program in a pane and waits for its answer | The shape of a whole test file: `TestMain`, a pane, a typed line, and a wait for the answer |
