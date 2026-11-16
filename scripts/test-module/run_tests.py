@@ -14,6 +14,7 @@ example prints is named to `go test -skip` instead. The tmux that decides is
 """
 
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Mapping, Sequence
@@ -25,7 +26,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
 
 import bounded
-from releases import before
+from releases import before, release_key
 
 
 def work_modules(text: str) -> tuple[str, ...]:
@@ -78,7 +79,7 @@ def skip_pattern(module: str, version: str) -> str:
     '^ExampleBuildInto$'
     >>> skip_pattern("workspace", "3.7"), skip_pattern("workspace", "3.10")
     ('', '')
-    >>> skip_pattern(".", "3.3a").endswith("|^ExamplePane_CaptureToFile$")
+    >>> "^ExamplePane_CaptureToFile$" in skip_pattern(".", "3.3a")
     True
     >>> skip_pattern("examples", "3.3a")
     ''
@@ -90,6 +91,13 @@ def skip_pattern(module: str, version: str) -> str:
         skip = "|".join(filter(None, (skip, "^ExampleServer_SetTheme$")))
     if version == "3.3a" and module == ".":
         skip += "|^ExamplePane_CaptureToFile$"
+    program_floor = (3, 8, "")
+    candidate = re.fullmatch(r"(\d+\.\d+)-rc\d*", version)
+    if module == "." and (
+        before(version, program_floor)
+        or (candidate is not None and release_key(candidate[1]) <= program_floor)
+    ):
+        skip = "|".join(filter(None, (skip, "^ExampleSession_(RunProgram|StartProgram)$")))
     return skip
 
 
