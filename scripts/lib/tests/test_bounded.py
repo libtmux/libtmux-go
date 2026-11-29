@@ -6,6 +6,7 @@ import select
 import subprocess
 import sys
 from pathlib import Path
+from typing import assert_type
 
 import pytest
 
@@ -26,6 +27,14 @@ def children_died(reader: int, writer: int) -> bool:
     os.close(writer)
     ready, _, _ = select.select([reader], [], [], 5)
     return bool(ready) and os.read(reader, 1) == b""
+
+
+def test_captured_output_follows_the_text_flag() -> None:
+    command = [sys.executable, "-c", "print('ready')"]
+    binary = bounded.run(command, capture_output=True, timeout=bounded.PROBE)
+    text = bounded.run(command, text=True, capture_output=True, timeout=bounded.PROBE)
+    assert assert_type(binary.stdout, bytes) == b"ready\n"
+    assert assert_type(text.stdout, str) == "ready\n"
 
 
 def test_a_timeout_stops_the_children_of_the_command() -> None:
