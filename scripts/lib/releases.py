@@ -29,7 +29,8 @@ def release_key(name: str) -> ReleaseKey:
     match = RELEASE.fullmatch(name)
     if match is None:
         raise ValueError(f"not a tmux release: {name}")
-    return int(match[1]), int(match[2]), match[3]
+    major, minor, suffix = match.groups("")
+    return int(major), int(minor), suffix
 
 
 def before(name: str, floor: ReleaseKey) -> bool:

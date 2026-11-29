@@ -7,7 +7,7 @@ import subprocess
 import threading
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Literal, overload
 
 # Seconds a command that only prints a version may run. README.md records what
 # it sits above.
@@ -20,6 +20,57 @@ def stop_group(pid: int) -> None:
     """Kill every process in the process group a bounded command leads."""
     with contextlib.suppress(ProcessLookupError):
         os.killpg(pid, signal.SIGKILL)
+
+
+@overload
+def run(
+    args: Command,
+    *,
+    timeout: float,
+    check: bool = False,
+    capture_output: bool = False,
+    text: Literal[True],
+    errors: str | None = None,
+    cwd: Path | None = None,
+    env: Mapping[str, str] | None = None,
+    stdout: int | None = None,
+    stderr: int | None = None,
+    pass_fds: Sequence[int] = (),
+) -> subprocess.CompletedProcess[str]: ...
+
+
+@overload
+def run(
+    args: Command,
+    *,
+    timeout: float,
+    check: bool = False,
+    capture_output: bool = False,
+    text: Literal[False] = False,
+    errors: None = None,
+    cwd: Path | None = None,
+    env: Mapping[str, str] | None = None,
+    stdout: int | None = None,
+    stderr: int | None = None,
+    pass_fds: Sequence[int] = (),
+) -> subprocess.CompletedProcess[bytes]: ...
+
+
+@overload
+def run(
+    args: Command,
+    *,
+    timeout: float,
+    check: bool = False,
+    capture_output: bool = False,
+    text: bool = False,
+    errors: str | None = None,
+    cwd: Path | None = None,
+    env: Mapping[str, str] | None = None,
+    stdout: int | None = None,
+    stderr: int | None = None,
+    pass_fds: Sequence[int] = (),
+) -> subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]: ...
 
 
 def run(
@@ -35,7 +86,7 @@ def run(
     stdout: int | None = None,
     stderr: int | None = None,
     pass_fds: Sequence[int] = (),
-) -> subprocess.CompletedProcess[Any]:
+) -> subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]:
     """Run ``args`` like ``subprocess.run``, in its own process group.
 
     A timeout, an interrupt or any other error kills the whole group, so a test
@@ -60,7 +111,9 @@ def run(
         except BaseException:
             stop_group(process.pid)
             raise
-    result = subprocess.CompletedProcess(args, process.returncode, out, err)
+    result: subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes] = (
+        subprocess.CompletedProcess(args, process.returncode, out, err)
+    )
     if check:
         result.check_returncode()
     return result
