@@ -3,7 +3,7 @@
 Rules for this repository: `libtmux` for Go, a port of the Python library of
 the same name. The library has no Python; only the support scripts under
 `scripts/` are Python, and [.github/SCRIPTS.md](.github/SCRIPTS.md) governs
-them. Elsewhere, a convention you recognise from that project (uv, ruff, mypy,
+them. Elsewhere, a convention you recognise from that project (uv, ruff, ty,
 pytest, doctests, NumPy docstrings) does not apply unless a file here says so.
 
 Follow the conventions already in the tree, and keep a change scoped to what

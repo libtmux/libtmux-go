@@ -192,10 +192,10 @@ Lint them:
 $ uv run --project scripts ruff check scripts
 ```
 
-Type-check them:
+Type-check them against the supported Python 3.12 floor:
 
 ```console
-$ uv run --project scripts ty check --project scripts
+$ UV_PYTHON=3.12 uv run --project scripts --locked ty check --project scripts --error-on-warning
 ```
 
 Test them, with the doctests in each script:

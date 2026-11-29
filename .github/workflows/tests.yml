@@ -205,6 +205,8 @@ jobs:
   scripts:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      UV_PYTHON: '3.12'
     steps:
       - uses: actions/checkout@v7
 
@@ -223,7 +225,7 @@ jobs:
         run: uv run --project scripts --locked ruff check scripts
 
       - name: Type check the scripts (ty check)
-        run: uv run --project scripts --locked ty check --project scripts
+        run: uv run --project scripts --locked ty check --project scripts --error-on-warning
 
       - name: Test the scripts (pytest)
         run: uv run --project scripts --locked pytest scripts
