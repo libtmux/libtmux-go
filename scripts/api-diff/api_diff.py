@@ -59,9 +59,9 @@ def release_order(version: str) -> tuple[int, int, int, int, tuple[tuple[int, in
     match = SEMVER.fullmatch(version)
     if match is None:
         raise ValueError(f"not a semantic version: {version}")
-    major, minor, patch, pre = match.groups()
+    major, minor, patch, pre = match.groups("")
     identifiers = tuple(
-        (0, int(part)) if part.isdigit() else (1, part) for part in (pre or "").split(".") if part
+        (0, int(part)) if part.isdigit() else (1, part) for part in pre.split(".") if part
     )
     return int(major), int(minor), int(patch), 0 if pre else 1, identifiers
 
