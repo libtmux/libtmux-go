@@ -12,7 +12,7 @@
         --rejected-prefix PREFIX [--newer-prefix PREFIX]
 
 A PREFIX is an installation directory with bin/tmux, such as the `prefix` output
-of the build-tmux action. TMUX_TMPDIR names the socket directory; it is created.
+of libtmux/setup-tmux. TMUX_TMPDIR names the socket directory; it is created.
 
 `suite` runs every module's full suite. The other three run named tests and fail
 unless each one prints `--- PASS:`, because a test that skips on any other release

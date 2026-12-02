@@ -10,8 +10,8 @@ one command per step; the version tables and the checks live here.
 | `older-daemon --prefix P --older-prefix O` | The tests that start a 3.3a daemon from `O` beside the client in `P` |
 | `rejected --version V --floor-prefix F --rejected-prefix R [--newer-prefix N]` | The tests that a release below the floor is refused, on the 3.3a build in `F` |
 
-A prefix is an install directory with `bin/tmux`, the `prefix` output of the
-[build-tmux action](https://github.com/libtmux/.github/tree/30f81842b1e639ea4e25f93f1f2543504178e228/actions/build-tmux).
+A prefix is an install directory with `bin/tmux`, the `prefix` output of
+[libtmux/setup-tmux](https://github.com/libtmux/setup-tmux).
 `TMUX_TMPDIR` names the socket directory, which is created.
 
 The last three run named tests and fail unless each prints `--- PASS:`. A test
