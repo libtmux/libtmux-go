@@ -203,17 +203,12 @@ func (r *invocation) search(cmd *cobra.Command, o *options, args []string) error
 				values["window"] = append(values["window"], name)
 			}
 			for _, rawPane := range array(w["panes"]) {
-				if text, ok := rawPane.(string); ok {
-					values["pane"] = append(values["pane"], text)
-				} else if pane := mapping(rawPane); pane != nil {
-					if text, ok := pane["shell_command"].(string); ok {
-						values["pane"] = append(values["pane"], text)
-					} else {
-						for _, rawCommand := range array(pane["shell_command"]) {
-							if nonemptySearchCommand(rawCommand) {
-								values["pane"] = append(values["pane"], rawCommand)
-							}
-						}
+				value := paneDocument(rawPane)["shell_command"]
+				commands, _ := commandItems(value)
+				_, singleText := value.(string)
+				for _, command := range commands {
+					if singleText || nonemptySearchCommand(command) {
+						values["pane"] = append(values["pane"], command)
 					}
 				}
 			}

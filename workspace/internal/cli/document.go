@@ -518,20 +518,9 @@ func normalizeWindow(raw any, position int, scope windowScope) (windowPlan, erro
 	}
 	for pi, rawPane := range panes {
 		panePath := windowPath + ".panes." + strconv.Itoa(pi)
-		p := mapping(rawPane)
+		p := paneDocument(rawPane)
 		if p == nil {
-			p = document{}
-			switch v := rawPane.(type) {
-			case nil:
-			case string:
-				if v != "pane" && v != "blank" && v != "" {
-					p["shell_command"] = v
-				}
-			case []any:
-				p["shell_command"] = v
-			default:
-				return wp, scope.lines.at(panePath, fmt.Errorf("window %d pane %d has invalid shorthand", position, pi))
-			}
+			return wp, scope.lines.at(panePath, fmt.Errorf("window %d pane %d has invalid shorthand", position, pi))
 		}
 		if !scope.bridge {
 			if err := checkFieldsAt(p, fmt.Sprintf("window %d pane %d", position, pi), scope.lines, panePath,
@@ -580,6 +569,23 @@ func normalizeWindow(raw any, position int, scope windowScope) (windowPlan, erro
 	return wp, nil
 }
 
+func paneDocument(raw any) document {
+	switch pane := raw.(type) {
+	case document:
+		return pane
+	case []any:
+		return document{"shell_command": pane}
+	case string:
+		if pane != "" && pane != "blank" && pane != "pane" {
+			return document{"shell_command": pane}
+		}
+	case nil:
+	default:
+		return nil
+	}
+	return document{}
+}
+
 func checkFields(doc document, scope string, allowed ...string) error {
 	return checkFieldsAt(doc, scope, nil, "", allowed...)
 }
@@ -625,13 +631,26 @@ func commandSettings(state *commandPlan, m document) error {
 	return nil
 }
 
+func commandItems(value any) ([]any, bool) {
+	switch commands := value.(type) {
+	case []any:
+		return commands, true
+	case string, document:
+		return []any{commands}, true
+	case nil:
+		return nil, true
+	default:
+		return nil, false
+	}
+}
+
 func commandsWithState(value any, state *commandPlan, strict bool) ([]commandPlan, error) {
+	values, ok := commandItems(value)
+	if !ok {
+		return nil, errors.New("commands must be strings or cmd mappings")
+	}
 	if value == nil {
 		return nil, nil
-	}
-	values, ok := value.([]any)
-	if !ok {
-		values = []any{value}
 	}
 	result := []commandPlan{}
 	for index, raw := range values {
