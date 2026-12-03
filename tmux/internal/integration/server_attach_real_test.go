@@ -3,7 +3,9 @@
 package integration
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"errors"
 	"os"
 	"slices"
@@ -14,6 +16,45 @@ import (
 	"github.com/libtmux/libtmux-go/tmux"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
+
+func TestRefreshClientClipboardAt36a(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	version, err := server.Version(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if version.String() != "3.6a" {
+		t.Skipf("requires tmux 3.6a, got %s", version)
+	}
+
+	work := clientAdminSessionNamed(ctx, t, server, "work")
+	if err := server.SetBuffer(ctx, tmux.SetBufferRequest{Data: "initial buffer"}); err != nil {
+		t.Fatal(err)
+	}
+	terminal, client := attachRealPTYClient(ctx, t, server, work.ID())
+	start := len(terminal.Output())
+	if err := server.RefreshClient(ctx, tmux.RefreshClientRequest{TargetClient: client, RequestClipboard: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tmuxtest.WaitFor(ctx, 10*time.Millisecond, func(context.Context) (bool, error) {
+		return bytes.Contains(terminal.Output()[start:], []byte("\x1b]52;;?")), nil
+	}); err != nil {
+		t.Fatalf("waiting for terminal clipboard query: %v", err)
+	}
+	const text = "private clipboard"
+	reply := "\x1b]52;;" + base64.StdEncoding.EncodeToString([]byte(text)) + "\a"
+	if _, err := terminal.Write(ctx, []byte(reply)); err != nil {
+		t.Fatal(err)
+	}
+	if err := tmuxtest.WaitFor(ctx, 10*time.Millisecond, func(ctx context.Context) (bool, error) {
+		value, err := server.ShowBuffer(ctx, nil)
+		return value == text, err
+	}); err != nil {
+		t.Fatalf("waiting for clipboard reply in paste buffer: %v", err)
+	}
+}
 
 func TestAttachSessionAgainstRealTmuxPTY(t *testing.T) {
 	server := tmuxtest.NewServer(context.Background(), t)
