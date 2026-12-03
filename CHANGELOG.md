@@ -55,6 +55,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
   carries its own `tmux_build.py`, `tmux-releases.toml` or `scripts/apt-get.sh`;
   a new tmux release's checksum goes to `libtmux/.github`.
 
+### Examples
+
+- Two copies of the `run-to-completion` example can run side by side. Each
+  starts and stops its own tmux server. (#234)
+
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
 ### tmux
