@@ -506,11 +506,19 @@ func normalizeWindow(raw any, position int, scope windowScope) (windowPlan, erro
 	if err != nil {
 		return wp, scope.lines.at(windowPath+".suppress_history", err)
 	}
-	panes, ok := w["panes"].([]any)
-	// An omitted panes key and an explicit empty sequence both mean one
-	// pane with no command -- tmuxp raises IndexError on the empty form,
-	// but nothing here asked for that.
-	if _, exists := w["panes"]; !exists || (ok && len(panes) == 0) {
+	rawPanes, specified := w["panes"]
+	if scope.bridge && specified && rawPanes == nil {
+		return wp, scope.lines.at(windowPath+".panes", fmt.Errorf("window %d panes must be omitted or a sequence for tmuxp", position))
+	}
+	panes, ok := rawPanes.([]any)
+	if scope.bridge && ok && len(panes) == 0 {
+		builder, _ := scope.doc["workspace_builder"].(string)
+		switch strings.TrimSpace(builder) {
+		case "", "classic":
+			return wp, scope.lines.at(windowPath+".panes", fmt.Errorf("window %d: the tmuxp classic builder requires at least one pane", position))
+		}
+	}
+	if rawPanes == nil || (ok && len(panes) == 0) {
 		panes, ok = []any{nil}, true
 	}
 	if !ok || len(panes) == 0 {

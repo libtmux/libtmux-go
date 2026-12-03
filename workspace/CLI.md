@@ -195,6 +195,11 @@ does not read implicit prompts.
 Load rejects `-8` and `--88-colors` before reading workspace files or invoking
 tmux. Supported tmux releases have no 88-color mode; use `-2` for 256 colors.
 
+Workspaces require a nonempty `windows` sequence of mappings. A native window
+with omitted, null or empty `panes` creates one implicit pane. A `null` entry
+in a pane list creates a pane with no settings of its own. In native loads,
+put a command mapping under `shell_command` or `shell_command_before`.
+
 The native normalizer supports command and pane shorthand, inherited commands,
 command delays and enter-state overrides, history suppression, directories,
 launch-time environment, shell overrides, layouts, explicit window indexes,
@@ -401,7 +406,14 @@ is unavailable and fails during preflight. The checked Python builder deletes
 borrowed sessions on script failure; the CLI blocks that combination. Native
 scripted append and plugin append without a document script remain supported.
 
-Run Python against a selected session:
+For delegated workspaces, tmuxp reads the document again. Omit `panes` or
+use `panes: [null]` for one blank pane. Its loader rejects `panes: null`.
+The default Python builder requires a first pane, so `load` rejects
+`panes: []` when a plugin uses the default builder or the document selects
+`workspace_builder: classic`. With another builder name or a Python import
+path, the selected builder decides whether it accepts an empty sequence.
+
+Run Python against an existing session.
 
 ```console
 $ tmux-workspace shell \

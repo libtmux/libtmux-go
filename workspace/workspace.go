@@ -103,6 +103,7 @@ type Window struct {
 	CommandsBefore []Command `yaml:"-"`
 	// Panes are created in order. The first pane is the window's initial pane;
 	// each later one splits the window.
+	// A null YAML entry describes a pane with no settings of its own.
 	Panes []Pane `yaml:"panes"`
 
 	line int
@@ -173,6 +174,12 @@ func (w *Workspace) UnmarshalYAML(node *yaml.Node) error {
 	); err != nil {
 		return err
 	}
+	// go-yaml drops null elements when it decodes a sequence of structs.
+	for index, window := range yamlSequenceItems(node, "windows") {
+		if window.ShortTag() == "!!null" {
+			return fmt.Errorf("%w: line %d: window %d must be a mapping", ErrInvalidWorkspace, window.Line, index)
+		}
+	}
 	type workspaceFields Workspace
 	var fields struct {
 		workspaceFields `yaml:",inline"`
@@ -214,6 +221,18 @@ func (w *Window) UnmarshalYAML(node *yaml.Node) error {
 	*w = Window(fields.windowFields)
 	w.line = node.Line
 	w.CommandsBefore = before
+	items := yamlSequenceItems(node, "panes")
+	if len(items) > len(w.Panes) {
+		panes := make([]Pane, len(items))
+		var decoded int
+		for index, item := range items {
+			if item.ShortTag() != "!!null" {
+				panes[index] = w.Panes[decoded]
+				decoded++
+			}
+		}
+		w.Panes = panes
+	}
 	return nil
 }
 
@@ -375,6 +394,30 @@ func nested(line int, err error) error {
 	return fmt.Errorf("%w: line %d: %w", ErrInvalidWorkspace, line, err)
 }
 
+func resolveYAMLAlias(node *yaml.Node) *yaml.Node {
+	if node.Kind == yaml.AliasNode {
+		return node.Alias
+	}
+	return node
+}
+
+func yamlSequenceItems(node *yaml.Node, field string) []*yaml.Node {
+	if node.Kind != yaml.MappingNode {
+		return nil
+	}
+	for index := 0; index+1 < len(node.Content); index += 2 {
+		key := resolveYAMLAlias(node.Content[index])
+		if key == nil || key.Kind != yaml.ScalarNode || key.Value != field {
+			continue
+		}
+		value := resolveYAMLAlias(node.Content[index+1])
+		if value != nil && value.Kind == yaml.SequenceNode {
+			return value.Content
+		}
+	}
+	return nil
+}
+
 // checkKnownFields restores strict decoding because yaml.Node.Decode does not
 // inherit the decoder's KnownFields setting.
 func checkKnownFields(node *yaml.Node, allowed ...string) error {
@@ -386,17 +429,18 @@ func checkKnownFields(node *yaml.Node, allowed ...string) error {
 		known[name] = true
 	}
 	for index := 0; index+1 < len(node.Content); index += 2 {
-		key := node.Content[index]
-		if key.Kind != yaml.ScalarNode {
+		field := node.Content[index]
+		key := resolveYAMLAlias(field)
+		if key == nil || key.Kind != yaml.ScalarNode {
 			continue
 		}
 		if !known[key.Value] {
 			if reason, refused := refusedFields[key.Value]; refused {
 				return fmt.Errorf("%w: line %d: %s is not supported: %s",
-					ErrInvalidWorkspace, key.Line, key.Value, reason)
+					ErrInvalidWorkspace, field.Line, key.Value, reason)
 			}
 			return fmt.Errorf("%w: line %d: unknown field %q",
-				ErrInvalidWorkspace, key.Line, key.Value)
+				ErrInvalidWorkspace, field.Line, key.Value)
 		}
 	}
 	return nil
