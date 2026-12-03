@@ -3,35 +3,38 @@ package mcp_test
 import (
 	"context"
 	"io"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
 
+	tmuxmcp "github.com/libtmux/libtmux-go/mcp"
 	"github.com/libtmux/libtmux-go/tmux"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// waitScenario is a server whose first pane prints a line every tenth of a
-// second, beside a second pane that keeps the window alive when the first is
-// killed. Below tmux 3.7 wait_for_text polls the pane and from 3.7 it follows
-// the control stream, so the same scenario runs on both paths in whichever
-// lane installs the tmux.
+// waitScenario runs a command beside a second pane that keeps the window
+// alive when the first is killed. The selected daemon determines whether
+// wait_for_text polls the pane or follows its control stream.
 type waitScenario struct {
-	target  tmux.Server
-	client  *sdk.ClientSession
-	pane    string
-	control bool
-	binary  string
+	target   tmux.Server
+	client   *sdk.ClientSession
+	pane     string
+	control  bool
+	binary   string
+	observed <-chan struct{}
 }
 
-func newWaitScenario(ctx context.Context, t *testing.T, loop string) waitScenario {
+func newWaitScenario(ctx context.Context, t *testing.T, script string, args ...string) waitScenario {
 	t.Helper()
 	target := tmuxtest.NewServerWithOptions(ctx, t, tmuxtest.ServerOptions{FixedShell: true})
-	result, err := target.Cmd(ctx, "new-session", "-d", "-s", "waits", "-x", "80", "-y", "24", "--", "sh", "-c", loop)
+	command := []string{"new-session", "-d", "-s", "waits", "-x", "80", "-y", "24", "--", "sh", "-c", script, "sh"}
+	result, err := target.Cmd(ctx, append(command, args...)...)
 	if err != nil || result.ExitCode != 0 {
 		t.Fatalf("new-session = (%+v, %v)", result, err)
 	}
@@ -42,11 +45,15 @@ func newWaitScenario(ctx context.Context, t *testing.T, loop string) waitScenari
 	if err != nil || len(listed.Stdout) != 2 {
 		t.Fatalf("list-panes = (%+v, %v)", listed, err)
 	}
-	client, closeClient, err := connectExampleClient(ctx, target)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(closeClient)
+	observed := make(chan struct{}, 1)
+	client := tmuxmcp.ConnectWaitTestClient(ctx, t, target, func(output string) {
+		if strings.Contains(output, "tick-output") {
+			select {
+			case observed <- struct{}{}:
+			default:
+			}
+		}
+	})
 	version, err := target.Version(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -57,7 +64,7 @@ func newWaitScenario(ctx context.Context, t *testing.T, loop string) waitScenari
 	}
 	return waitScenario{
 		target: target, client: client, pane: listed.Stdout[0],
-		control: version.AtLeast(minimum), binary: target.Executable(),
+		control: version.AtLeast(minimum), binary: target.Executable(), observed: observed,
 	}
 }
 
@@ -66,7 +73,6 @@ type waitReply struct {
 	Found   bool     `json:"found"`
 	Lines   []string `json:"lines"`
 	EndNote string   `json:"endNote"`
-	Elapsed float64  `json:"elapsedSeconds"`
 }
 
 // start begins a wait in the background and returns what it will answer.
@@ -126,7 +132,41 @@ func hasLine(lines []string, text string) bool {
 	return slices.ContainsFunc(lines, func(line string) bool { return strings.Contains(line, text) })
 }
 
-const tickLoop = "while :; do echo tick-output; sleep 0.1; done"
+const (
+	// Keep the baseline on screen until watchMarkedPane sends Enter.
+	waitForStart = "printf 'baseline-output\\n'; IFS= read -r start || exit 1; "
+	tickLoop     = "while :; do echo tick-output; sleep 0.1; done"
+)
+
+func (s waitScenario) watchMarkedPane(ctx context.Context, t *testing.T) <-chan waitReply {
+	t.Helper()
+	pane, err := s.target.Pane(ctx, tmux.PaneID(s.pane))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmuxtest.WaitForScreen(ctx, t, pane, "the baseline marker", func(screen []string) bool {
+		if slices.Contains(screen, "tick-output") {
+			t.Fatalf("pane %s emitted live output before baseline capture: %q", s.pane, screen)
+		}
+		if !slices.Contains(screen, "baseline-output") {
+			return false
+		}
+		t.Logf("pre-watch screen for pane %s (control %t) = %q", s.pane, s.control, screen)
+		return true
+	})
+	replies := s.start(ctx, t, "NEVER-WRITTEN")
+	if err := pane.Enter(ctx); err != nil {
+		t.Fatalf("release fixture output: %v", err)
+	}
+	select {
+	case <-s.observed:
+	case reply := <-replies:
+		t.Fatalf("wait ended before observing live output: %+v", reply)
+	case <-ctx.Done():
+		t.Fatalf("wait did not observe live output: %v", ctx.Err())
+	}
+	return replies
+}
 
 // A match split across a wrapped row is found. The line is longer than the
 // pane is wide, and the command that prints it is built so that its own echo
@@ -151,10 +191,8 @@ func TestWaitForTextMatchesAcrossAWrappedRow(t *testing.T) {
 func TestWaitForTextReportsAKilledPaneAsDied(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	s := newWaitScenario(ctx, t, tickLoop)
-	replies := s.start(ctx, t, "NEVER-WRITTEN")
-	s.attached(ctx, t)
-	time.Sleep(time.Second)
+	s := newWaitScenario(ctx, t, waitForStart+tickLoop)
+	replies := s.watchMarkedPane(ctx, t)
 	if result, err := s.target.Cmd(ctx, "kill-pane", "-t", s.pane); err != nil || result.ExitCode != 0 {
 		t.Fatalf("kill-pane = (%+v, %v)", result, err)
 	}
@@ -173,24 +211,21 @@ func TestWaitForTextReportsAKilledPaneAsDied(t *testing.T) {
 func TestWaitForTextReportsAnExitedRemainedPaneAsDied(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	s := newWaitScenario(ctx, t, "sleep 2; echo tick-output; sleep 3")
+	exitFile := filepath.Join(t.TempDir(), "exit-$status")
+	s := newWaitScenario(ctx, t, waitForStart+`while [ ! -e "$1" ]; do echo tick-output; sleep 0.1; done`, exitFile)
 	if result, err := s.target.Cmd(ctx, "set-option", "-g", "remain-on-exit", "on"); err != nil || result.ExitCode != 0 {
 		t.Fatalf("set-option = (%+v, %v)", result, err)
 	}
-	replies := s.start(ctx, t, "NEVER-WRITTEN")
-	s.attached(ctx, t)
-	reply := s.answer(t, replies, 15*time.Second)
+	replies := s.watchMarkedPane(ctx, t)
+	if err := os.WriteFile(exitFile, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	reply := s.answer(t, replies, 3*time.Second)
 	if reply.Outcome != "paneDied" || reply.Found {
 		t.Fatalf("wait_for_text = %+v, want paneDied (control path %t)", reply, s.control)
 	}
 	if !hasLine(reply.Lines, "tick-output") || reply.EndNote == "" {
 		t.Fatalf("paneDied carries lines %q and note %q, want the output so far and a note", reply.Lines, reply.EndNote)
-	}
-	// The program exits about five seconds in and the watch asks once a
-	// second, so the answer lands within a couple of seconds of the exit. A
-	// longer interval would miss this bound.
-	if reply.Elapsed > 7 {
-		t.Fatalf("the exit was noticed after %.1fs, want within 7s", reply.Elapsed)
 	}
 }
 
@@ -198,10 +233,8 @@ func TestWaitForTextReportsAnExitedRemainedPaneAsDied(t *testing.T) {
 func TestWaitForTextReportsAKilledServerAsDied(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	s := newWaitScenario(ctx, t, tickLoop)
-	replies := s.start(ctx, t, "NEVER-WRITTEN")
-	s.attached(ctx, t)
-	time.Sleep(time.Second)
+	s := newWaitScenario(ctx, t, waitForStart+tickLoop)
+	replies := s.watchMarkedPane(ctx, t)
 	_, _ = s.target.Cmd(ctx, "kill-server")
 	reply := s.answer(t, replies, 15*time.Second)
 	if reply.Outcome != "paneDied" || reply.Found {
