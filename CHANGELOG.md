@@ -20,6 +20,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux
 
+- `FormatDecodeError.Offset` counts bytes from the start of the named encoded
+  field. A field boundary or record-ending error reports the field's byte
+  length. (#255)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
