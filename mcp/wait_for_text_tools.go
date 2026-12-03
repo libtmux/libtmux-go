@@ -327,7 +327,7 @@ func (t *tools) waitForText(
 	watchCtx, watchStop := context.WithCancelCause(waitCtx)
 	defer watchStop(nil)
 	go watchForExitedPane(watchCtx, processPane, watchStop)
-	watched := watchPane(watchCtx, observation, patterns, stops, pendingNow, idle)
+	watched := watchPane(watchCtx, observation, patterns, stops, pendingNow, idle, t.runtime.deps.observeWaitOutput)
 	if watched.err != nil && errors.Is(context.Cause(watchCtx), errPaneExited) && waitCtx.Err() == nil {
 		watched.err, watched.outcome = nil, outcomePaneDied
 	}
@@ -409,6 +409,7 @@ func watchPane(
 	patterns, stops []namedMatcher,
 	pendingNow func() string,
 	idle time.Duration,
+	observeOutput func(string),
 ) paneWatchResult {
 	var result paneWatchResult
 	waitCtx, stop := context.WithCancelCause(ctx)
@@ -426,6 +427,9 @@ func watchPane(
 	// for the rest of this call is enough.
 	var stickyPending string
 	text, err := source.WaitFor(waitCtx, func(seen string) bool {
+		if observeOutput != nil {
+			observeOutput(seen)
+		}
 		if quiet != nil {
 			quiet.Reset(idle)
 		}
