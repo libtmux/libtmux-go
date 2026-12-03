@@ -61,6 +61,12 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Examples
 
+- `window-rename` shows how to rename a window and verify that its ID stays the
+  same. (#266)
+- `window-move` shows how to move a window to a chosen index in another
+  session. (#266)
+- `environment`, `layout` and `pane-io` each start tmux on their own temporary
+  socket. (#266)
 - Two copies of the `run-to-completion` example can run side by side. Each
   starts and stops its own tmux server. (#234)
 
