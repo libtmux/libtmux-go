@@ -79,6 +79,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
   its own test file. The reference site copies the whole file. (#250)
 - The contributor guide uses the same version-aware test runner as CI. It runs
   the theme example on tmux 3.8 and omits it on older releases. (#253)
+- The retained pane exit-status test covers Ubuntu 24.04 arm64's
+  `libutempter`-linked tmux package `3.4-1ubuntu0.2`. `tmux/docs/contracts.md`
+  gives the reproduction command and a tmux 3.8 control. (#260)
 - The `mcp-swap` transaction-lock link-count check passes pinned lint on Linux
   arm64 and amd64. (#258)
 - CI checks that the support scripts handle captured subprocess output as
