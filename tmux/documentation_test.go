@@ -21,6 +21,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/libtmux/libtmux-go/tmux"
 )
 
 var documentationLinkPattern = regexp.MustCompile(
@@ -677,10 +679,42 @@ func TestExampleWorkflowsBuildAndRun(t *testing.T) {
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 			defer cancel()
-			run := exec.CommandContext(ctx, binary)
-			run.Env = isolatedExampleEnvironment(home, tmuxRoot)
-			if output, err := run.CombinedOutput(); err != nil {
-				t.Fatalf("run %s: %v\n%s", workflow, err, output)
+			env := isolatedExampleEnvironment(home, tmuxRoot)
+			native := func(ctx context.Context, args ...string) ([]byte, error) {
+				command := exec.CommandContext(ctx, "tmux", args...)
+				command.WaitDelay = time.Second
+				command.Env = env
+				return command.CombinedOutput()
+			}
+			t.Cleanup(func() {
+				cleanup, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+				defer cancel()
+				_, _ = native(cleanup, "kill-server")
+			})
+			run := func() []byte {
+				command := exec.CommandContext(ctx, binary)
+				command.Env = env
+				output, err := command.CombinedOutput()
+				if err != nil {
+					t.Fatalf("run %s: %v\n%s", workflow, err, output)
+				}
+				return output
+			}
+			if workflow == "quickstart" {
+				// The program leaves its workspace available. The test owns
+				// the private endpoint and stops it after checking reuse.
+				checkPersistentQuickstart(t, run, func(args ...string) []byte {
+					output, err := native(ctx, args...)
+					if err != nil {
+						t.Fatalf("tmux %v: %v\n%s", args, err, output)
+					}
+					return output
+				})
+				if output, err := native(ctx, "kill-server"); err != nil {
+					t.Fatalf("stop quickstart's isolated tmux server: %v\n%s", err, output)
+				}
+			} else {
+				run()
 			}
 
 			// An example that kills its last session leaves tmux tearing
@@ -691,22 +725,45 @@ func TestExampleWorkflowsBuildAndRun(t *testing.T) {
 			// leaked never exits, so waiting for the socket to go quiet still
 			// fails on the defect this guards, and stops reporting the
 			// teardown.
-			deadline := time.Now().Add(5 * time.Second)
-			var output []byte
-			for {
-				probe := exec.Command("tmux", "list-sessions")
-				probe.Env = isolatedExampleEnvironment(home, tmuxRoot)
-				out, err := probe.CombinedOutput()
-				if err != nil {
-					break
-				}
-				output = out
-				if time.Now().After(deadline) {
-					t.Fatalf("%s left an isolated tmux server running:\n%s", workflow, output)
-				}
-				time.Sleep(10 * time.Millisecond)
+			server, err := tmux.NewServer(tmux.ServerOptions{ProcessEnvironment: env})
+			if err != nil {
+				t.Fatalf("configure isolated tmux server: %v", err)
+			}
+			probe, stopProbe := context.WithTimeout(context.Background(), 5*time.Second)
+			defer stopProbe()
+			if err := tmux.Poll(probe, 10*time.Millisecond, func(ctx context.Context) (bool, error) {
+				alive, err := server.IsAlive(ctx)
+				return !alive, err
+			}); err != nil {
+				t.Fatalf("%s did not confirm isolated tmux server exit: %v", workflow, err)
 			}
 		})
+	}
+}
+
+func checkPersistentQuickstart(t *testing.T, run func() []byte, native func(...string) []byte) {
+	t.Helper()
+	checkOutput := func() {
+		if output := string(run()); output != "workspace ready: logs\n" {
+			t.Fatalf("quickstart output = %q, want workspace ready: logs", output)
+		}
+	}
+	checkOutput()
+	windows := native("list-windows", "-t", "libtmux-go-quickstart", "-F", "#{window_name}")
+	if string(windows) != "work\nlogs\n" {
+		t.Fatalf("quickstart windows = %q, want work and logs", windows)
+	}
+
+	native("new-session", "-d", "-s", "quickstart-sentinel", "-n", "notes", "exec cat")
+	snapshot := func() string {
+		identity := native("display-message", "-p", "#{pid}|#{start_time}")
+		windows := native("list-windows", "-a", "-F", "#{session_id}|#{session_name}|#{window_id}|#{window_name}")
+		return string(identity) + string(windows)
+	}
+	before := snapshot()
+	checkOutput()
+	if after := snapshot(); after != before {
+		t.Fatalf("quickstart changed the running daemon or workspace:\nbefore:\n%safter:\n%s", before, after)
 	}
 }
 
@@ -755,7 +812,8 @@ func isolatedExampleEnvironment(home, tmuxRoot string) []string {
 	for _, variable := range os.Environ() {
 		name, _, _ := strings.Cut(variable, "=")
 		switch name {
-		case "HOME", "TMUX", "TMUX_PANE", "TMUX_TMPDIR", "XDG_CONFIG_HOME":
+		case "HOME", "TMUX", "TMUX_PANE", "TMUX_TMPDIR", "XDG_CONFIG_HOME",
+			"LIBTMUX_SOCKET_PATH", "LIBTMUX_SOCKET_NAME":
 			continue
 		}
 		result = append(result, variable)
@@ -767,6 +825,19 @@ func isolatedExampleEnvironment(home, tmuxRoot string) []string {
 		"TMUX_TMPDIR="+tmuxRoot,
 		"XDG_CONFIG_HOME="+filepath.Join(home, ".config"),
 	)
+}
+
+func TestExampleEnvironmentIgnoresInheritedSocketSelectors(t *testing.T) {
+	t.Setenv("LIBTMUX_SOCKET_PATH", "/outside/the/example")
+	t.Setenv("LIBTMUX_SOCKET_NAME", "outside-the-example")
+	root := t.TempDir()
+	env := isolatedExampleEnvironment(root, root)
+	for _, entry := range env {
+		key, _, _ := strings.Cut(entry, "=")
+		if key == "LIBTMUX_SOCKET_PATH" || key == "LIBTMUX_SOCKET_NAME" {
+			t.Errorf("example inherited endpoint selector %s", key)
+		}
+	}
 }
 
 func TestDocumentationGatesInspectParenthesizedSingleSpecGroups(t *testing.T) {

@@ -33,7 +33,9 @@ example](../session-cleanup/) demonstrates that separate behavior and pane I/O.
 ## Testing the displayed program
 
 The root README includes this source with all imports. `example_test.go` checks
-that the displayed block matches the program. The external runner builds each
+that the displayed block matches the program. The Go workflow test runs the
+example at a private endpoint, checks that a second run preserves the workspace
+and a seeded session, and stops the daemon. The external runner builds each
 source unchanged, supplies child-only socket defaults, and executes both twice
 against absent and seeded running daemons. It owns final cleanup.
 
