@@ -35,6 +35,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- `LIBTMUX_TMUXP_EXAMPLES` selects the examples directory for the optional
+  workspace corpus test. An explicitly selected directory must contain YAML
+  examples. (#261)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - `scripts/test-module.sh`, `scripts/matrix.sh` and `scripts/ci-plan.sh` are
