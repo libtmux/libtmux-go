@@ -72,6 +72,109 @@ func TestEnsureKeepsConfigurationResources(t *testing.T) {
 	}
 }
 
+func TestServerStartupPreservesAnUnansweredProbe(t *testing.T) {
+	for _, tc := range []struct {
+		name              string
+		restoreAfterProbe bool
+		failLiveness      bool
+		open              func(context.Context, tmux.Server) error
+	}{
+		{name: "Ensure", restoreAfterProbe: true, open: func(ctx context.Context, s tmux.Server) error {
+			_, err := s.Ensure(ctx)
+			return err
+		}},
+		{name: "FindOrCreate", open: func(ctx context.Context, s tmux.Server) error {
+			_, err := s.FindOrCreate(ctx, tmux.NewSessionRequest{Name: "keeper"}, tmux.OwnershipOptions{})
+			return err
+		}},
+		{name: "FindOrCreateSession", restoreAfterProbe: true, open: func(ctx context.Context, s tmux.Server) error {
+			found, err := s.FindOrCreateSession(ctx, tmux.NewSessionRequest{Name: "work"}, tmux.OwnershipOptions{})
+			if err == nil && (found.Created || found.Owner != nil) {
+				return errors.New("claimed a pre-existing session")
+			}
+			return err
+		}},
+		{name: "FindOrCreateSessionWithFailedLiveness", restoreAfterProbe: true, failLiveness: true, open: func(ctx context.Context, s tmux.Server) error {
+			_, err := s.FindOrCreateSession(ctx, tmux.NewSessionRequest{Name: "requested"}, tmux.OwnershipOptions{})
+			return err
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := t.Context()
+			fixture := tmuxtest.NewServer(ctx, t)
+			ensureRows(t, fixture, "set-hook", "-g", "after-new-session", "set-option -g @startup-observed yes")
+			if tc.failLiveness {
+				ensureRows(t, fixture, "set-hook", "-g", "after-list-sessions", "list-windows -t definitely-absent")
+				if err := fixture.CheckAlive(ctx); !errors.Is(err, tmux.ErrNotFound) {
+					t.Fatalf("configure failed liveness probe: %v", err)
+				}
+			}
+			path := fixture.SocketPath()
+			info, err := os.Stat(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			restore := func() {
+				if err := os.Chmod(path, info.Mode().Perm()); err != nil {
+					t.Fatal(err)
+				}
+			}
+			t.Cleanup(restore)
+			if err := os.Chmod(path, 0); err != nil {
+				t.Fatal(err)
+			}
+			if err := fixture.CheckAlive(ctx); err == nil {
+				t.Skip("effective user can reach a socket without permissions")
+			} else if !errors.Is(err, tmux.ErrNoServer) {
+				t.Fatalf("probe inaccessible socket: %v", err)
+			}
+			var denied, started bool
+			server, err := tmux.NewServer(tmux.ServerOptions{
+				Binary: fixture.Executable(), SocketPath: path, ConfigFile: fixture.ConfigFile(),
+				CommandObserver: func(trace tmux.CommandTrace) {
+					if (trace.Subcommand == "display-message" || trace.Subcommand == "list-sessions") && trace.ExitCode != 0 && !denied {
+						denied = true
+						if tc.restoreAfterProbe {
+							restore()
+						}
+					}
+					if trace.Subcommand == "start-server" || trace.Subcommand == "new-session" {
+						started = true
+					}
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = tc.open(ctx, server)
+			restore()
+			hook := ensureRows(t, fixture, "show-options", "-gqv", "@startup-observed")
+			if !denied || started || len(hook) != 0 {
+				t.Fatalf("failed identity lookup: denied=%t start-server=%t after-new-session=%q", denied, started, hook)
+			}
+			switch {
+			case tc.failLiveness:
+				if !errors.Is(err, tmux.ErrNoServer) || !errors.Is(err, tmux.ErrNotFound) {
+					t.Fatalf("startup error = %v, want the failed lookup and failed liveness probe", err)
+				}
+				ensureRows(t, fixture, "set-hook", "-gu", "after-list-sessions")
+			case tc.restoreAfterProbe:
+				if err != nil {
+					t.Fatalf("reuse the accessible server: %v", err)
+				}
+			default:
+				command, ok := errors.AsType[*tmux.CommandError](err)
+				if !ok || command.Subcommand != "display-message" || !errors.Is(err, tmux.ErrNoServer) {
+					t.Fatalf("startup error = %v, want the failed identity lookup", err)
+				}
+			}
+			if err := fixture.CheckAlive(ctx); err != nil {
+				t.Fatalf("original server unavailable: %v", err)
+			}
+		})
+	}
+}
+
 func TestEnsureSurvivesStartupConfiguration(t *testing.T) {
 	for _, test := range []struct {
 		name, config string

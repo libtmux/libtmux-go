@@ -48,7 +48,27 @@ func (shared *serverShared) releaseLifecycle() {
 	<-shared.lifecycle
 }
 
+// lookupBeforeCreation reports an absent daemon separately from a failed
+// lookup. If the daemon answers after a lost lookup, read the object again.
+func lookupBeforeCreation[T any](ctx context.Context, s Server, lookup func(context.Context) (T, error)) (value T, daemonAbsent bool, err error) {
+	value, err = lookup(ctx)
+	if !errors.Is(err, ErrNoServer) {
+		return value, false, err
+	}
+	alive, probeErr := s.IsAlive(ctx)
+	if probeErr != nil {
+		return value, false, errors.Join(err, probeErr)
+	}
+	if !alive {
+		return value, true, nil
+	}
+	value, err = lookup(ctx)
+	return value, false, err
+}
+
 // FindOrCreateSession matches an exact nonempty session name. Reuse is borrowed.
+// If the daemon answers after a failed lookup, it checks the name again before
+// creating a session.
 // Calls on copies of this Server and its environment-derived handles serialize.
 // Waiting for another call respects context cancellation.
 // Independently constructed handles and unrelated tmux clients do not share that
@@ -69,12 +89,17 @@ func (s Server) FindOrCreateSession(ctx context.Context, request NewSessionReque
 		return Found[Session]{}, err
 	}
 	defer state.shared.releaseLifecycle()
-	value, err := s.SessionByName(ctx, request.Name)
-	if err == nil {
+	value, daemonAbsent, err := lookupBeforeCreation(ctx, s, func(ctx context.Context) (Session, error) {
+		return s.SessionByName(ctx, request.Name)
+	})
+	if err == nil && !daemonAbsent {
 		return Found[Session]{Value: value}, nil
 	}
-	if !errors.Is(err, ErrNotFound) && !errors.Is(err, ErrNoServer) {
-		return Found[Session]{}, err
+	if err != nil {
+		miss, ok := errors.AsType[*SnapshotLookupError](err)
+		if !ok || miss.Matches != 0 {
+			return Found[Session]{}, err
+		}
 	}
 	owner, err := s.OwnSession(ctx, request, options)
 	return foundOwned(owner), err
@@ -212,6 +237,8 @@ func (w Window) FindOrCreatePane(ctx context.Context, identity PaneIdentity, req
 // unrelated starter that wins the endpoint remains borrowed. Selected tmux config
 // loading is unchanged. Calls sharing this Server's coordination serialize;
 // waiting respects ctx.
+// If the identity lookup fails to reach tmux, startup requires a confirmed
+// absence from [Server.IsAlive].
 // Configurations that remove the private startup marker prevent ownership proof
 // and return borrowed after removing only this call's session.
 func (s Server) FindOrCreate(ctx context.Context, request NewSessionRequest, options OwnershipOptions) (Found[Server], error) {
@@ -243,16 +270,16 @@ func (s Server) FindOrCreate(ctx context.Context, request NewSessionRequest, opt
 }
 
 func (s Server) findOrCreateLocked(ctx context.Context, request NewSessionRequest, options OwnershipOptions, timeout time.Duration) (Found[Server], *Owned[Session], error) {
-	identity, err := s.probeSnapshotIdentity(ctx)
-	if err == nil {
+	identity, daemonAbsent, err := lookupBeforeCreation(ctx, s, s.probeSnapshotIdentity)
+	if err != nil {
+		return Found[Server]{}, nil, err
+	}
+	if !daemonAbsent {
 		bound := s.withDaemon(identity)
 		if err := bound.CheckAlive(ctx); err != nil {
 			return Found[Server]{}, nil, err
 		}
 		return Found[Server]{Value: bound}, nil, nil
-	}
-	if !errors.Is(err, ErrNoServer) {
-		return Found[Server]{}, nil, err
 	}
 	marker := "LIBTMUX_START_" + rand.Text()
 	launcher, err := s.WithProcessEnvironmentValue(marker, marker)
