@@ -562,7 +562,7 @@ func TestCommandMetadataAndDocumentation(t *testing.T) {
 			Default string `json:"default"`
 		} `json:"flags"`
 	}
-	if code != 0 || json.Unmarshal([]byte(out), &tree) != nil || len(tree.Children) != 9 || diagnostic != "" {
+	if code != 0 || json.Unmarshal([]byte(out), &tree) != nil || len(tree.Children) != 10 || diagnostic != "" {
 		t.Fatalf("metadata %d %s %s", code, out, diagnostic)
 	}
 	for _, flag := range tree.Flags {

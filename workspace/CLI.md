@@ -51,9 +51,10 @@ $ tmux-workspace load ./project.yaml
 ## Commands
 
 The command tree includes `load`, `ls`, `search`, `edit`, `freeze`, `convert`,
-`import teamocil`, `import tmuxinator`, `shell`, and `debug-info`. Every command
-accepts inherited `--json`, `--ndjson`, and `--color` options before or after
-its name. `--ndjson` takes precedence when both output flags are enabled.
+`validate`, `import teamocil`, `import tmuxinator`, `shell`, and `debug-info`.
+Every command accepts inherited `--json`, `--ndjson`, and `--color` options
+before or after its name. `--ndjson` takes precedence when both output flags
+are enabled.
 Use each command's `--help` for its complete options.
 
 Load into a named socket without attaching:
@@ -70,6 +71,20 @@ Without `-L` or `-S`, the command uses the socket in `LIBTMUX_SOCKET_PATH`,
 else the name in `LIBTMUX_SOCKET`. With neither set it passes tmux no socket,
 and tmux picks the server: the one `TMUX` names inside tmux, otherwise its
 default socket.
+
+Check a workspace's structure offline with `validate`.
+
+```console
+$ tmux-workspace validate \
+    --json \
+    ./project.yaml
+```
+
+`validate` applies the Go loader's file and field checks, including classic
+layout capacity for native workspaces. It returns the same diagnostic when
+these checks fail. A valid document produces one result with `status`, `path`
+and `warnings` in JSON or NDJSON. Loading also checks daemon support and runs
+any requested scripts, plugins or custom builders.
 
 List discovered documents with complete configuration data:
 
@@ -408,10 +423,10 @@ scripted append and plugin append without a document script remain supported.
 
 For delegated workspaces, tmuxp reads the document again. Omit `panes` or
 use `panes: [null]` for one blank pane. Its loader rejects `panes: null`.
-The default Python builder requires a first pane, so `load` rejects
-`panes: []` when a plugin uses the default builder or the document selects
-`workspace_builder: classic`. With another builder name or a Python import
-path, the selected builder decides whether it accepts an empty sequence.
+The default Python builder requires a first pane, so `validate` and `load`
+reject `panes: []` when a plugin uses the default builder or the document
+selects `workspace_builder: classic`. With another builder name or a Python
+import path, the selected builder decides whether it accepts an empty sequence.
 
 Run Python against an existing session.
 

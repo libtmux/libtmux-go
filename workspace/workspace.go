@@ -355,7 +355,7 @@ func windowProblems(index int, window Window) []error {
 			"%w: %swindow %d (%q) has a negative window_index",
 			ErrInvalidWorkspace, where, index, window.Name))
 	}
-	if err := (tmux.SelectLayoutRequest{Layout: window.Layout}).Validate(); err != nil {
+	if err := (tmux.SelectLayoutRequest{Layout: window.Layout}).ValidateForPanes(max(1, len(window.Panes))); err != nil {
 		problems = append(problems, fmt.Errorf(
 			"%w: %swindow %d (%q) has an invalid layout: %w",
 			ErrInvalidWorkspace, where, index, window.Name, err))
