@@ -152,19 +152,24 @@ type SourceFileRequest struct {
 // slice. Captured foreground shell jobs require tmux 3.5 before execution;
 // older releases deliver that output to no client. A background request
 // returns nil after tmux accepts the job. TargetPane delivers output to that
-// pane on older supported daemons. AsTmuxCommand uses native tmux command
-// semantics rather than promising captured shell-job output.
+// pane on older supported daemons. AsTmuxCommand interprets the input as
+// native tmux commands.
 // Unsupported optional flags follow [UnsupportedPolicy]. A completed stderr
 // result is an error; context cancellation can be observed with [errors.Is] but
 // does not establish that tmux did not start the job.
 //
+// With AsTmuxCommand set on a foreground call, a rejected tmux command
+// returns an error matching [ErrCommand]. A [Connection]-bound server
+// collects nested output from the commands' reply frames. On tmux 3.7c and
+// 3.8, a nested shell job can print outside those frames and a connection can
+// report its output as an error. An unbound server can capture that output.
+//
 // On a [Connection]-bound server a foreground request runs on a control client
 // opened for that call and closed when it ends, as [Server.WaitFor] does, so a
-// slow or canceled command leaves every lane free. tmux sends that client the
-// command's output as lines outside any reply frame, so the client takes every
-// line before its own fence as output, whatever the line looks like. The one
-// exception is a line that is a well-formed control notification, such as
-// "%window-add @1", which a connection cannot tell from tmux's own and drops.
+// slow or canceled command leaves every lane free. For a shell job requested
+// without AsTmuxCommand, the client captures lines sent outside reply frames
+// before its own fence. It drops well-formed control notifications such as
+// "%window-add @1", since these are indistinguishable from tmux's own.
 //
 // A foreground command that tmux ends with success is checked against the
 // server, as in [Server.WaitFor], and returns an error matching [ErrNoServer]
@@ -258,11 +263,11 @@ func (s Server) RunShell(ctx context.Context, request RunShellRequest) ([]string
 		}
 	}
 
-	// Without -C, tmux prints the shell command's stdout; with it, tmux runs
-	// that output as commands, which answer in frames of their own.
-	result, err := s.literalCmdAs(
-		ctx, shellCommandKind(request.Background, !request.AsTmuxCommand), arguments...,
-	)
+	foreground := commandBlockingOutput
+	if request.AsTmuxCommand {
+		foreground = commandBlockingTmux
+	}
+	result, err := s.literalCmdAs(ctx, shellCommandKind(request.Background, foreground), arguments...)
 	err = s.blockingFailure(ctx, "run-shell", err)
 	if err := requireRedactedServerCommandNoStderr("run-shell", result, err); err != nil {
 		return nil, err
@@ -420,7 +425,7 @@ func (s Server) IfShell(ctx context.Context, request IfShellRequest) error {
 	if request.ElseCommand != nil {
 		arguments = append(arguments, *request.ElseCommand)
 	}
-	result, err := s.literalCmdAs(ctx, shellCommandKind(request.Background, false), arguments...)
+	result, err := s.literalCmdAs(ctx, shellCommandKind(request.Background, commandBlocking), arguments...)
 	err = s.blockingFailure(ctx, "if-shell", err)
 	if err := requireRedactedServerCommandNoStderr("if-shell", result, err); err != nil {
 		return err
@@ -431,19 +436,13 @@ func (s Server) IfShell(ctx context.Context, request IfShellRequest) error {
 	return nil
 }
 
-// shellCommandKind says how run-shell and if-shell occupy a client. tmux
-// holds a client's queue through a foreground one until its shell command has
-// finished, so it can hold a client as long as that command runs; a background
-// one is answered at once. prints says the command's stdout reaches a control
-// client as lines after the reply.
-func shellCommandKind(background, prints bool) commandKind {
-	switch {
-	case background:
+// A background job releases its client immediately. A foreground job keeps it
+// until tmux has answered the command and any nested commands have replied.
+func shellCommandKind(background bool, foreground commandKind) commandKind {
+	if background {
 		return commandServer
-	case prints:
-		return commandBlockingOutput
 	}
-	return commandBlocking
+	return foreground
 }
 
 // SourceFile loads or parses one tmux configuration file. The path expands ~
