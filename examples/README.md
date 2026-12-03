@@ -55,6 +55,7 @@ with what the program prints, on every supported tmux.
 | [`option-hook-editing/`](option-hook-editing/) | Read and write tmux options and hooks by their Go names | A wrong value being a compile error instead of a complaint from tmux |
 | [`environment/`](environment/) | What tmux passes to the processes it starts | Setting a variable for a session, and finding which pane a program runs in |
 | [`window-rename/`](window-rename/) | Rename a window and read back its new name | Preserve the window ID across a rename |
+| [`window-move/`](window-move/) | Move a window between sessions | Confirm its new session and index |
 | [`planned-build/`](planned-build/) | Record commands, read the plan, then send it in fewer tmux invocations | Naming a pane before it exists, and reading a plan before it runs |
 | [`fast-path/`](fast-path/) | A plain server beside an owned connection | Plain and connected reads, plus their exact-capture boundary |
 | [`control-mode-subscribe/`](control-mode-subscribe/) | Hear what tmux does as it happens, and subscribe to a value | Watching what tmux says on its own |
