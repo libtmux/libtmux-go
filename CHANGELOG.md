@@ -35,6 +35,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- The contributor guide describes how to publish and verify one stable Go
+  release note for the three module tags. It includes a v0.1.3 draft. (#235)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - `scripts/test-module.sh`, `scripts/matrix.sh` and `scripts/ci-plan.sh` are
