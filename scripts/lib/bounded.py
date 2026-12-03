@@ -4,9 +4,9 @@ import contextlib
 import os
 import signal
 import subprocess
-import threading
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from threading import Event, Timer
 from typing import Literal, overload
 
 # Seconds a command that only prints a version may run. README.md records what
@@ -143,13 +143,13 @@ def stream(
         start_new_session=True,
         pass_fds=pass_fds,
     )
-    expired = threading.Event()
+    expired = Event()
 
     def expire() -> None:
         expired.set()
         stop_group(process.pid)
 
-    timer = threading.Timer(timeout, expire)
+    timer = Timer(timeout, expire)
     timer.start()
     lines: list[str] = []
     try:
