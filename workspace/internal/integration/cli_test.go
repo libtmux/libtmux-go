@@ -72,6 +72,99 @@ func daemonPID(t *testing.T, server tmux.Server) string {
 	return value
 }
 
+func TestLoadResolvesListedGlobalWorkspaceNames(t *testing.T) {
+	server := tmuxtest.NewServer(t.Context(), t)
+	global := t.TempDir()
+	t.Setenv("TMUXP_CONFIGDIR", global)
+	t.Setenv("QA_WORKSPACE_CURRENCY", "usd")
+	t.Chdir(t.TempDir())
+	for _, entry := range []struct{ filename, session string }{
+		{"fleet.prod.yaml", "fleet-prod"},
+		{"blue.YAML", "blue"},
+		{"regular.yaml", "regular"},
+		{"cost-${QA_WORKSPACE_CURRENCY}.yaml", "literal"},
+		{"cost-usd.yaml", "expanded"},
+		{`with\slash.yaml`, "backslash"},
+	} {
+		write(t, global, entry.filename, `{"session_name":"`+entry.session+`","windows":[{"panes":[null]}]}`)
+	}
+	status, out, diagnostic := run(t, "ls", "--json")
+	var listing struct {
+		Workspaces []struct {
+			Name, Path, Source string
+			SessionName        string `json:"session_name"`
+		}
+	}
+	if status != 0 || diagnostic != "" || json.Unmarshal([]byte(out), &listing) != nil {
+		t.Fatalf("list: %d %q %q", status, out, diagnostic)
+	}
+	paths := map[string]string{}
+	sessions := map[string]string{}
+	for _, record := range listing.Workspaces {
+		if record.Source == "global" {
+			paths[record.Name] = record.Path
+			sessions[record.Name] = record.SessionName
+		}
+	}
+	load := []string{"load", "-d", "--json", "-S", server.SocketPath(), "-f", server.ConfigFile()}
+	for _, name := range []string{"fleet.prod", "blue", "regular", "cost-${QA_WORKSPACE_CURRENCY}", `with\slash`} {
+		t.Run(name, func(t *testing.T) {
+			if paths[name] == "" {
+				t.Fatalf("ls omitted %q", name)
+			}
+			for _, input := range []string{name, paths[name]} {
+				code, out, diagnostic := run(t, append(load, input)...)
+				var summary struct {
+					Results []struct {
+						SessionName string `json:"session_name"`
+					}
+				}
+				if code != 0 || diagnostic != "" || json.Unmarshal([]byte(out), &summary) != nil || len(summary.Results) != 1 || summary.Results[0].SessionName != sessions[name] {
+					t.Errorf("load %q: %d %q %q, want session %q", input, code, out, diagnostic, sessions[name])
+				}
+			}
+		})
+	}
+	t.Run("environment fallback", func(t *testing.T) {
+		t.Setenv("QA_WORKSPACE_PATH", paths["cost-usd"])
+		for _, input := range []string{"$QA_WORKSPACE_PATH", "cost-$QA_WORKSPACE_CURRENCY"} {
+			code, out, diagnostic := run(t, append(load, input)...)
+			if code != 0 || diagnostic != "" || !strings.Contains(out, `"session_name":"expanded"`) {
+				t.Errorf("load expanded %q: %d %q %q", input, code, out, diagnostic)
+			}
+		}
+	})
+	t.Run("ambiguous name", func(t *testing.T) {
+		jsonPath := write(t, global, "regular.json", `{"session_name":"regular-json","windows":[{"panes":[null]}]}`)
+		code, out, diagnostic := run(t, append(load, "regular")...)
+		if code != 1 || out != "" || !strings.Contains(diagnostic, `"code":"workspace_ambiguous"`) || !strings.Contains(diagnostic, "regular.yaml") || !strings.Contains(diagnostic, "regular.json") {
+			t.Errorf("load ambiguous name: %d %q %q", code, out, diagnostic)
+		}
+		code, out, diagnostic = run(t, append(load, jsonPath)...)
+		if code != 0 || !strings.Contains(out, "regular-json") || diagnostic != "" {
+			t.Errorf("load explicit path: %d %q %q", code, out, diagnostic)
+		}
+	})
+	t.Run("same-name local directory", func(t *testing.T) {
+		if err := os.Mkdir("fleet.prod", 0o700); err != nil {
+			t.Fatal(err)
+		}
+		code, out, diagnostic := run(t, append(load, "fleet.prod")...)
+		if code != 0 || !strings.Contains(out, `"session_name":"fleet-prod"`) || diagnostic != "" {
+			t.Errorf("load global name: %d %q %q", code, out, diagnostic)
+		}
+		code, out, diagnostic = run(t, append(load, "./fleet.prod")...)
+		if code != 1 || out != "" || !strings.Contains(diagnostic, "no .tmuxp workspace") {
+			t.Errorf("load explicit directory: %d %q %q", code, out, diagnostic)
+		}
+		write(t, "fleet.prod", ".tmuxp.yaml", `{"session_name":"local-fleet","windows":[{"panes":[null]}]}`)
+		code, out, diagnostic = run(t, append(load, "fleet.prod")...)
+		if code != 0 || !strings.Contains(out, `"session_name":"local-fleet"`) || diagnostic != "" {
+			t.Errorf("load local workspace directory: %d %q %q", code, out, diagnostic)
+		}
+	})
+}
+
 func TestLayoutPreflightLaterInputBeforeScripts(t *testing.T) {
 	server := tmuxtest.NewServer(t.Context(), t)
 	pid := daemonPID(t, server)
