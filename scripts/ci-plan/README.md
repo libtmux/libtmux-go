@@ -14,6 +14,10 @@ skipped and any other must have succeeded.
 | Tag push, or dispatch with `scope=full` | The whole table, tmux master, and the refused releases |
 | Dispatch with `scope=custom` | The `tmux-ref` list: versions, tags, branches or commits |
 
+The plan passes the root release tag to both module-suite jobs. The jobs
+fetch full history so the Go release gates can use only reachable tags on
+a root-tag run and all visible tags on branch and pull request runs.
+
 A dispatch reads `INPUT_SCOPE`, `INPUT_TMUX_REF`, `INPUT_GO_VERSION`, `INPUT_OS`
 and `INPUT_TMATE`. A push or pull request ignores them.
 
