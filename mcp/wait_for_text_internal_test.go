@@ -10,7 +10,18 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/libtmux/libtmux-go/tmux"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
+
+// ConnectWaitTestClient connects a client whose wait_for_text calls report live pane text to observeOutput.
+func ConnectWaitTestClient(
+	ctx context.Context, t *testing.T, target tmux.Server, observeOutput func(string),
+) *sdk.ClientSession {
+	t.Helper()
+	instance := mustInternalMCPServer(t, target)
+	instance.runtime.deps.observeWaitOutput = observeOutput
+	return connectInputTestClient(ctx, t, instance, nil)
+}
 
 func TestWaitForTextRejectsNegativeDurations(t *testing.T) {
 	target, err := tmux.NewServer(tmux.ServerOptions{SocketName: "negative-wait-unused"})
@@ -51,7 +62,7 @@ func TestWaitForTextSchemaRejectsNegativeDurations(t *testing.T) {
 
 func TestWaitForTextReportsItsInternalMatchWindowLoss(t *testing.T) {
 	source := &paneTexts{texts: []tmux.PaneText{{Text: "tail", DroppedBytes: 150}}}
-	watched := watchPane(t.Context(), source, nil, nil, nil, time.Millisecond)
+	watched := watchPane(t.Context(), source, nil, nil, nil, time.Millisecond, nil)
 	if watched.err != nil || watched.outcome != outcomeIdle || watched.matched != "" {
 		t.Fatalf("watchPane() = (%q, %q, %q, %v)",
 			watched.written, watched.outcome, watched.matched, watched.err)
@@ -78,7 +89,7 @@ func TestWaitForTextReportsItsInternalMatchWindowLoss(t *testing.T) {
 
 func TestPaneWaitSurfacesAnIndependentDeadline(t *testing.T) {
 	watched := watchPane(
-		t.Context(), &paneTexts{err: context.DeadlineExceeded}, nil, nil, nil, time.Minute,
+		t.Context(), &paneTexts{err: context.DeadlineExceeded}, nil, nil, nil, time.Minute, nil,
 	)
 	if watched.outcome != "" || !errors.Is(watched.err, context.DeadlineExceeded) {
 		t.Fatalf("watchPane() = (%q, %v), want independent deadline error",

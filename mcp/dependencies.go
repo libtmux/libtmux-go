@@ -19,6 +19,7 @@ type mcpDependencies struct {
 	setBuffer            func(context.Context, tmux.Server, tmux.SetBufferRequest) error
 	pasteBuffer          func(context.Context, tmux.Pane, tmux.PasteBufferRequest) error
 	beforeRunDispatch    func(context.Context) error
+	observeWaitOutput    func(string)
 	// inputSettleGrace is how long input waits for a starting pane's
 	// foreground command to stop moving.
 	inputSettleGrace time.Duration
