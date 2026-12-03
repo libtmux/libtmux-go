@@ -20,6 +20,13 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux
 
+- Typed accessors cover tmux 3.8 options including `theme`, the theme colours
+  and `pane-scrollbars-timeout`. On 3.8, use window scope for
+  `display-panes-active-colour`, `display-panes-colour` and
+  `display-panes-time`. Earlier releases use session scope for these three
+  settings. (#253)
+- Typed hook values cover tmux 3.8 client, session, window and pane events.
+  The `after-queue` accessor is available on older daemons. (#253)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
@@ -35,6 +42,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- The contributor guide uses the same version-aware test runner as CI. It runs
+  the theme example on tmux 3.8 and omits it on older releases. (#253)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - `scripts/test-module.sh`, `scripts/matrix.sh` and `scripts/ci-plan.sh` are
