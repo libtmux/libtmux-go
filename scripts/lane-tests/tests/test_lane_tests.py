@@ -5,7 +5,9 @@ import os
 import re
 import select
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from threading import Event
 
 import pytest
 
@@ -243,18 +245,29 @@ def test_a_failing_run_and_a_hung_run_fail_the_lane(
 
 
 def test_a_timed_out_run_stops_the_children_of_go(
-    lane: Lane, monkeypatch: pytest.MonkeyPatch
+    lane: Lane,
+    monkeypatch: pytest.MonkeyPatch,
+    timeout_after_ready: Callable[[Callable[[float], bool]], None],
 ) -> None:
     """The test binary below `go test` holds the FIFO too; it must not outlive the limit."""
     fifo = lane.directory / "sleeper.fifo"
     os.mkfifo(fifo)
     reader = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
     try:
+        started = Event()
+
+        def wait_until_ready(timeout: float) -> bool:
+            ready, _, _ = select.select([reader], [], [], timeout)
+            if ready and os.read(reader, 1) == b"x":
+                started.set()
+            return started.is_set()
+
+        timeout_after_ready(wait_until_ready)
         prefix = lane.prefix("tmux", "3.7")
         monkeypatch.setattr(lane_tests, "RUN_TIMEOUT", 1.0)
         arguments = ["exact", "--prefix", prefix, "--version", "3.7"]
         assert lane.run(*arguments, FAKE_GO_HANG="1", FAKE_GO_SLEEPER=str(fifo)) == 1
-        assert os.read(reader, 1) == b"x", "the stand-in go never started its child"
+        assert started.is_set(), "the stand-in go never started its child"
         ready, _, _ = select.select([reader], [], [], 5)
         assert ready, "the child of go is still running"
         assert os.read(reader, 1) == b""
