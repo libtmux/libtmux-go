@@ -20,6 +20,9 @@ import (
 type NewWindowRequest struct {
 	// Name is omitted when nil. A nonnil empty string remains an explicit
 	// -n operand. The value is copied before tmux is called.
+	// tmux expands formats in the name and applies its window name rules.
+	// The 3.7 release refuses an expansion such as editor-3.7. The 3.7c
+	// and 3.8 releases accept periods in the expanded name.
 	Name *string
 	// Attach lets the created or selected winlink become current in the target
 	// session; false preserves its current window.
@@ -29,6 +32,7 @@ type NewWindowRequest struct {
 	Index *int
 	// StartDirectory expands ~ and ~/... for the current user. Named-user
 	// forms such as ~other are rejected; empty inherits tmux's default.
+	// tmux expands formats in the directory, such as cwd-#{version}.
 	// A directory that does not exist is not an error: tmux starts the
 	// process in the home directory instead, or in / without one.
 	StartDirectory string
