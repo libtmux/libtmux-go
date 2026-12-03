@@ -228,14 +228,10 @@ $ LIBTMUX_TEST_TMUX=/path/to/3.3a/tmux \
 
 Run the supported releases before anything ships.
 
-To install local tmux matrix releases (`3.0a` through `3.8`, `preview`, or git
-refs) on Linux or macOS, use
-[libtmux/mise-tmux](https://github.com/libtmux/mise-tmux) (`v0.1.0`) with
-`mise`, for example:
-
-```console
-$ mise use vfox:libtmux/mise-tmux@3.8
-```
+To install tmux releases side by side on Linux or macOS, follow the
+[local matrix recipe](../scripts/matrix/README.md#install-two-releases-with-mise).
+It uses the [mise-tmux plugin](https://github.com/libtmux/mise-tmux) and
+runs one module on both 3.3a and 3.8.
 
 `scripts/matrix/matrix.py` runs every compatible module suite against each
 supported release, given a directory of tmux builds with `<version>/bin/tmux`
@@ -423,7 +419,7 @@ and it connects only the account that started the run.
 
 ### Native tmux in CI
 
-Every job that needs a tmux uses
+The tmux release matrix and rejected-version jobs use
 [libtmux/setup-tmux](https://github.com/libtmux/setup-tmux), pinned to a full
 commit SHA, and every `apt-get` call uses the
 [apt-get action](https://github.com/libtmux/.github/tree/main/actions/apt-get)
