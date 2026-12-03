@@ -236,7 +236,13 @@ func TestListingPreservesMultilinePaneCommand(t *testing.T) {
 				t.Cleanup(func() { _ = conn.Close() })
 				server, session = conn.Server(), conn.Session()
 			}
-			window, err := session.NewWindow(ctx, tmux.NewWindowRequest{Name: new("multiline"), Command: "printf 'first\tsecond\n'; exec cat"})
+			path := filepath.Join(t.TempDir(), "line one\n;line|two=\tbackslash\\")
+			if err := os.Mkdir(path, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			window, err := session.NewWindow(ctx, tmux.NewWindowRequest{
+				Name: new("multiline"), StartDirectory: path, Command: "printf 'first\tsecond\n'; exec cat",
+			})
 			if err != nil {
 				t.Fatalf("new window %q: %v", window.ID(), err)
 			}
@@ -254,6 +260,9 @@ func TestListingPreservesMultilinePaneCommand(t *testing.T) {
 			refreshed, err := pane.Refresh(ctx)
 			if err != nil || refreshed.ID() != pane.ID() {
 				t.Fatalf("refresh returned pane %q, error %v", refreshed.ID(), err)
+			}
+			if actual, ok := refreshed.StartPath(); !ok || actual != path {
+				t.Errorf("pane_start_path = %q, present %t, want %q", actual, ok, path)
 			}
 			since, err := tmux.ParseVersion("3.8")
 			if err != nil {
