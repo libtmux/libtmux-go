@@ -15,6 +15,41 @@ Modules are tagged per directory, so each carries its own version: the core as
   `workspace/CLI.md` documents, against the latest published workspace module.
   (#24)
 
+- The quickstart workflow test runs the example twice on its private
+  server. It checks that the workspace and a pre-existing session survive
+  the second run, then stops the fixture. (#49)
+
+### tmux
+
+- `Server.IsAlive` reports an access error for an inaccessible live
+  socket and checks an unexpected disconnect once. If a lookup loses
+  its reply, `Ensure`, `FindOrCreate` and `FindOrCreateSession`
+  check the endpoint before creating resources. (#49)
+- `Server.Ensure` makes the configured tmux endpoint available. It reuses
+  a running daemon and starts one when the endpoint is absent. Use
+  `Adopt` to take explicit cleanup ownership. (#49)
+- `Owned` handles cleanup for adopted or created servers, sessions,
+  windows and panes. `CloseInto` keeps cleanup errors with the caller's
+  error, and a cleanup can be retried after a failure. (#49)
+- `OwnSession`, `OwnWindow` and `OwnPane` roll back a known creation after
+  failure. `AcquisitionError` carries the result and any cleanup still
+  available to retry. (#49)
+- `FindOrCreate` and the session, window and pane variants report whether
+  the result was created or borrowed. A caller can cancel its wait for
+  another operation on the same server. (#49)
+- `Discover` searches socket directories within caller-supplied bounds and
+  reports per-path failures, duplicate endpoints and truncation. (#49)
+- `NewServer` selects the socket from `LIBTMUX_SOCKET_PATH`,
+  `LIBTMUX_SOCKET_NAME`, or `TMUX` before using the default socket.
+  Supply a single explicit selector and use an absolute path with
+  `WithSocketPath`. (#49)
+
+### Examples
+
+- The quickstart leaves its configured workspace available. The
+  session-cleanup and lifecycle examples show scoped cleanup and
+  adoption. (#49)
+
 ## v0.0.1-alpha.9, workspace/v0.0.1-alpha.9, mcp/v0.0.1-alpha.12
 
 ### Development
