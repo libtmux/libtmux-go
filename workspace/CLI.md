@@ -56,6 +56,12 @@ accepts inherited `--json`, `--ndjson`, and `--color` options before or after
 its name. `--ndjson` takes precedence when both output flags are enabled.
 Use each command's `--help` for its complete options.
 
+Pass a path or the `name` of a global workspace from `ls` to `load`.
+Names can contain periods, and discovery recognizes file extensions in any
+case. If several global workspaces share a name, use the listed `path`.
+The loader tries the literal name or path before expanding environment
+variables. It expands `~/` in paths printed with a home prefix.
+
 Load into a named socket without attaching:
 
 ```console
@@ -326,6 +332,7 @@ the shared ones dishonestly:
 | `output_failed` | Writing JSON, NDJSON or human progress output, or restoring the terminal on exit, failed. Not `tmux_failed` -- tmux did not fail. |
 | `child_failed` | The `shell` command's Python child (tmuxp) exited unsuccessfully. A `before_script` or plugin bridge failing during `load` is `script_failed`, not this. |
 | `editor_failed` | The editor launched for an interactive edit exited unsuccessfully. |
+| `workspace_ambiguous` | Several files in the configuration directory share the requested workspace name. Pass a path. |
 | `compatibility_runtime` | The Python compatibility runtime `shell` and plugin loads depend on is missing or does not meet the version requirement. |
 | `tmux_unsupported` | The tmux in use is older than 3.3a, or reports a version that names no release. `shell` and loads that run Python refuse it before starting Python; upgrade tmux and restart its server, or pin the previous release. |
 | `client_changed` | The terminal client identified for handoff changed identity between selection and `switch-client`. |

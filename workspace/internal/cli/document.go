@@ -151,6 +151,10 @@ func expand(value string) string {
 		}
 		return match
 	})
+	return expandHome(value)
+}
+
+func expandHome(value string) string {
 	if home, err := os.UserHomeDir(); err == nil {
 		if value == "~" {
 			value = home
