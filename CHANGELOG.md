@@ -28,6 +28,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux/tmuxtest
 
+- `tmuxtest` prints a package-qualified command to rerun a failed test when Go
+  embeds the package path. A failed suite also reports the selected tmux
+  version when it can read it. (#249)
 - `NewServer`, `NewServerWithOptions`, and `Main` now select the `tmux`
   executable from `LIBTMUX_TEST_TMUX` before falling back to `LIBTMUX_TMUX` and
   `PATH`. An empty or whitespace-only value counts as unset, and
