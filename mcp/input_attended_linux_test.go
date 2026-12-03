@@ -4,7 +4,9 @@ package mcp
 
 import (
 	"context"
+	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -110,7 +112,24 @@ func attachViewingClient(ctx context.Context, t *testing.T, target tmux.Server) 
 	if err != nil || len(sessions) != 1 {
 		t.Fatalf("Sessions() = (%v, %v), want one", sessions, err)
 	}
+	parentTempDir := os.TempDir()
+	tempDirRecord := filepath.Join(t.TempDir(), "attach-helper-tempdir")
+	t.Cleanup(func() {
+		// StartPTYProcess registers its cleanup after this check, so it has
+		// stopped the helper before the check runs.
+		recorded, err := os.ReadFile(tempDirRecord)
+		if err != nil {
+			t.Errorf("read the attach helper's temporary directory: %v", err)
+			return
+		}
+		if directory := string(recorded); directory != parentTempDir {
+			if _, err := os.Stat(directory); !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("attach helper did not release its temporary directory %q (stat error %v)", directory, err)
+			}
+		}
+	})
 	environment := append(os.Environ(),
+		"LIBTMUX_MCP_ATTACH_TMPDIR_RECORD="+tempDirRecord,
 		"TERM=xterm-256color",
 		"LIBTMUX_MCP_ATTACH_HELPER=1",
 		"LIBTMUX_MCP_ATTACH_BINARY="+target.Executable(),
@@ -275,6 +294,11 @@ func TestAllowedAttendedInputKeepsTheOtherRefusals(t *testing.T) {
 func TestPaneInputAttachHelper(t *testing.T) {
 	if os.Getenv("LIBTMUX_MCP_ATTACH_HELPER") != "1" {
 		return
+	}
+	if record := os.Getenv("LIBTMUX_MCP_ATTACH_TMPDIR_RECORD"); record != "" {
+		if err := os.WriteFile(record, []byte(os.TempDir()), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	server, err := tmux.NewServer(tmux.ServerOptions{
 		Binary:     os.Getenv("LIBTMUX_MCP_ATTACH_BINARY"),
