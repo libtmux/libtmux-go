@@ -197,12 +197,14 @@ func newRedactedCommandError(subcommand string, result CommandResult) *CommandEr
 	}
 }
 
+const commandSocketConnectError = "error connecting to "
+
 // These pre-command diagnostics contain only socket paths and errno text, so
 // secret-redacting errors may disclose them. tmux 3.2a and 3.3a use different
 // socket-path wording, and tmux may exit zero after failing to create a socket.
 var commandServerUnreachablePrefixes = [...]string{
 	"no server running on ",
-	"error connecting to ",
+	commandSocketConnectError,
 	"error creating ",
 	"couldn't create directory ",
 	"couldn't read directory ",
@@ -256,15 +258,23 @@ func commandServerUnreachable(stderr []string) bool {
 	return false
 }
 
+func commandSocketAbsent(diagnostic string) bool {
+	return strings.HasPrefix(diagnostic, "no server running on ") ||
+		(strings.HasPrefix(diagnostic, commandSocketConnectError) &&
+			strings.HasSuffix(diagnostic, " (No such file or directory)"))
+}
+
 // These exact, locale-independent messages cover a server lost after connect.
 // Treating them like connect failures avoids a race-dependent ErrNoServer result.
-var commandServerGoneMessages = [...]string{
+const (
 	// CLIENT_EXIT_LOST_SERVER: the connection went while the command was in
 	// flight.
-	"server exited unexpectedly",
+	commandServerLost = "server exited unexpectedly"
 	// CLIENT_EXIT_SERVER_EXITED: the server shut down and said so.
-	"server exited",
-}
+	commandServerExited = "server exited"
+)
+
+var commandServerGoneMessages = [...]string{commandServerLost, commandServerExited}
 
 // tmux exposes missing targets only through these words in its diagnostics.
 var commandTargetNotFoundObjects = [...]string{"session", "window", "pane", "client"}
