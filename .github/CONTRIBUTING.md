@@ -125,14 +125,30 @@ the failure that happened:
 $ go test ./tmux/internal/integration/ -run TestEveryRequirementNamesTheNewestRelease
 ```
 
-Release sibling modules in dependency order: core, workspace, then MCP. After
-publishing core, update workspace's core requirement and test it with
-`GOWORK=off` before publishing workspace. Then update both requirements in MCP,
-run its complete suite with `GOWORK=off`, publish MCP, and install that explicit
-MCP version. An ordinary feature branch cannot satisfy that release-candidate
-gate because the versions it needs do not exist yet; do not add temporary tags,
-pseudo-versions, compatibility shims, or a checked-in replacement to pretend
-they do.
+### Publish sibling modules
+
+Prepare the release commits on a branch based on current master. Publish the
+tags in dependency order, then advance master once to the final commit.
+
+1. At the core release commit, keep the consumers' requirements on the
+   newest previously published versions. Run the full release matrix before
+   publishing the core tag. Push that tag by itself and wait for its full
+   native matrix. The root-tag run checks release tags reachable from its
+   checkout and excludes the tag that started it from consumer requirements.
+   To run the core and MCP suites at a root tag, set
+   `LIBTMUX_ROOT_RELEASE_TAG` to that tag.
+2. After the core version resolves from the Go module proxy, raise the core
+   requirements in workspace, benchmarks and examples. Run workspace's
+   suite with `GOWORK=off`, then push the workspace tag by itself. The MCP
+   requirement is still on the previous core here. Leave master at its
+   earlier commit while the release branch is in this state.
+3. Raise MCP's one sibling requirement, the core module. Run the MCP
+   suite with `GOWORK=off`, push its tag by itself and verify installation
+   of that explicit version. [MCP release metadata](../mcp/REGISTRY.md)
+4. With all three tags visible and the requirements updated, run the
+   completed-release dependency check. Fast-forward master to the final
+   MCP release commit in one push. The master gate compares pins with the
+   newest visible release tags and still fails for any stale consumer.
 
 Coverage has to name the core module rather than defaulting to the package under
 test, because most of what exercises the core lives in `internal/integration`:
@@ -389,12 +405,13 @@ toolchains, and `scripts/ci-plan/ci_plan.py` turns it into the matrices. The
 module's last tag. `scripts/fuzz-targets/fuzz_targets.py` runs the `fuzz` job's
 targets and fails when one no longer exists.
 
-Before tagging a release, run the whole table on the release commit and wait
-for it to pass:
+Before tagging a release, run the whole table on its release commit and
+wait for it to pass. For a hosted check, dispatch the release branch at
+the commit that will carry the root tag.
 
 ```console
 $ gh workflow run tests.yml \
-    --ref master \
+    --ref release-candidate \
     -f scope=full
 ```
 

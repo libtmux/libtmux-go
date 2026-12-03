@@ -37,6 +37,18 @@ func TestTestsWorkflowTakesItsMatricesFromThePlan(t *testing.T) {
 			t.Errorf("the tests workflow does not use the plan: no %s", want)
 		}
 	}
+	if !strings.Contains(jobSection(t, text, "plan"), "root-release-tag: ${{ steps.plan.outputs.root-release-tag }}") {
+		t.Error("the plan job must expose its root release tag")
+	}
+	for _, job := range []string{"test", "tmux-matrix"} {
+		section := jobSection(t, text, job)
+		if !strings.Contains(section, "LIBTMUX_ROOT_RELEASE_TAG: ${{ needs.plan.outputs.root-release-tag }}") {
+			t.Errorf("%s must pass the planned root release tag to the Go release gates", job)
+		}
+		if !strings.Contains(section, "\n          fetch-depth: 0\n") {
+			t.Errorf("%s must fetch full history for the release gates", job)
+		}
+	}
 	for line := range strings.Lines(text) {
 		if strings.Contains(line, "${{ inputs.") && !strings.HasPrefix(strings.TrimSpace(line), "INPUT_") {
 			t.Errorf("an input reaches the workflow outside an INPUT_ env entry: %s", strings.TrimSpace(line))
