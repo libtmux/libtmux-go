@@ -182,6 +182,10 @@ func TestGeneratedOptionDocumentationIsCallerComplete(t *testing.T) {
 		method string
 		wants  []string
 	}{
+		{method: "SessionHookValues.AfterQueue", wants: []string{"before tmux 3.8"}},
+		{method: "Session.SetDisplayPanesTime", wants: []string{"before tmux 3.8"}},
+		{method: "Window.SetDisplayPanesTime", wants: []string{"tmux 3.8 or later"}},
+		{method: "WindowHookValues.PaneCreated", wants: []string{"since tmux 3.8"}},
 		{method: "PaneOptionValues.PaneActiveBorderStyle", wants: []string{"tmux 3.7", "style option"}},
 		{method: "PaneOptionValues.PaneBorderFormat", wants: []string{"STRING"}},
 		{method: "PaneOptionValues.PaneBorderStyle", wants: []string{"tmux 3.7", "style option"}},
@@ -395,10 +399,10 @@ func mapsValues(values map[string]string) []string {
 }
 
 // pinnedSourceContractDigest locks the normalized options-table.c contract from
-// tmux 3.2a, 3.3a, 3.4, 3.5, 3.6, and 3.7b. It covers each option's unit,
+// tmux 3.2a, 3.3a, 3.4, 3.5, 3.6, 3.7b, and 3.8. It covers each option's unit,
 // which that table carries and which decides whether this package renders the
 // option as a duration.
-const pinnedSourceContractDigest = "d64302892207f4bc3ab73b432388d9d46a4e7defd76ea2c70a96a51a76c2fe9a"
+const pinnedSourceContractDigest = "ac2759fc99283f55b65d712ca9a32c021c8001af63da133085dc3d63b00da729"
 
 var controlOnlyNotifications = []string{
 	"client-detached-control", "client-session-changed-control", "config-error",
@@ -655,21 +659,21 @@ func TestGeneratedChoiceAndSetterInventory(t *testing.T) {
 		}
 	}
 
-	if got := len(choiceTypes); got != 33 {
-		t.Errorf("generated choice types = %d, want 33", got)
+	if got := len(choiceTypes); got != 34 {
+		t.Errorf("generated choice types = %d, want 34", got)
 	}
-	if choiceConstants != 136 {
-		t.Errorf("generated choice constants = %d, want 136", choiceConstants)
+	if choiceConstants != 145 {
+		t.Errorf("generated choice constants = %d, want 145", choiceConstants)
 	}
-	if choiceGetters != 36 {
-		t.Errorf("generated choice getter occurrences = %d, want 36", choiceGetters)
+	if choiceGetters != 39 {
+		t.Errorf("generated choice getter occurrences = %d, want 39", choiceGetters)
 	}
 	setterCount := 0
 	for _, receiverSet := range scalarSetters {
 		setterCount += len(receiverSet)
 	}
-	if setterCount != 288 {
-		t.Errorf("generated scalar setters = %d, want 288", setterCount)
+	if setterCount != 335 {
+		t.Errorf("generated scalar setters = %d, want 335", setterCount)
 	}
 	arrayDefinitionCount := 0
 	arrayDefinitionScopePairs := 0
@@ -699,8 +703,8 @@ func TestGeneratedChoiceAndSetterInventory(t *testing.T) {
 	if arraySetterCount != 12 {
 		t.Errorf("generated array setters = %d, want 12", arraySetterCount)
 	}
-	if setterCount+arraySetterCount != 300 {
-		t.Errorf("generated setters = %d, want 300", setterCount+arraySetterCount)
+	if setterCount+arraySetterCount != 347 {
+		t.Errorf("generated setters = %d, want 347", setterCount+arraySetterCount)
 	}
 	wantArraySetterOrder := []string{
 		"Server.SetCodepointWidths",
@@ -1029,7 +1033,7 @@ func TestCheckedInSpecMatchesPinnedTmuxInventory(t *testing.T) {
 		window  int
 		pane    int
 	}
-	versions := []string{"3.2a", "3.3", "3.4", "3.5", "3.6", "3.7"}
+	versions := []string{"3.2a", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8"}
 	wantOptions := []counts{
 		{unique: 104, server: 17, session: 47, window: 40, pane: 6},
 		{unique: 116, server: 18, session: 47, window: 51, pane: 13},
@@ -1037,6 +1041,7 @@ func TestCheckedInSpecMatchesPinnedTmuxInventory(t *testing.T) {
 		{unique: 124, server: 20, session: 48, window: 56, pane: 14},
 		{unique: 142, server: 24, session: 51, window: 67, pane: 16},
 		{unique: 153, server: 25, session: 54, window: 74, pane: 19},
+		{unique: 183, server: 47, session: 52, window: 84, pane: 22},
 	}
 	wantHooks := []counts{
 		{unique: 61, session: 49, window: 12, pane: 7},
@@ -1045,6 +1050,7 @@ func TestCheckedInSpecMatchesPinnedTmuxInventory(t *testing.T) {
 		{unique: 66, session: 55, window: 11, pane: 7},
 		{unique: 68, session: 57, window: 11, pane: 7},
 		{unique: 68, session: 57, window: 11, pane: 7},
+		{unique: 89, session: 62, window: 27, pane: 19},
 	}
 	for index, version := range versions {
 		if got := inventoryAt(spec.Options, version); got != wantOptions[index] {
@@ -1055,10 +1061,10 @@ func TestCheckedInSpecMatchesPinnedTmuxInventory(t *testing.T) {
 		}
 	}
 
-	if got := unionInventory(spec.Options); got != (counts{unique: 153, server: 25, session: 54, window: 74, pane: 19}) {
+	if got := unionInventory(spec.Options); got != (counts{unique: 183, server: 47, session: 55, window: 84, pane: 22}) {
 		t.Errorf("option union = %+v", got)
 	}
-	if got := unionInventory(spec.Hooks); got != (counts{unique: 68, session: 57, window: 13, pane: 7}) {
+	if got := unionInventory(spec.Hooks); got != (counts{unique: 90, session: 63, window: 29, pane: 19}) {
 		t.Errorf("hook union = %+v", got)
 	}
 
@@ -1068,6 +1074,7 @@ func TestCheckedInSpecMatchesPinnedTmuxInventory(t *testing.T) {
 		{Name: "display-panes-active-color", Canonical: "display-panes-active-colour"},
 		{Name: "display-panes-color", Canonical: "display-panes-colour"},
 		{Name: "pane-colors", Canonical: "pane-colours"},
+		{Name: "prompt-command-cursor-color", Canonical: "prompt-command-cursor-colour"},
 		{Name: "prompt-cursor-color", Canonical: "prompt-cursor-colour"},
 	}
 	if !slices.Equal(spec.Aliases, wantAliases) {
@@ -1117,7 +1124,7 @@ func inventoryAt(entries []entrySpec, version string) (result struct {
 	pane    int
 },
 ) {
-	order := map[string]int{"3.2a": 0, "3.3": 1, "3.4": 2, "3.5": 3, "3.6": 4, "3.7": 5}
+	order := map[string]int{"3.2a": 0, "3.3": 1, "3.4": 2, "3.5": 3, "3.6": 4, "3.7": 5, "3.8": 6}
 	for _, entry := range entries {
 		var active *variantSpec
 		for index := range entry.Variants {
@@ -1126,7 +1133,7 @@ func inventoryAt(entries []entrySpec, version string) (result struct {
 				active = variant
 			}
 		}
-		if active == nil {
+		if active == nil || len(active.Scopes) == 0 {
 			continue
 		}
 		result.unique++

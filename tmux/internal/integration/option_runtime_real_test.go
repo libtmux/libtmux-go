@@ -756,3 +756,78 @@ func TestDurationOptionsRoundTripInTmuxsOwnUnits(t *testing.T) {
 		})
 	}
 }
+
+// A 3.8 binary moves display-panes-time from session to window scope,
+// introduces a server theme and adds a pane lifecycle hook.
+func TestTmux38OptionAndHookScopes(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	version, err := server.Version(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	minimum, err := tmux.ParseVersion("3.8")
+	if err != nil {
+		t.Fatal(err)
+	}
+	window := server.GlobalWindowScope()
+	session := server.GlobalSessionScope()
+	const command = "display-message pane-created"
+	const duration = 225 * time.Millisecond
+	if !version.AtLeast(minimum) {
+		if err := session.SetDisplayPanesTime(ctx, duration); err != nil {
+			t.Fatalf("SetDisplayPanesTime on the session: %v", err)
+		}
+		if err := window.SetDisplayPanesTime(ctx, duration); !errors.Is(err, tmux.ErrInvalidOption) {
+			t.Errorf("SetDisplayPanesTime on the window = %v, want ErrInvalidOption", err)
+		}
+		if err := server.SetTheme(ctx, tmux.ThemeDark); !errors.Is(err, tmux.ErrInvalidOption) {
+			t.Errorf("SetTheme = %v, want ErrInvalidOption", err)
+		}
+		if err := window.SetHook(ctx, "pane-created", command); !errors.Is(err, tmux.ErrInvalidOption) {
+			t.Errorf("SetHook(pane-created) = %v, want ErrInvalidOption", err)
+		}
+		hooks, err := window.Hooks(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := hooks.PaneCreated().Get(); ok {
+			t.Error("PaneCreated present before tmux 3.8")
+		}
+		return
+	}
+	if err := session.SetDisplayPanesTime(ctx, duration); !errors.Is(err, tmux.ErrInvalidOption) {
+		t.Errorf("SetDisplayPanesTime on the session = %v, want ErrInvalidOption", err)
+	}
+	if err := window.SetDisplayPanesTime(ctx, duration); err != nil {
+		t.Fatal(err)
+	}
+	options, err := window.Options(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := options.DisplayPanesTime().Get(); !ok || got != duration {
+		t.Errorf("DisplayPanesTime = %v, %t, want %v", got, ok, duration)
+	}
+	if err := server.SetTheme(ctx, tmux.ThemeDark); err != nil {
+		t.Fatal(err)
+	}
+	serverOptions, err := server.Options(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := serverOptions.Theme().Get(); !ok || got != tmux.ThemeDark {
+		t.Errorf("Theme = %v, %t, want dark", got, ok)
+	}
+	if err := window.SetHook(ctx, "pane-created", command); err != nil {
+		t.Fatal(err)
+	}
+	hooks, err := window.Hooks(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values, ok := hooks.PaneCreated().Get()
+	if got, found := values.Get(0); !ok || !found || got != command {
+		t.Errorf("PaneCreated[0] = %q, present %t, index found %t", got, ok, found)
+	}
+}

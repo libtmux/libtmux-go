@@ -186,9 +186,10 @@ var allChoiceConstants = []any{
 	tmux.PaneBorderIndicatorsOff, tmux.PaneBorderIndicatorsColour,
 	tmux.PaneBorderIndicatorsArrows, tmux.PaneBorderIndicatorsBoth,
 	tmux.PaneBorderLinesSingle, tmux.PaneBorderLinesDouble, tmux.PaneBorderLinesHeavy,
-	tmux.PaneBorderLinesSimple, tmux.PaneBorderLinesNumber, tmux.PaneBorderLinesSpaces,
+	tmux.PaneBorderLinesSimple, tmux.PaneBorderLinesNumber, tmux.PaneBorderLinesSpaces, tmux.PaneBorderLinesNone,
 	tmux.PaneBorderStatusOff, tmux.PaneBorderStatusTop, tmux.PaneBorderStatusBottom,
-	tmux.PaneScrollbarsOff, tmux.PaneScrollbarsModal, tmux.PaneScrollbarsOn,
+	tmux.PaneBorderStatusTopFloating, tmux.PaneBorderStatusBottomFloating,
+	tmux.PaneScrollbarsOff, tmux.PaneScrollbarsModal, tmux.PaneScrollbarsOn, tmux.PaneScrollbarsAutoHide,
 	tmux.PaneScrollbarsPositionRight, tmux.PaneScrollbarsPositionLeft,
 	tmux.PopupBorderLinesSingle, tmux.PopupBorderLinesDouble, tmux.PopupBorderLinesHeavy,
 	tmux.PopupBorderLinesSimple, tmux.PopupBorderLinesRounded, tmux.PopupBorderLinesPadded, tmux.PopupBorderLinesNone,
@@ -199,12 +200,13 @@ var allChoiceConstants = []any{
 	tmux.PromptCursorStyleDefault, tmux.PromptCursorStyleBlinkingBlock, tmux.PromptCursorStyleBlock,
 	tmux.PromptCursorStyleBlinkingUnderline, tmux.PromptCursorStyleUnderline,
 	tmux.PromptCursorStyleBlinkingBar, tmux.PromptCursorStyleBar,
-	tmux.RemainOnExitOff, tmux.RemainOnExitOn, tmux.RemainOnExitFailed, tmux.RemainOnExitKey,
+	tmux.RemainOnExitOff, tmux.RemainOnExitOn, tmux.RemainOnExitFailed, tmux.RemainOnExitKey, tmux.RemainOnExitFailedKey,
 	tmux.SetClipboardOff, tmux.SetClipboardExternal, tmux.SetClipboardOn,
 	tmux.SilenceActionNone, tmux.SilenceActionAny, tmux.SilenceActionCurrent, tmux.SilenceActionOther,
 	tmux.StatusOff, tmux.StatusOn, tmux.Status2, tmux.Status3, tmux.Status4, tmux.Status5,
 	tmux.StatusJustifyLeft, tmux.StatusJustifyCentre, tmux.StatusJustifyRight, tmux.StatusJustifyAbsoluteCentre,
 	tmux.StatusKeysEmacs, tmux.StatusKeysVi, tmux.StatusPositionTop, tmux.StatusPositionBottom,
+	tmux.ThemeDetect, tmux.ThemeTerminal, tmux.ThemeLight, tmux.ThemeDark,
 	tmux.VisualActivityOff, tmux.VisualActivityOn, tmux.VisualActivityBoth,
 	tmux.VisualBellOff, tmux.VisualBellOn, tmux.VisualBellBoth,
 	tmux.VisualSilenceOff, tmux.VisualSilenceOn, tmux.VisualSilenceBoth,
@@ -213,8 +215,8 @@ var allChoiceConstants = []any{
 
 func TestAllChoiceConstantsCompileExternally(t *testing.T) {
 	t.Parallel()
-	if got := len(allChoiceConstants); got != 136 {
-		t.Fatalf("choice constants = %d, want 136", got)
+	if got := len(allChoiceConstants); got != 145 {
+		t.Fatalf("choice constants = %d, want 145", got)
 	}
 	for _, constant := range allChoiceConstants {
 		value, ok := constant.(choiceValue)
@@ -233,7 +235,7 @@ func TestAllChoiceConstantsCompileExternally(t *testing.T) {
 		tmux.PromptCommandCursorStyle(""), tmux.PromptCursorStyle(""),
 		tmux.RemainOnExit(""), tmux.SetClipboard(""), tmux.SilenceAction(""),
 		tmux.Status(""), tmux.StatusJustify(""), tmux.StatusKeys(""),
-		tmux.StatusPosition(""), tmux.VisualActivity(""), tmux.VisualBell(""),
+		tmux.StatusPosition(""), tmux.Theme(""), tmux.VisualActivity(""), tmux.VisualBell(""),
 		tmux.VisualSilence(""), tmux.WindowSize(""),
 	}
 	for _, value := range zeroValues {
@@ -302,14 +304,14 @@ func TestGeneratedOptionAndHookMethodCounts(t *testing.T) {
 		value any
 		want  int
 	}{
-		{name: "server options", value: tmux.ServerOptionValues{}, want: 28},
-		{name: "session options", value: tmux.SessionOptionValues{}, want: 54},
-		{name: "window options", value: tmux.WindowOptionValues{}, want: 74},
-		{name: "pane options", value: tmux.PaneOptionValues{}, want: 19},
-		{name: "server hooks", value: tmux.ServerHookValues{}, want: 57},
-		{name: "session hooks", value: tmux.SessionHookValues{}, want: 57},
-		{name: "window hooks", value: tmux.WindowHookValues{}, want: 11},
-		{name: "pane hooks", value: tmux.PaneHookValues{}, want: 7},
+		{name: "server options", value: tmux.ServerOptionValues{}, want: 50},
+		{name: "session options", value: tmux.SessionOptionValues{}, want: 55},
+		{name: "window options", value: tmux.WindowOptionValues{}, want: 84},
+		{name: "pane options", value: tmux.PaneOptionValues{}, want: 22},
+		{name: "server hooks", value: tmux.ServerHookValues{}, want: 63},
+		{name: "session hooks", value: tmux.SessionHookValues{}, want: 63},
+		{name: "window hooks", value: tmux.WindowHookValues{}, want: 27},
+		{name: "pane hooks", value: tmux.PaneHookValues{}, want: 19},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

@@ -345,8 +345,12 @@ func validateEntry(entryKind string, entry entrySpec, ceiling specVersion) error
 		if !validKinds[variant.TmuxKind] {
 			return fmt.Errorf("%s %q has invalid tmux kind %q", entryKind, entry.Name, variant.TmuxKind)
 		}
-		if err := validateScopes(entryKind, entry.Name, variant.Scopes); err != nil {
-			return err
+		// A final empty scope set marks a name that tmux removed.
+		retired := index > 0 && index == len(entry.Variants)-1 && len(variant.Scopes) == 0
+		if !retired {
+			if err := validateScopes(entryKind, entry.Name, variant.Scopes); err != nil {
+				return err
+			}
 		}
 		if err := validateChoices(entryKind, entry.Name, variant); err != nil {
 			return err
@@ -911,6 +915,9 @@ func valueKindName(entry entrySpec) string {
 }
 
 func generatedScopes(scopes []string) string {
+	if len(scopes) == 0 {
+		return "0"
+	}
 	values := make([]string, len(scopes))
 	for index, scope := range scopes {
 		values[index] = "generatedOptionScope" + titleWord(scope)
@@ -1147,9 +1154,9 @@ func writeScalarSetter(output *bytes.Buffer, entry entrySpec, receiver string) {
 		"Server": "server", "Session": "session", "Window": "window", "Pane": "pane",
 		"GlobalSessionScope": "session", "GlobalWindowScope": "window",
 	}[receiver]
-	minimum := variantsForScope(entry, scope)[0].Since
+	availability := scopeAvailability(entry, scope)
 	valuesType, valuesSource := setterValueSurface(receiver)
-	fmt.Fprintf(output, "// %s stores the %q %s option as %s%s.\n", method, entry.Name, scope, entry.GoType, orLater(minimum))
+	fmt.Fprintf(output, "// %s stores the %q %s option as %s%s.\n", method, entry.Name, scope, entry.GoType, availability)
 	fmt.Fprintf(output, "// Read it with [%s.%s] from %s; [%s.UnsetOption] restores inheritance or the global default.\n", valuesType, entry.GoName, valuesSource, receiver)
 	fmt.Fprintf(output, "func (%s %s) %s(ctx context.Context, value %s) error {\n", receiverName, receiver, method, entry.GoType)
 	switch receiver {
@@ -1201,9 +1208,9 @@ func writeArraySetter(output *bytes.Buffer, entry entrySpec, receiver string) {
 		"Server": "server", "Session": "session", "Window": "window", "Pane": "pane",
 		"GlobalSessionScope": "session", "GlobalWindowScope": "window",
 	}[receiver]
-	minimum := variantsForScope(entry, scope)[0].Since
+	availability := scopeAvailability(entry, scope)
 	valuesType, valuesSource := setterValueSurface(receiver)
-	fmt.Fprintf(output, "// %s replaces the complete %q %s option array with SparseArray[string], preserving holes and empty values%s.\n", method, entry.Name, scope, orLater(minimum))
+	fmt.Fprintf(output, "// %s replaces the complete %q %s option array with SparseArray[string], preserving holes and empty values%s.\n", method, entry.Name, scope, availability)
 	fmt.Fprintf(output, "// Read it with [%s.%s] from %s; [%s.UnsetOption] restores inheritance or the global default.\n", valuesType, entry.GoName, valuesSource, receiver)
 	output.WriteString("// Replacement is not atomic: the result reports confirmed writes, and failures stop without rollback. Serialize concurrent replacement of the same target and option.\n")
 	fmt.Fprintf(output, "func (%s %s) %s(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {\n", receiverName, receiver, method)
@@ -1232,6 +1239,9 @@ func writeAccessorDocumentation(output *bytes.Buffer, surface generatedSurface, 
 	variants := variantsForScope(entry, surface.Scope)
 	fmt.Fprintf(output, "// %s returns materialized %q as [OptionValue] with value type OptionValue[%s] from %s values; it does not query tmux.\n", entry.GoName, entry.Name, entry.GoType, surface.Noun)
 	fmt.Fprintf(output, "// Available as %s", documentedVariants(variants))
+	if until := scopeEndsAt(entry, surface.Scope); until != "" {
+		fmt.Fprintf(output, " before tmux %s", until)
+	}
 	if len(surface.Setters) != 0 {
 		links := make([]string, len(surface.Setters))
 		for index, receiver := range surface.Setters {
@@ -1258,13 +1268,31 @@ func variantsForScope(entry entrySpec, scope string) []variantSpec {
 	return result
 }
 
-// orLater is the documentation tail naming the release an option first
-// appeared in, empty for one every supported tmux has.
-func orLater(since string) string {
-	if since == "" {
+func scopeEndsAt(entry entrySpec, scope string) string {
+	for index, variant := range slices.Backward(entry.Variants) {
+		if slices.Contains(variant.Scopes, scope) {
+			if index+1 < len(entry.Variants) {
+				return entry.Variants[index+1].Since
+			}
+			break
+		}
+	}
+	return ""
+}
+
+func scopeAvailability(entry entrySpec, scope string) string {
+	since := variantsForScope(entry, scope)[0].Since
+	until := scopeEndsAt(entry, scope)
+	switch {
+	case since != "" && until != "":
+		return " (from tmux " + since + " until " + until + ")"
+	case until != "":
+		return " (before tmux " + until + ")"
+	case since != "":
+		return " (tmux " + since + " or later)"
+	default:
 		return ""
 	}
-	return " (tmux " + since + " or later)"
 }
 
 func documentedVariants(variants []variantSpec) string {
