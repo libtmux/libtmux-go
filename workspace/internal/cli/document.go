@@ -94,6 +94,9 @@ func decodeDocument(data []byte) (document, sourceLines, error) {
 	if value == nil {
 		return nil, nil, &failure{"invalid_workspace", "workspace must be a mapping", 1}
 	}
+	if _, err := restoreYAMLNumbers(root.Content[0], value); err != nil {
+		return nil, nil, &failure{"invalid_workspace", fmt.Sprintf("decode workspace: %v", err), 1}
+	}
 	if _, err := json.Marshal(value); err != nil {
 		return nil, nil, &failure{"invalid_workspace", fmt.Sprintf("workspace requires JSON-compatible string keys: %v", err), 1}
 	}
@@ -109,7 +112,7 @@ func readDocument(path string) (document, sourceLines, error) {
 	}
 	if strings.EqualFold(filepath.Ext(path), ".json") {
 		var value document
-		if err := json.Unmarshal(data, &value); err != nil {
+		if err := decodeJSONWithNumbers(data, &value); err != nil {
 			return nil, nil, &failure{"invalid_workspace", fmt.Sprintf("decode JSON workspace: %v", err), 1}
 		}
 		if value == nil {
@@ -118,6 +121,18 @@ func readDocument(path string) (document, sourceLines, error) {
 		return value, nil, nil
 	}
 	return decodeDocument(data)
+}
+
+func decodeJSONWithNumbers(data []byte, value any) error {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+	if err := decoder.Decode(value); err != nil {
+		return err
+	}
+	if len(bytes.Trim(data[decoder.InputOffset():], " \t\r\n")) != 0 {
+		return errors.New("unexpected data after JSON document")
+	}
+	return nil
 }
 
 func mapping(value any) document {
@@ -137,6 +152,9 @@ func array(value any) []any {
 func textValue(value any) string {
 	if value == nil {
 		return ""
+	}
+	if n, ok := value.(json.Number); ok {
+		return numberText(n)
 	}
 	return fmt.Sprint(value)
 }
@@ -200,6 +218,10 @@ func boolean(value any, fallback bool) (bool, error) {
 	case int:
 		if v == 0 || v == 1 {
 			return v == 1, nil
+		}
+	case json.Number:
+		if v == "0" || v == "-0" || v == "1" {
+			return v == "1", nil
 		}
 	case string:
 		switch strings.ToLower(v) {
