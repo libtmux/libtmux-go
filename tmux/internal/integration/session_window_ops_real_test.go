@@ -1012,6 +1012,58 @@ func TestSessionRunReportsStatusAndScreen(t *testing.T) {
 	}
 }
 
+func TestSessionRunKeepsPrintedUnicodeSpaceRows(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	session := mustRealSnapshot(t, server).Sessions()[0]
+
+	for _, test := range []struct {
+		name    string
+		command string
+		want    []string
+	}{
+		{
+			name:    "final nonbreaking space",
+			command: "printf 'header\\n\\302\\240\\n'",
+			want:    []string{"header", "\u00a0"},
+		},
+		{
+			name:    "final figure space",
+			command: "printf 'header\\n\\342\\200\\207\\n'",
+			want:    []string{"header", "\u2007"},
+		},
+		{
+			name:    "interior nonbreaking space and empty row",
+			command: "printf 'header\\n\\302\\240\\n\\nX\\n'",
+			want:    []string{"header", "\u00a0", "", "X"},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			result, err := session.Run(ctx, test.command, tmux.RunOptions{Keep: true})
+			if err != nil || result.Status != 0 {
+				t.Fatalf("Run() status = %d, error = %v", result.Status, err)
+			}
+			pane, err := server.Pane(ctx, result.Pane)
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw, err := pane.CaptureBytes(ctx, tmux.CapturePaneRequest{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			screen := strings.Split(string(raw), "\n")
+			n := len(test.want)
+			if len(screen) <= n || !slices.Equal(screen[:n], test.want) || screen[n] != "" {
+				t.Fatalf("pane screen = %q, want prefix %q followed by padding", screen, test.want)
+			}
+			if !slices.Equal(result.Lines, screen[:n]) {
+				t.Errorf("Run() lines = %q, want captured rows %q", result.Lines, screen[:n])
+			}
+		})
+	}
+}
+
 func TestCommandWaitDrainsOutputAfterProcessExit(t *testing.T) {
 	if runtime.GOOS == "darwin" {
 		t.Skip("Darwin drains the controlling terminal before process exit")
