@@ -17,6 +17,14 @@ documentation, CI and release tooling, are in the core changelog.
 
 ## Unreleased
 
+### workspace
+
+- `tmux-workspace load` reports `child_status: null` in script events and
+  summaries when startup fails. Consumers should accept a nullable integer.
+  Zero denotes a successful child exit. (#256)
+- `tmux-workspace` documents NDJSON row shapes and the emission order of
+  `load` and `shell -c` events. (#256)
+
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
 ### workspace
