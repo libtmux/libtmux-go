@@ -78,9 +78,13 @@ const (
 // SelectExisting no-output recovery is available only when Index is nil. It
 // expands Name with tmux's version-specific rules and requires exactly one
 // matching window name in the receiver session. An explicit Index has no such
-// recovery. If tmux reports a WindowID before a transport or refresh failure,
-// the partial result contains that ID and the receiver SessionID with Index -1.
-// Other failures return zero; creation is not rolled back.
+// recovery.
+//
+// If tmux reports a [WindowID] before a transport or refresh failure, the
+// partial result contains that ID and the receiver [SessionID] with Index -1.
+// Call [Window.Refresh] with a fresh context to load the window by its ID.
+// Other failures return a zero Window with an empty ID. NewWindow leaves any
+// created window in place.
 func (s Session) NewWindow(ctx context.Context, request NewWindowRequest) (Window, error) {
 	request = captureNewWindowRequest(request)
 	target := s.sessionID.String()

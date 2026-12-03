@@ -981,6 +981,75 @@ func ExampleSession_NewWindow() {
 	// Output: editor true
 }
 
+func ExampleSession_NewWindow_recover() {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	createCtx, cancelCreate := context.WithCancel(ctx)
+	defer cancelCreate()
+
+	directory, err := os.MkdirTemp("", "libtmux-go-")
+	if err != nil {
+		panic(err)
+	}
+	defer func() { _ = os.RemoveAll(directory) }()
+	server, err := tmux.NewServer(tmux.ServerOptions{
+		SocketPath: filepath.Join(directory, "s"),
+		ConfigFile: os.DevNull,
+		CommandObserver: func(trace tmux.CommandTrace) {
+			succeeded := trace.Err == nil && trace.ExitCode == 0
+			if trace.Subcommand == "new-window" && succeeded {
+				cancelCreate()
+			}
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+	defer killExampleServer(server)
+	session, err := server.NewSession(ctx, tmux.NewSessionRequest{
+		Name: "work", WindowName: "editor", Command: "cat",
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	request := tmux.NewWindowRequest{Name: new("logs"), Command: "cat"}
+	canceledCtx, cancelBeforeCreate := context.WithCancel(ctx)
+	cancelBeforeCreate()
+	empty, err := session.NewWindow(canceledCtx, request)
+	fmt.Println("canceled before creation:", errors.Is(err, context.Canceled))
+	fmt.Println("empty ID:", empty.ID() == "")
+
+	// The observer cancels createCtx after tmux creates the window.
+	window, err := session.NewWindow(createCtx, request)
+	if err != nil {
+		if window.ID() == "" {
+			fmt.Println("create window:", err)
+			return
+		}
+		id := window.ID()
+		fmt.Println("partial index:", window.Index())
+		refreshCtx, cancelRefresh := context.WithTimeout(
+			context.WithoutCancel(createCtx), 5*time.Second,
+		)
+		defer cancelRefresh()
+		window, err = window.Refresh(refreshCtx)
+		if err != nil {
+			fmt.Println("refresh window:", err)
+			return
+		}
+		fmt.Println("same ID:", window.ID() == id)
+	}
+	name, _ := window.Name()
+	fmt.Println("recovered window:", name, window.Index())
+	// Output:
+	// canceled before creation: true
+	// empty ID: true
+	// partial index: -1
+	// same ID: true
+	// recovered window: logs 1
+}
+
 func ExampleWindow_SplitPane() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
