@@ -60,6 +60,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - The contributor guide shows how to install tmux 3.3a and 3.8 with
   `mise-tmux` and run both versions in the required local matrix. (#233)
 
+### Documentation
+
+- The README links the per-feature tmux requirements and the JSON capability
+  manifest, including which operations require a newer server. (#237)
+
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
 ### tmux
