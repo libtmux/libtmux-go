@@ -142,6 +142,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 - A `Session.NewWindow` example uses the returned window ID and
   `Window.Refresh` to recover after cancellation during creation. (#250)
+- Two copies of the `run-to-completion` example can run side by side. Each
+  starts and stops its own tmux server. (#234)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
