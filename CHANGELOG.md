@@ -55,6 +55,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
   carries its own `tmux_build.py`, `tmux-releases.toml` or `scripts/apt-get.sh`;
   a new tmux release's checksum goes to `libtmux/.github`.
 
+### Documentation
+
+- The README links the per-feature tmux requirements and the JSON capability
+  manifest, including which operations require a newer server. (#237)
+
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
 ### tmux
