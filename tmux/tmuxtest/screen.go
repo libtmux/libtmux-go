@@ -129,19 +129,20 @@ func Type(ctx context.Context, t testing.TB, pane tmux.Pane, command string) {
 	}
 }
 
-// TypeAndWait sends command to the pane and blocks until it has finished.
+// TypeAndWait runs command in the pane's POSIX shell and waits for the shell
+// to print a completion marker. Both successful and failed commands complete
+// the wait when control returns to the shell.
 //
-// It appends and waits for a unique marker whether the command succeeds or
-// fails. It does not return the command's exit status.
+// For a command that keeps control of the terminal or replaces the shell,
+// use [Type] and [WaitForLine] with the program's own output.
 func TypeAndWait(ctx context.Context, t testing.TB, pane tmux.Pane, command string) {
 	t.Helper()
 	marker, err := finishedMarker()
 	if err != nil {
 		t.Fatal(harnessFailure("generate command marker", err))
 	}
-	// Separated by ";" rather than "&&" so that a command which fails is still
-	// a command that finished.
-	Type(ctx, t, pane, command+"; printf '\\n"+marker+"\\n'")
+	// A leading space keeps a command beginning with a hyphen out of eval's option parser.
+	Type(ctx, t, pane, "eval "+shellQuote(" "+command)+"; printf '\\n"+marker+"\\n'")
 	// Matched whole: the shell echoes the line above, and that echo contains
 	// the marker as a substring of a longer line.
 	WaitForLine(ctx, t, pane, marker)
