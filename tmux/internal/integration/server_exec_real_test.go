@@ -124,10 +124,8 @@ func TestCommandKillDoesNotWaitForShellExit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	minimum := interactiveRealVersion(t, "3.5")
-	next := interactiveRealVersion(t, "3.6")
-	if !version.AtLeast(minimum) || version.AtLeast(next) {
-		t.Skip("tmux 3.5 runs jobs through default-shell")
+	if version.String() != "3.5" {
+		t.Skipf("the kill-job fixture needs tmux 3.5's default-shell behavior, found %s", version)
 	}
 	snapshot := mustRealSnapshot(t, server)
 	session := snapshot.Sessions()[0]
