@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -206,4 +208,59 @@ func TestTypeAndWaitReturnsForACommandThatFailed(t *testing.T) {
 	pane := tmuxtest.RunInPane(ctx, t, "PS1=''")
 	tmuxtest.TypeAndWait(ctx, t, pane, "printf 'before failing\\n'; false")
 	tmuxtest.WaitForLine(ctx, t, pane, "before failing")
+}
+
+func TestTypeAndWaitAcceptsShellCommandEndings(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		ending string
+	}{
+		{name: "plain"},
+		{name: "semicolon", ending: ";"},
+		{name: "inline comment", ending: " # operator note"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+			defer cancel()
+			pane := tmuxtest.RunInPane(ctx, t, "printf 'ready\\n'")
+			tmuxtest.WaitForLine(ctx, t, pane, "ready")
+
+			wait, cancelWait := context.WithTimeout(ctx, 3*time.Second)
+			defer cancelWait()
+			tmuxtest.TypeAndWait(wait, t, pane, "printf 'terminal outcome\\n'"+test.ending)
+			tmuxtest.WaitForLine(ctx, t, pane, "terminal outcome")
+		})
+	}
+}
+
+func TestTypeAndWaitAcceptsDashLeadingCommand(t *testing.T) {
+	dir := t.TempDir()
+	script := []byte("#!/bin/sh\nprintf 'dash-leading command ran\\n'\n")
+	if err := os.WriteFile(filepath.Join(dir, "-tmuxtest-command"), script, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("ENV", os.DevNull)
+
+	for _, shell := range []struct {
+		name    string
+		command string
+	}{
+		{name: "dash", command: "dash -i"},
+		{name: "bash", command: "bash --posix --norc -i"},
+	} {
+		t.Run(shell.name, func(t *testing.T) {
+			if _, err := exec.LookPath(shell.name); err != nil {
+				t.Skipf("requires %s: %v", shell.name, err)
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			pane := tmuxtest.RunInPane(ctx, t, "printf 'shell ready\\n'; exec "+shell.command)
+			tmuxtest.WaitForLine(ctx, t, pane, "shell ready")
+			tmuxtest.TypeAndWait(ctx, t, pane, "-tmuxtest-command")
+			if screen := tmuxtest.Screen(ctx, t, pane); !slices.Contains(screen, "dash-leading command ran") {
+				t.Fatalf("the command returned without printing its output: %q", screen)
+			}
+		})
+	}
 }
