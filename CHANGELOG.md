@@ -35,6 +35,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- Update `go-shellwords` to v1.0.17 so workspace `before_script` and editor
+  arguments preserve quoted empty arguments and recognize redirections with
+  a file descriptor. (#198)
+- Update `x/term` to v0.48.0 for the workspace CLI and `x/sys` to v0.50.0
+  for workspace and MCP. (#198)
 - `scripts/test-module.sh`, `scripts/matrix.sh` and `scripts/ci-plan.sh` are
   now typed Python with tests, run with uv as
   `scripts/test-module/run_tests.py`, `scripts/matrix/matrix.py` and
