@@ -33,6 +33,13 @@ span modules, such as documentation, CI and release tooling, are listed here.
   removal with the window ID. `Session.Run` retries a failed removal after
   command completion. A successful retry preserves the command result or
   any primary error. (#250)
+- Typed accessors cover tmux 3.8 options including `theme`, the theme colours
+  and `pane-scrollbars-timeout`. On 3.8, use window scope for
+  `display-panes-active-colour`, `display-panes-colour` and
+  `display-panes-time`. Earlier releases use session scope for these three
+  settings. (#253)
+- Typed hook values cover tmux 3.8 client, session, window and pane events.
+  The `after-queue` accessor is available on older daemons. (#253)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
@@ -61,6 +68,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
   timeout rescanning stdout. (#239)
 - The contributor guide explains why each complete reference example needs
   its own test file. The reference site copies the whole file. (#250)
+- The contributor guide uses the same version-aware test runner as CI. It runs
+  the theme example on tmux 3.8 and omits it on older releases. (#253)
 - The `mcp-swap` transaction-lock link-count check passes pinned lint on Linux
   arm64 and amd64. (#258)
 - CI checks that the support scripts handle captured subprocess output as
