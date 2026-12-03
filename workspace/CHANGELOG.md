@@ -17,6 +17,12 @@ documentation, CI and release tooling, are in the core changelog.
 
 ## Unreleased
 
+### workspace
+
+- `tmux-workspace convert`, `import` and `freeze` report `output_failed` for
+  filesystem save errors. A protected destination, including one created by a
+  competing writer, reports `destination_exists`. (#259)
+
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
 ### workspace
