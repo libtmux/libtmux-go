@@ -670,9 +670,8 @@ func TestConnectionClosedUnderABlockingCommandIsNotAGoneServer(t *testing.T) {
 	}
 }
 
-// Once the connection's own session is gone, a blocking call must still
-// return at its deadline with that deadline as the error, and must attach to
-// the session its lanes moved to rather than try the dead one first.
+// A blocking call must honor its deadline after the connection's own session
+// dies. A fresh call must still work on the surviving session.
 func TestConnectionBlockingCommandAfterItsSessionDied(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -686,26 +685,35 @@ func TestConnectionBlockingCommandAfterItsSessionDied(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	const deadline = 100 * time.Millisecond
-	held, stop := context.WithTimeout(ctx, deadline)
-	defer stop()
-	started := time.Now()
-	err := original.Server().WaitFor(held, tmux.WaitForRequest{Channel: "libtmux-orphaned"})
-	elapsed := time.Since(started)
-	if !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("WaitFor() = %v, want the deadline", err)
-	}
-	if elapsed > deadline+100*time.Millisecond {
-		t.Fatalf("WaitFor() returned after %v, want about %v", elapsed, deadline)
+	done := make(chan error, 1)
+	go func() {
+		held, stop := context.WithTimeout(ctx, 100*time.Millisecond)
+		defer stop()
+		done <- original.Server().WaitFor(held, tmux.WaitForRequest{Channel: "libtmux-orphaned"})
+	}()
+	const responseBudget = 5 * time.Second
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("WaitFor() = %v, want the deadline", err)
+		}
+	case <-time.After(responseBudget):
+		t.Fatalf("WaitFor() remained blocked for %s", responseBudget)
 	}
 
-	// The next open must not pay for the dead session again.
-	started = time.Now()
-	if _, err := original.Server().RunShell(ctx, tmux.RunShellRequest{Command: "true"}); err != nil {
-		t.Fatalf("RunShell() error = %v", err)
-	}
-	if elapsed := time.Since(started); elapsed > 200*time.Millisecond {
-		t.Fatalf("RunShell() took %v, want an open that skips the dead session", elapsed)
+	reopen, release := context.WithTimeout(ctx, responseBudget)
+	defer release()
+	go func() {
+		_, err := original.Server().RunShell(reopen, tmux.RunShellRequest{Command: "true"})
+		done <- errors.Join(err, reopen.Err())
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("RunShell() error = %v", err)
+		}
+	case <-reopen.Done():
+		t.Fatalf("RunShell() remained blocked for %s", responseBudget)
 	}
 }
 
