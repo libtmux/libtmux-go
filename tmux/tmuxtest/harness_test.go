@@ -142,7 +142,7 @@ func TestFailureGuidanceReportsSafeReproductionAndCleanup(t *testing.T) {
 	}
 
 	text := string(output)
-	wantCommand := "tmuxtest: reproduce: go test -run '^TestFailureGuidanceHelper$' ."
+	wantCommand := "tmuxtest: reproduce: go test -run '^TestFailureGuidanceHelper$' 'github.com/libtmux/libtmux-go/tmux/tmuxtest'"
 	if count := strings.Count(text, "tmuxtest: reproduce:"); count != 1 {
 		t.Fatalf("reproduction guidance count = %d, want 1\n%s", count, text)
 	}
