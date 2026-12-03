@@ -72,7 +72,8 @@ dependencies:
 
 The programs use empty configs and remove their servers on exit.
 
-- `quickstart` owns a new temporary socket directory.
+- `quickstart` and `run-to-completion` each create a fresh socket directory
+  on every invocation.
 - Other programs use dedicated socket names: choose an unused name before
   running one, since an existing server on that socket can be modified or
   killed.

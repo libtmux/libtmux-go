@@ -15,8 +15,9 @@ This example needs tmux 3.7 or newer for streaming command output.
 $ go -C examples run ./run-to-completion
 ```
 
-It starts a tmux server of its own, on a private socket with an empty
-config, and prints:
+Each invocation starts a server on its own temporary socket, so two copies can
+run side by side. If the server refuses to stop, the error includes its socket
+path for cleanup. A successful run prints the following output.
 
 <!-- docs:output examples/run-to-completion/output.txt -->
 
