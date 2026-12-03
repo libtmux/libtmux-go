@@ -17,6 +17,11 @@ documentation, CI and release tooling, are in the core changelog.
 
 ## Unreleased
 
+### workspace
+
+- `workspace.Build` and `workspace.BuildInto` run inherited session and window
+  startup commands in an implicit pane, in that order. (#263)
+
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
 ### workspace
