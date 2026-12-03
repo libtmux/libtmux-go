@@ -120,6 +120,26 @@ func readDocument(path string) (document, sourceLines, error) {
 	return decodeDocument(data)
 }
 
+func readLoadPlan(path, sessionName string) (loadPlan, bool, error) {
+	doc, lines, err := readDocument(path)
+	if err != nil {
+		return loadPlan{}, false, err
+	}
+	if sessionName != "" {
+		doc["session_name"] = sessionName
+	}
+	plan, err := normalizeSource(doc, filepath.Dir(path), lines)
+	if err != nil {
+		var specific *failure
+		if errors.As(err, &specific) {
+			return plan, false, &failure{specific.Code, privatePath(path) + ": " + specific.Message, specific.Exit}
+		}
+		return plan, false, fmt.Errorf("%s: %w", privatePath(path), err)
+	}
+	_, scripted := doc["before_script"]
+	return plan, scripted, nil
+}
+
 func mapping(value any) document {
 	if m, ok := value.(map[string]any); ok {
 		return m
@@ -268,7 +288,10 @@ type loadPlan struct {
 }
 
 // planWarning is one reportable problem that does not refuse the document.
-type planWarning struct{ Code, Message string }
+type planWarning struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
 
 type windowPlan struct {
 	Name, Directory, Layout string
@@ -461,11 +484,6 @@ func normalizeWindow(raw any, position int, scope windowScope) (windowPlan, erro
 		}
 	}
 	wp := windowPlan{Name: expand(textValue(w["window_name"])), Layout: expand(textValue(w["layout"]))}
-	// The validator's own text describes a library call and the tmux
-	// release the check exists for; what the user wrote is a name.
-	if (tmux.SelectLayoutRequest{Layout: wp.Layout}).Validate() != nil {
-		return wp, scope.lines.at(windowPath+".layout", fmt.Errorf("window %d: layout %q is not a tmux layout name or a saved layout string", position, wp.Layout))
-	}
 	if strings.ContainsRune(wp.Name, 0) {
 		return wp, scope.lines.at(windowPath+".window_name", errors.New("NUL in window name"))
 	}
@@ -523,6 +541,19 @@ func normalizeWindow(raw any, position int, scope windowScope) (windowPlan, erro
 	}
 	if !ok || len(panes) == 0 {
 		return wp, scope.lines.at(windowPath+".panes", fmt.Errorf("window %d panes must be a nonempty sequence", position))
+	}
+	layout := tmux.SelectLayoutRequest{Layout: wp.Layout}
+	if scope.bridge {
+		err = layout.Validate()
+	} else {
+		err = layout.ValidateForPanes(len(panes))
+	}
+	if err != nil {
+		message := "is not a tmux layout name or a saved layout string"
+		if !scope.bridge && layout.Validate() == nil {
+			message = "contains fewer cells than the window has panes"
+		}
+		return wp, scope.lines.at(windowPath+".layout", fmt.Errorf("window %d: layout %q %s", position, wp.Layout, message))
 	}
 	for pi, rawPane := range panes {
 		panePath := windowPath + ".panes." + strconv.Itoa(pi)

@@ -950,6 +950,20 @@ func ExampleServer_NewSession() {
 	// Output: build true
 }
 
+func ExampleSelectLayoutRequest_ValidateForPanes() {
+	preset := tmux.SelectLayoutRequest{Layout: "tiled"}
+	fmt.Println("preset fits two panes:", preset.ValidateForPanes(2) == nil)
+
+	saved := tmux.SelectLayoutRequest{Layout: "b25d,80x24,0,0,0"}
+	fmt.Println("saved layout fits one pane:", saved.ValidateForPanes(1) == nil)
+	err := saved.ValidateForPanes(2)
+	fmt.Println("saved layout has too few cells:", errors.Is(err, tmux.ErrInvalidServerCommandRequest))
+	// Output:
+	// preset fits two panes: true
+	// saved layout fits one pane: true
+	// saved layout has too few cells: true
+}
+
 func ExampleSession_NewWindow() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

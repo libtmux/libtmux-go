@@ -114,6 +114,8 @@ func TestParseRejectsMisspelledAndIncompleteWorkspaces(t *testing.T) {
 		"unknown window field":    "session_name: s\nwindows: [{nope: 1, panes: [echo hi]}]\n",
 		"unknown pane field":      "session_name: s\nwindows: [{panes: [{nope: 1, shell_command: echo hi}]}]\n",
 		"unknown command field":   "session_name: s\nwindows: [{panes: [{shell_command: [{cmd: hi, nope: 1}]}]}]\n",
+		"saved layout has too few cells": "session_name: s\n" +
+			"windows: [{layout: 'b25d,80x24,0,0,0', panes: [{}, {}]}]\n",
 		"window_index claimed twice": "session_name: s\n" +
 			"windows: [{window_index: 5, panes: [echo hi]}, " +
 			"{window_index: 5, panes: [echo hi]}]\n",
@@ -1092,11 +1094,14 @@ func TestLayoutPreflightCapacityBeforeBuild(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parsed, err := workspace.Parse([]byte("session_name: too-few-cells\nwindows:\n  - layout: b25d,80x24,0,0,0\n    panes: [blank, blank]\n"))
-	if err != nil {
-		t.Fatal(err)
+	described := workspace.Workspace{
+		SessionName: "too-few-cells",
+		Windows: []workspace.Window{{
+			Layout: "b25d,80x24,0,0,0",
+			Panes:  []workspace.Pane{{}, {}},
+		}},
 	}
-	created, err := workspace.Build(t.Context(), server, parsed)
+	created, err := workspace.Build(t.Context(), server, described)
 	if !errors.Is(err, tmux.ErrInvalidServerCommandRequest) || created.ID() != "" {
 		t.Errorf("Build() = (%s, %v), want preflight refusal without creation", created.ID(), err)
 	}
