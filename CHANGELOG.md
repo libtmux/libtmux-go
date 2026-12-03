@@ -35,6 +35,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- `mcp-swap` checks each byte of an incomplete preflight reply once, so a
+  large partial reply reaches the output-size diagnostic without spending its
+  timeout rescanning stdout. (#239)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - `scripts/test-module.sh`, `scripts/matrix.sh` and `scripts/ci-plan.sh` are
