@@ -28,13 +28,14 @@ func TestErrNoServerCoversEveryWayTmuxSaysItIsGone(t *testing.T) {
 		name   string
 		stderr string
 		want   bool
+		absent bool
 	}{
-		{name: "connection refused", stderr: "no server running on /tmp/s", want: true},
-		{name: "socket absent", stderr: "error connecting to /tmp/s (No such file or directory)", want: true},
+		{name: "connection refused", stderr: "no server running on /tmp/s", want: true, absent: true},
+		{name: "socket absent", stderr: "error connecting to /tmp/s (No such file or directory)", want: true, absent: true},
 		{name: "socket unreadable", stderr: "error connecting to /tmp/s (Permission denied)", want: true},
 		{name: "socket uncreatable", stderr: "error creating /tmp/s (Permission denied)", want: true},
 		{name: "connection lost", stderr: "server exited unexpectedly", want: true},
-		{name: "server shut down", stderr: "server exited", want: true},
+		{name: "server shut down", stderr: "server exited", want: true, absent: true},
 		{name: "a missing target", stderr: "can't find window: @99", want: false},
 		{name: "a client detaching", stderr: "detached (from session $0)", want: false},
 		{name: "a lost terminal", stderr: "lost tty", want: false},
@@ -49,6 +50,10 @@ func TestErrNoServerCoversEveryWayTmuxSaysItIsGone(t *testing.T) {
 			}
 			if got := errors.Is(err, ErrNoServer); got != test.want {
 				t.Fatalf("errors.Is(%q, ErrNoServer) = %t, want %t", test.stderr, got, test.want)
+			}
+			alive, err := server.IsAlive(context.Background())
+			if alive || (err == nil) != test.absent {
+				t.Errorf("IsAlive() = (%t, %v), want false and confirmed absence %t", alive, err, test.absent)
 			}
 		})
 	}

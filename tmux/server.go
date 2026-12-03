@@ -3,8 +3,10 @@ package tmux
 import (
 	"bytes"
 	"context"
-	"errors"
+	"os"
 	"slices"
+	"strings"
+	"sync"
 
 	"github.com/libtmux/libtmux-go/tmux/internal/tmuxcmd"
 )
@@ -215,7 +217,6 @@ type serverState struct {
 // that address the same daemon with different process environments.
 type serverShared struct {
 	version   versionCache
-	version   versionCache
 	lifecycle chan struct{}
 
 	checkedMu sync.Mutex
@@ -378,29 +379,60 @@ func (s Server) dispatchAs(
 }
 
 // IsAlive reports whether a tmux server answers on the configured socket.
-// Only an absent server reports false without an error: a socket that exists
-// but cannot be reached, such as one the process may not read, is a question
-// that could not be answered and is returned as an error. Use
+// A missing listener or an announced shutdown reports false without an error.
+// An unexpected disconnect is checked once more. An inaccessible socket or
+// a probe that fails to establish liveness returns an error. Use
 // [Server.CheckAlive] where an absent server is itself the failure.
 func (s Server) IsAlive(ctx context.Context) (bool, error) {
 	result, err := s.literalCmd(ctx, "list-sessions")
+	if err == nil && result.ExitCode != 0 && slices.Equal(result.Stderr, []string{commandServerLost}) {
+		result, err = s.literalCmd(ctx, "list-sessions")
+	}
 	if err != nil {
 		return false, err
 	}
 	if result.ExitCode == 0 {
 		return true, nil
 	}
-	commandErr := newCommandError("list-sessions", result)
-	if errors.Is(commandErr, ErrNoServer) {
+	if s.livenessProbeFoundNoServer(result.Stderr) {
 		return false, nil
 	}
-	return false, commandErr
+	return false, newCommandError("list-sessions", result)
 }
 
-// CheckAlive returns a [CommandError] when the configured server is not
-// alive. Cancellation and transport failures are returned directly. Use
-// [Server.IsAlive] where an absent server is an answer rather than a
-// failure.
+func (s Server) livenessProbeFoundNoServer(stderr []string) bool {
+	diagnostic := strings.Join(stderr, "\n")
+	if commandSocketAbsent(diagnostic) || diagnostic == commandServerExited {
+		return true
+	}
+	for _, line := range stderr {
+		for _, suffix := range commandServerUnreachableSuffixes {
+			if strings.HasSuffix(line, suffix) {
+				return true
+			}
+		}
+		for _, prefix := range []string{
+			"couldn't create directory ",
+			"couldn't read directory ",
+			"no suitable socket path",
+		} {
+			if strings.HasPrefix(line, prefix) {
+				return true
+			}
+		}
+	}
+	if !strings.HasPrefix(diagnostic, commandSocketConnectError) {
+		return false
+	}
+	// A regular file can produce the same permission diagnostic as a live
+	// socket. Inspect the selector itself because stderr escapes invalid bytes.
+	info, err := os.Stat(s.SocketPath())
+	return err == nil && info.Mode()&os.ModeSocket == 0
+}
+
+// CheckAlive returns a [CommandError] when tmux reports a failed liveness
+// probe. Cancellation and transport failures are returned directly. Use
+// [Server.IsAlive] to distinguish an absent server from a failed probe.
 func (s Server) CheckAlive(ctx context.Context) error {
 	result, err := s.literalCmd(ctx, "list-sessions")
 	if err != nil {
@@ -429,7 +461,10 @@ func (s Server) commandArguments(args []string) []string {
 		return slices.Clone(args)
 	}
 	config := s.state.config
-	selectorValue := config.socketSelection.Path
+	selectorFlag, selectorValue := effectiveSocketSelectorValues(
+		config.socketPath,
+		config.socketName,
+	)
 	globalCount := 1
 	if config.colors != ColorDefault {
 		globalCount++
@@ -461,7 +496,7 @@ func (s Server) commandArguments(args []string) []string {
 		command = append(command, "-f"+config.configFile)
 	}
 	if selectorValue != "" {
-		command = append(command, "-S"+selectorValue)
+		command = append(command, selectorFlag+selectorValue)
 	}
 	return append(command, args...)
 }
