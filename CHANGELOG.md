@@ -35,6 +35,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- The retained pane exit-status test covers Ubuntu 24.04 arm64's
+  `libutempter`-linked tmux package `3.4-1ubuntu0.2`. `tmux/docs/contracts.md`
+  gives the reproduction command and a tmux 3.8 control. (#260)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - `scripts/test-module.sh`, `scripts/matrix.sh` and `scripts/ci-plan.sh` are
