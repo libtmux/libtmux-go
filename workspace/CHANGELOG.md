@@ -17,6 +17,11 @@ documentation, CI and release tooling, are in the core changelog.
 
 ## Unreleased
 
+### workspace
+
+- `tmux-workspace search --field pane` finds a single `shell_command` mapping
+  as well as list-wrapped mappings and bare command lists. (#264)
+
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
 ### workspace
