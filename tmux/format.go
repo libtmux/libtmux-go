@@ -101,11 +101,9 @@ type FormatValues struct {
 const (
 	formatFieldSeparator   byte = '|'
 	formatRecordTerminator byte = '='
-	// formatShellEscapedBytes lists the bytes tmux's own #{q:} format
-	// modifier may backslash-escape. A next-3.9 build observed it escaping
-	// "{" and "}" as well, which 3.7 and earlier do not; accepting both
-	// keeps decoding a strict superset rather than gating on version.
-	formatShellEscapedBytes = "|&;<>()$`\\\"'*?[{}# =%"
+	// formatShellEscapedBytes includes the literal tab and newline and the
+	// braces that tmux 3.8 started quoting in #{q:} values.
+	formatShellEscapedBytes = "|&;<>()$`\\\"'*?[{}# =%\t\n"
 )
 
 func newFormatValues(version Version, fields []formatField, values []string) (formatValues, error) {

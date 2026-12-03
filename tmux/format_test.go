@@ -45,10 +45,6 @@ func TestDecodeFormatRecordsPreservesQuotedValues(t *testing.T) {
 	assertFormatValue(t, records[0], "pane_current_path", "pipe|percent% back\\slash", true)
 	assertFormatValue(t, records[1], "window_name", "開発", true)
 	assertFormatValue(t, records[1], "pane_title", ":", true)
-	// tmux's own #{q:} quoting started escaping braces (observed on a
-	// next-3.9 build; not yet in a numbered release), so a value containing
-	// literal "{" or "}" comes back backslash-escaped. Decoding must strip
-	// that escape rather than reject it.
 	assertFormatValue(t, records[1], "pane_current_path", "{tag}", true)
 	if got := records[0].tmuxVersion(); got.Compare(version) != 0 {
 		t.Fatalf("tmuxVersion() = %s, want %s", got, version)
@@ -574,4 +570,16 @@ func TestEveryThreeEightFormatFieldOpensAtTheRelease(t *testing.T) {
 	if found == 0 {
 		t.Fatal("generated format fields name no 3.8 field")
 	}
+}
+
+func TestDecodeFormatRecordsQuotedLineBreakAndTab(t *testing.T) {
+	t.Parallel()
+	fields := []formatField{{name: "pane_start_command_list"}}
+	raw := []byte("first\\\tsecond\\\nthird=\nnext=\n")
+	records, err := decodeFormatRecords(raw, mustParseTestVersion(t, "3.8"), fields)
+	if err != nil || len(records) != 2 {
+		t.Fatalf("decode got %d records, %v", len(records), err)
+	}
+	assertFormatValue(t, records[0], "pane_start_command_list", "first\tsecond\nthird", true)
+	assertFormatValue(t, records[1], "pane_start_command_list", "next", true)
 }
