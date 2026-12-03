@@ -1,1 +1,2 @@
+window "discovery" created at index 1
 ready true

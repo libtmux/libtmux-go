@@ -13,5 +13,5 @@ func TestMain(m *testing.M) {
 }
 
 func TestEnvironment(t *testing.T) {
-	exampletest.Server(t, run)
+	exampletest.Program(t, start)
 }
