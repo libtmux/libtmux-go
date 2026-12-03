@@ -446,8 +446,9 @@ should accept a nullable integer and treat zero as a successful child exit.
 
 Search uses native Go regular expressions by default, including `-F` literal
 matching. It does not require Python. Whole-word matching groups alternatives;
-its word boundaries follow Go's ASCII word rules. Structured pane commands are
-searched as JSON text.
+its word boundaries follow Go's ASCII word rules. Pane search reads strings and
+command mappings from bare pane lists and `shell_command`. It searches
+structured commands as JSON text.
 
 Use `--regex-engine python` explicitly for lookaround, backreferences, Python
 object representations or Unicode word boundaries. That mode checks Python
