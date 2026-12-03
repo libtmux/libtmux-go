@@ -682,6 +682,55 @@ func ExampleSession_Options() {
 	// inherited
 }
 
+func ExampleServer_SetTheme() {
+	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
+	defer cancel()
+	dir, err := os.MkdirTemp("", "tmux-theme-")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	server, err := tmux.NewServer(tmux.ServerOptions{
+		SocketPath: filepath.Join(dir, "sock"),
+		ConfigFile: os.DevNull,
+	})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer killExampleServer(server)
+	if _, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "theme"}); err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	// Theme is a server option. A pane-created hook belongs to a window or pane.
+	if err := server.SetTheme(ctx, tmux.ThemeDark); err != nil {
+		fmt.Println(err)
+		return
+	}
+	windows := server.GlobalWindowScope()
+	if err := windows.SetHook(ctx, "pane-created", "display-message 'pane ready'"); err != nil {
+		fmt.Println(err)
+		return
+	}
+	options, err := server.Options(ctx)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	hooks, err := windows.Hooks(ctx)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	theme, _ := options.Theme().Get()
+	onCreate, _ := hooks.PaneCreated().Get()
+	fmt.Println(theme, onCreate.Indices())
+	// Output: dark [0]
+}
+
 func ExampleSession_SetMouse() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()

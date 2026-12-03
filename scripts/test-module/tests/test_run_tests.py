@@ -126,6 +126,8 @@ def test_a_blank_libtmux_test_tmux_falls_back_to_legacy_then_path(
         (".", "3.4", ["ExampleServer_OpenControl"], ["ExamplePane_CaptureToFile"]),
         (".", "3.5a", ["ExampleServer_OpenControl"], ["ExamplePane_CaptureToFile"]),
         (".", "3.6", ["ExampleRunning_StreamTo"], ["ExamplePane_CaptureToFile"]),
+        (".", "3.7c", ["ExampleServer_SetTheme"], []),
+        (".", "3.8", [], ["ExampleServer_SetTheme"]),
         (".", "3.7", [], ["ExampleServer_OpenControl", "ExamplePane_CaptureToFile"]),
         (".", "3.10", [], ["ExampleServer_OpenControl", "ExamplePane_CaptureToFile"]),
         (".", "next-3.9", [], ["ExampleServer_OpenControl"]),

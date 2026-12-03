@@ -8,19 +8,19 @@ func TestGeneratedOptionMetadataCountsAndVersions(t *testing.T) {
 	if generatedOptionSpecSchema != 2 {
 		t.Fatalf("generatedOptionSpecSchema = %d, want 2", generatedOptionSpecSchema)
 	}
-	if generatedOptionSourceTag != "3.7b" {
-		t.Fatalf("generatedOptionSourceTag = %q, want 3.7b", generatedOptionSourceTag)
+	if generatedOptionSourceTag != "3.8" {
+		t.Fatalf("generatedOptionSourceTag = %q, want 3.8", generatedOptionSourceTag)
 	}
-	if generatedOptionFeatureFloor.String() != "3.3a" || generatedOptionFeatureCeiling.String() != "3.7" {
+	if generatedOptionFeatureFloor.String() != "3.3a" || generatedOptionFeatureCeiling.String() != "3.8" {
 		t.Fatalf(
-			"generated feature range = %s..%s, want 3.3a..3.7",
+			"generated feature range = %s..%s, want 3.3a..3.8",
 			generatedOptionFeatureFloor,
 			generatedOptionFeatureCeiling,
 		)
 	}
-	if len(generatedOptionDefinitions) != 153 || len(generatedHookDefinitions) != 68 {
+	if len(generatedOptionDefinitions) != 183 || len(generatedHookDefinitions) != 90 {
 		t.Fatalf(
-			"definition counts = %d options, %d hooks, want 153, 68",
+			"definition counts = %d options, %d hooks, want 183, 90",
 			len(generatedOptionDefinitions),
 			len(generatedHookDefinitions),
 		)
@@ -36,7 +36,7 @@ func TestGeneratedOptionMetadataCountsAndVersions(t *testing.T) {
 		generatedWindowHookCount,
 		generatedPaneHookCount,
 	}
-	want := [...]int{25, 54, 74, 19, 57, 57, 11, 7}
+	want := [...]int{47, 55, 84, 22, 63, 63, 27, 19}
 	if counts != want {
 		t.Fatalf("generated scope counts = %v, want %v", counts, want)
 	}
