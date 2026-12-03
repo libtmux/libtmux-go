@@ -20,6 +20,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux
 
+- `Session.Run` and `Session.Start` attempt to remove their window if startup
+  fails after tmux returns its ID, including cancellation with `Keep` set.
+  They return the original startup error. (#250)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
@@ -35,6 +38,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- The contributor guide explains why each complete reference example needs
+  its own test file. The reference site copies the whole file. (#250)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - `scripts/test-module.sh`, `scripts/matrix.sh` and `scripts/ci-plan.sh` are
@@ -54,6 +59,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
   actions of `libtmux/.github`, pinned by commit. The repository no longer
   carries its own `tmux_build.py`, `tmux-releases.toml` or `scripts/apt-get.sh`;
   a new tmux release's checksum goes to `libtmux/.github`.
+
+### Examples
+
+- A `Session.NewWindow` example uses the returned window ID and
+  `Window.Refresh` to recover after cancellation during creation. (#250)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
