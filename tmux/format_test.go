@@ -15,7 +15,7 @@ func TestFormatTemplateUsesSingleEvaluationQuotedFraming(t *testing.T) {
 		{name: "window_name"},
 		{name: "pane_title"},
 	}
-	want := "#{q:window_name}|#{q:pane_title}="
+	want := ";#{q:window_name}|#{q:pane_title}="
 	if got := formatTemplate(fields); got != want {
 		t.Fatalf("formatTemplate() = %q, want %q", got, want)
 	}
@@ -30,7 +30,7 @@ func TestDecodeFormatRecordsPreservesQuotedValues(t *testing.T) {
 		{name: "pane_title"},
 		{name: "pane_current_path"},
 	}
-	output := []byte("dev:␞|line1\nline2|pipe\\|percent\\%\\ back\\\\slash=\n開発|:|\\{tag\\}=\n")
+	output := []byte(";dev:␞|line1\n\\;line2|pipe\\|percent\\%\\ back\\\\slash=\n;開発|:|\\{tag\\}=\n")
 
 	records, err := decodeFormatRecords(output, version, fields)
 	if err != nil {
@@ -41,7 +41,7 @@ func TestDecodeFormatRecordsPreservesQuotedValues(t *testing.T) {
 	}
 
 	assertFormatValue(t, records[0], "window_name", "dev:␞", true)
-	assertFormatValue(t, records[0], "pane_title", "line1\nline2", true)
+	assertFormatValue(t, records[0], "pane_title", "line1\n;line2", true)
 	assertFormatValue(t, records[0], "pane_current_path", "pipe|percent% back\\slash", true)
 	assertFormatValue(t, records[1], "window_name", "開発", true)
 	assertFormatValue(t, records[1], "pane_title", ":", true)
@@ -60,13 +60,15 @@ func TestDecodeFormatRecordsRejectsMalformedOutput(t *testing.T) {
 		name   string
 		output string
 	}{
-		{name: "missing record terminator", output: "value"},
-		{name: "dangling escape", output: "value\\"},
-		{name: "invalid escape", output: "value\\x=\n"},
-		{name: "missing record newline", output: "value="},
-		{name: "non-newline after terminator", output: "value=x\n"},
-		{name: "unexpected field separator", output: "value|=\n"},
-		{name: "truncated second record", output: "a=\nb"},
+		{name: "missing record start", output: "value=\n"},
+		{name: "unexpected record start", output: ";a;b=\n"},
+		{name: "missing record terminator", output: ";value"},
+		{name: "dangling escape", output: ";value\\"},
+		{name: "invalid escape", output: ";value\\x=\n"},
+		{name: "missing record newline", output: ";value="},
+		{name: "non-newline after terminator", output: ";value=x\n"},
+		{name: "unexpected field separator", output: ";value|=\n"},
+		{name: "truncated second record", output: ";a=\n;b"},
 	}
 
 	for _, tt := range tests {
@@ -98,8 +100,8 @@ func TestFormatDecodeErrorRecordIsOneBased(t *testing.T) {
 		output string
 		want   int
 	}{
-		{name: "first record", output: "bad\\x=\n", want: 1},
-		{name: "second record", output: "ok=\nbad\\x=\n", want: 2},
+		{name: "first record", output: ";bad\\x=\n", want: 1},
+		{name: "second record", output: ";ok=\n;bad\\x=\n", want: 2},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
@@ -121,17 +123,17 @@ func TestFormatDecodeErrorOffsetIsFieldRelative(t *testing.T) {
 		name, output, field, reason string
 		offset                      int
 	}{
-		{"truncated", "work|b", "pane_title", "missing record terminator", 1},
-		{"dangling escape", "work|é\\", "pane_title", "dangling escape", 2},
-		{"invalid escape", "work|\\|\\x=\n", "pane_title", "invalid quoted escape", 2},
-		{"unexpected separator", "work|b|\n", "pane_title", "unexpected field separator after final field", 1},
-		{"early terminator", "work=\n", "window_name", "record ended before final field", 4},
-		{"missing newline", "work|b=", "pane_title", "missing record newline", 1},
-		{"wrong newline", "work|b=x\n", "pane_title", "expected record newline", 1},
+		{"truncated", ";work|b", "pane_title", "missing record terminator", 1},
+		{"dangling escape", ";work|é\\", "pane_title", "dangling escape", 2},
+		{"invalid escape", ";work|\\|\\x=\n", "pane_title", "invalid quoted escape", 2},
+		{"unexpected separator", ";work|b|\n", "pane_title", "unexpected field separator after final field", 1},
+		{"early terminator", ";work=\n", "window_name", "record ended before final field", 4},
+		{"missing newline", ";work|b=", "pane_title", "missing record newline", 1},
+		{"wrong newline", ";work|b=x\n", "pane_title", "expected record newline", 1},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			for i, prefix := range []string{"", "other|good=\n"} {
+			for i, prefix := range []string{"", ";other|good=\n"} {
 				_, err := decodeFormatRecords([]byte(prefix+test.output), Version{}, fields)
 				decoded, ok := errors.AsType[*FormatDecodeError](err)
 				if !ok {
@@ -151,7 +153,7 @@ func TestDecodeFormatRecordsRejectsTerminatorBeforeFinalField(t *testing.T) {
 	t.Parallel()
 	fields := []formatField{{name: "window_name"}, {name: "pane_title"}}
 	_, err := decodeFormatRecords(
-		[]byte("dev=\n"),
+		[]byte(";dev=\n"),
 		mustParseTestVersion(t, "3.2a"),
 		fields,
 	)
@@ -184,7 +186,7 @@ func TestDecodeFormatRecordsBackslashEscapesInvalidUTF8AfterUnquoting(t *testing
 		{name: "pane_title"},
 		{name: "window_name"},
 	}
-	output := []byte{0xff, '|', 'd', 'e', 'v', '=', '\n'}
+	output := []byte{';', 0xff, '|', 'd', 'e', 'v', '=', '\n'}
 
 	records, err := decodeFormatRecords(output, version, fields)
 	if err != nil {
@@ -505,7 +507,7 @@ func TestGeneratedFormatMetadataHasUniqueNames(t *testing.T) {
 
 func quotedFormatRecord(values []string) []byte {
 	const shellEscaped = "|&;<>()$`\\\"'*?[# =%"
-	encoded := make([]byte, 0)
+	encoded := []byte{';'}
 	for index, value := range values {
 		if index != 0 {
 			encoded = append(encoded, '|')
@@ -609,7 +611,7 @@ func TestEveryThreeEightFormatFieldOpensAtTheRelease(t *testing.T) {
 func TestDecodeFormatRecordsQuotedLineBreakAndTab(t *testing.T) {
 	t.Parallel()
 	fields := []formatField{{name: "pane_start_command_list"}}
-	raw := []byte("first\\\tsecond\\\nthird=\nnext=\n")
+	raw := []byte(";first\\\tsecond\\\nthird=\n;next=\n")
 	records, err := decodeFormatRecords(raw, mustParseTestVersion(t, "3.8"), fields)
 	if err != nil || len(records) != 2 {
 		t.Fatalf("decode got %d records, %v", len(records), err)
