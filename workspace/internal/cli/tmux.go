@@ -674,7 +674,7 @@ func (r *invocation) bridgeLoad(server tmux.Server, borrowed tmux.Session, o *op
 	result, err := r.process(argv, "", nil, true)
 	r.scriptInput = nil
 	r.scripts = append(r.scripts, map[string]any{"input_index": index, "kind": "python-workspace", "result": result})
-	if eventErr := r.event("script-completed", map[string]any{"input_index": index, "child_status": result.Status, "truncated": result.Truncated}); eventErr != nil {
+	if eventErr := r.event("script-completed", map[string]any{"input_index": index, "child_status": result.childStatus(), "truncated": result.Truncated}); eventErr != nil {
 		return borrowed, eventErr
 	}
 	if err != nil {
@@ -819,7 +819,7 @@ func (r *invocation) buildInto(server tmux.Server, session tmux.Session, plan lo
 		result, err := r.process(plan.BeforeScript, plan.ScriptDirectory, nil, true)
 		r.scriptInput = nil
 		r.scripts = append(r.scripts, map[string]any{"input_index": inputIndex, "kind": "before-script", "result": result})
-		eventErr := r.event("script-completed", map[string]any{"input_index": inputIndex, "child_status": result.Status, "truncated": result.Truncated})
+		eventErr := r.event("script-completed", map[string]any{"input_index": inputIndex, "child_status": result.childStatus(), "truncated": result.Truncated})
 		var start *childStartError
 		if errors.As(err, &start) && r.ctx.Err() == nil {
 			err = &failure{"script_failed", "before_script could not start: " + start.Error(), 1}

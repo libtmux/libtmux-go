@@ -373,25 +373,59 @@ the shared ones dishonestly:
 `interrupted` (exit 130) is a signal outcome, not a refusal or a failure, and
 stands beside the shared set for the same reason.
 
-### NDJSON event vocabulary
+### NDJSON records
 
-`--ndjson` emits one JSON object per line, each carrying `schema_version`,
-`command`, `event` and an increasing `sequence`. `load`'s events, in the
-order one input can produce them:
+`--ndjson` writes one JSON object per line. `ls` writes one row per workspace,
+and `search` writes one row per match. `ls --full` adds `config` to each row.
+`convert`, `import`, `freeze` and `edit` write one result carrying
+`schema_version` and `command`. With `--save-to`, `convert`, `import` and
+`freeze` report the `destination` and `format` of the saved file.
+`debug-info` writes one runtime report.
 
-| Event | When |
+| Command | Example first row |
 | --- | --- |
-| `started` | Once, before the first input is touched. |
+| `ls --ndjson` | `{"format":"yaml","mtime":"2026-01-01T00:00:00Z","name":"demo","path":"~/.tmuxp/demo.yaml","session_name":"demo","size":47,"source":"global"}` |
+| `search --ndjson` | `{"matched_fields":["name"],"matches":{"name":["demo"]},"name":"demo","path":"~/.tmuxp/demo.yaml","session_name":"demo","source":"global"}` |
+| `convert --ndjson` | `{"command":"convert","document":{"session_name":"demo","windows":[{"panes":["blank"]}]},"format":"json","schema_version":1,"status":"ok","warnings":null}` |
+| `import teamocil --ndjson` | `{"command":"import teamocil","document":{"session_name":"demo","windows":[{"panes":[{"shell_command":[{"cmd":"echo demo"}]}]}]},"format":"yaml","schema_version":1,"status":"ok","warnings":null}` |
+| `import tmuxinator --ndjson` | `{"command":"import tmuxinator","document":{"session_name":"demo","windows":[{"panes":[{"shell_command":[{"cmd":"echo demo"}]}]}]},"format":"yaml","schema_version":1,"status":"ok","warnings":null}` |
+| `freeze --ndjson` | `{"command":"freeze","schema_version":1,"status":"ok","warnings":["capture cannot recover original commands, process arguments, shell history, plugins or before_script"],"workspace":{"session_name":"demo","windows":[{"panes":[{}]}]}}` |
+| `edit --ndjson` | `{"child_status":0,"command":"edit","path":"~/.tmuxp/demo.yaml","schema_version":1,"status":"ok","stderr":"","stdout":"","truncated":false}` |
+| `debug-info --ndjson` | `{"architecture":"arm64","cwd":"~","global_workspace_dirs":[],"go_version":"go1.26.5","platform":"linux","port":"go","python_bridge":"python3","socket_path":"/tmp/tmux-1000/default","tmux_available":true,"tmux_executable":"/usr/bin/tmux","tmux_version":"3.8","tmuxp_compatibility":"1.74.0"}` |
+| `load --ndjson` | `{"command":"load","event":"started","inputs":1,"schema_version":1,"sequence":1}` |
+| `shell -c --ndjson` | `{"command":"shell","event":"started","schema_version":1,"sequence":1}` |
+| `shell --ndjson` | `{"child_status":0,"command":"shell","schema_version":1,"status":"ok"}` |
+
+If tmux is unavailable, `debug-info` reports `tmux_available: false` and
+includes `tmux_error`. Interactive `shell` sends Python I/O to the controlling
+terminal and writes one result to stdout when Python exits.
+
+`load` and `shell -c` emit events carrying `schema_version`, `command`, `event`
+and `sequence`. The sequence starts at 1 and records emission order.
+After preflight, `shell -c` emits `started` and any `script-output` events.
+Its last event is `completed` or `failed`.
+
+A `load` preflight error goes to stderr before any event reaches stdout.
+
+| Load event | When |
+| --- | --- |
+| `started` | Once, after preflight and before building the first workspace. |
 | `workspace-started` | Before an input's session is resolved. |
 | `session-created` | A session was created for an input (not on reuse or append). |
 | `window-created` | A window finished building. |
 | `pane-created` | A pane finished building. |
 | `pane-completed` | A pane's commands were sent. |
 | `window-completed` | Every pane in a window is complete. |
-| `script-started` / `script-output` / `script-completed` | A `before_script` or Python bridge child ran; `script-output` streams its stdout/stderr. |
+| `script-started` | A `before_script` or Python bridge is about to start. |
+| `script-output` | The child wrote to stdout or stderr. |
+| `script-completed` | The child exited or could not be started. |
 | `workspace-completed` | An input finished, success or failure. |
 | `warning` | A non-fatal problem: an unrecognised `workspace_builder_options` key, a missing `start_directory`, a declined prompt, or a per-input load failure that leaves the command's other inputs unaffected. |
 | `completed` / `failed` | Once, the whole command's outcome. |
+
+In `script-completed` and the final `scripts` result, `child_status` is an
+integer for a child that started and `null` when startup failed. Consumers
+should accept a nullable integer and treat zero as a successful child exit.
 
 ### Environment variables
 
