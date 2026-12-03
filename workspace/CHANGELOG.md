@@ -24,6 +24,9 @@ documentation, CI and release tooling, are in the core changelog.
   strings such as `._123` keep their text type. (#244)
 - `tmux-workspace ls --full` reports exact document numbers, and native `load`
   preserves numeric option and environment operands. (#244)
+- `tmux-workspace load -d --append` uses detached standalone sessions for
+  native and Python workspaces. Use `--append` alone to add windows to the
+  invoking session. (#248)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
