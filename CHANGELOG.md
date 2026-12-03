@@ -20,6 +20,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux
 
+- `SelectLayoutRequest.ValidateForPanes` checks layout syntax and classic pane
+  capacity without starting tmux. (#241)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
@@ -54,6 +56,17 @@ span modules, such as documentation, CI and release tooling, are listed here.
   actions of `libtmux/.github`, pinned by commit. The repository no longer
   carries its own `tmux_build.py`, `tmux-releases.toml` or `scripts/apt-get.sh`;
   a new tmux release's checksum goes to `libtmux/.github`.
+
+### workspace
+
+- `workspace.Parse` rejects null window entries and preserves the positions of
+  null entries in a pane list. Native `tmux-workspace load` accepts a null
+  `panes` field as one implicit pane. (#241)
+- `tmux-workspace load` checks the pane forms accepted by the delegated Python
+  builder. Use omitted `panes` or `panes: [null]` for a blank pane in the
+  default builder. (#241)
+- `tmux-workspace validate` checks a file against the loader’s structural
+  rules offline and reports the same diagnostics for invalid files. (#241)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
