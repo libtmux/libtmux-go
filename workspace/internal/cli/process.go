@@ -29,10 +29,28 @@ const interruptDelay = 2 * time.Second
 type processResult struct {
 	Stdout    string `json:"stdout"`
 	Stderr    string `json:"stderr"`
-	Status    int    `json:"child_status"`
+	Status    int    `json:"-"`
 	Truncated bool   `json:"truncated"`
 	Encoding  string `json:"encoding"`
+	started   bool
 }
+
+func (r processResult) childStatus() *int {
+	if !r.started {
+		return nil
+	}
+	return &r.Status
+}
+
+// MarshalJSON reports a null child_status when the command could not start.
+func (r processResult) MarshalJSON() ([]byte, error) {
+	type result processResult
+	return json.Marshal(struct {
+		result
+		ChildStatus *int `json:"child_status"`
+	}{result(r), r.childStatus()})
+}
+
 type captureWriter struct {
 	mu        sync.Mutex
 	buffer    bytes.Buffer
@@ -131,6 +149,7 @@ func (r *invocation) process(argv []string, cwd string, input io.Reader, emit bo
 	if err := cmd.Start(); err != nil {
 		return result, &childStartError{err}
 	}
+	result.started = true
 	err := cmd.Wait()
 	if emit {
 		err = errors.Join(err, out.emitBytes(nil, true), diagnostic.emitBytes(nil, true))
