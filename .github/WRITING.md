@@ -59,6 +59,9 @@ Give `// Deprecated:` its own paragraph and name the replacement. Prefer a
 compiled `Example` to another usage paragraph; examples with `// Output:` run
 under `go test` and render beside the declaration.
 
+The reference site copies each `_complete` example as a whole test file. Give
+each complete example its own file and keep ordinary examples separate.
+
 ## Source comments
 
 Apply the three-gate source-comment policy (`Loss`, standard-library ceiling,
