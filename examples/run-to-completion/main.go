@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
@@ -20,23 +21,33 @@ func main() {
 }
 
 // start owns cleanup because log.Fatal skips deferred calls in main.
-func start() error {
+func start() (err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Choose an unused socket name: cleanup kills the server selected here.
-	// The empty config keeps personal settings out of a new server.
+	directory, err := os.MkdirTemp("", "lt-run-")
+	if err != nil {
+		return fmt.Errorf("create socket directory: %w", err)
+	}
 	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-run-to-completion",
+		SocketPath: filepath.Join(directory, "s"),
 		ConfigFile: os.DevNull,
 	})
 	if err != nil {
-		return fmt.Errorf("configure tmux server: %w", err)
+		return errors.Join(fmt.Errorf("configure tmux server: %w", err), os.RemoveAll(directory))
 	}
+	defer func() {
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+		defer cancel()
+		if killErr := server.Kill(cleanup); killErr != nil && !errors.Is(killErr, tmux.ErrNoServer) {
+			err = errors.Join(err, fmt.Errorf("stop tmux on %s: %w", server.SocketPath(), killErr))
+			return
+		}
+		err = errors.Join(err, os.RemoveAll(directory))
+	}()
 	return run(ctx, server)
 }
 
-// run accepts injected server state so tests can isolate the example.
 func run(ctx context.Context, server tmux.Server) (err error) {
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "libtmux-run"})
 	if err != nil {
