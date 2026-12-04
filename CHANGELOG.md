@@ -28,6 +28,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux/tmuxtest
 
+- `WaitForScreen` reports the last known pane screen after a canceled wait. If
+  the initial capture never completed, it attempts one bounded diagnostic read
+  and reports whether the screen is unavailable. (#246)
 - `NewServer`, `NewServerWithOptions`, and `Main` now select the `tmux`
   executable from `LIBTMUX_TEST_TMUX` before falling back to `LIBTMUX_TMUX` and
   `PATH`. An empty or whitespace-only value counts as unset, and
