@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -249,12 +250,15 @@ func readPreflightStream(
 }
 
 func (m *preflightMonitor) next(ctx context.Context) ([]byte, error) {
+	scanned := 0
 	for {
-		if newline := bytesIndexByte(m.stdout, '\n'); newline >= 0 {
+		if index := bytes.IndexByte(m.stdout[scanned:], '\n'); index >= 0 {
+			newline := scanned + index
 			line := append([]byte(nil), m.stdout[:newline]...)
 			m.stdout = append(m.stdout[:0], m.stdout[newline+1:]...)
 			return line, nil
 		}
+		scanned = len(m.stdout)
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
@@ -279,15 +283,6 @@ func (m *preflightMonitor) next(ctx context.Context) ([]byte, error) {
 			}
 		}
 	}
-}
-
-func bytesIndexByte(contents []byte, value byte) int {
-	for index, candidate := range contents {
-		if candidate == value {
-			return index
-		}
-	}
-	return -1
 }
 
 func writePreflightMessage(writer io.Writer, value any) error {
