@@ -1472,6 +1472,37 @@ func TestPythonShellAndPluginBridge(t *testing.T) {
 			t.Errorf("borrowed topology changed: sessions=%d windows=%d", len(after.Sessions()), len(after.Windows()))
 		}
 	})
+	t.Run("detached takes precedence over append", func(t *testing.T) {
+		path := write(t, dir, "detached.yaml", "session_name: plugin-detached\nplugins: [native_plugin.Plugin]\nwindows:\n- panes: [blank]\n")
+		code, out, diagnostic := run(t, "load", path, "-S", server.SocketPath(), "-d", "--append", "--json")
+		var summary struct {
+			Results []struct {
+				SessionID tmux.SessionID `json:"session_id"`
+			}
+		}
+		if code != 0 || diagnostic != "" || json.Unmarshal([]byte(out), &summary) != nil || len(summary.Results) != 1 {
+			t.Fatalf("detached plugin: %d %q %q", code, out, diagnostic)
+		}
+		got, err := os.ReadFile(marker)
+		if err != nil || string(got) != "plugin-detached" {
+			t.Errorf("plugin target = %q, %v, want plugin-detached", got, err)
+		}
+		after, err := server.Snapshot(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := mustSessionID(t, after, "plugin-detached")
+		if reported := summary.Results[0].SessionID; reported != id || id == borrowed.ID() {
+			t.Errorf("reported session %s, want detached session %s distinct from %s", reported, id, borrowed.ID())
+		}
+		retained, err := after.SessionByID(borrowed.ID())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if windows, ok := retained.Windows(); !ok || len(windows) != 2 {
+			t.Errorf("borrowed session windows = %d, available = %v, want 2", len(windows), ok)
+		}
+	})
 }
 
 func TestAppendBridgeAuthenticatesBeforeImportsAndBuild(t *testing.T) {
