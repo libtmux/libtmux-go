@@ -1327,7 +1327,13 @@ func TestNeutralExtensionMetadataStaysNative(t *testing.T) {
 func TestInitialWindowUsesConfiguredBaseIndex(t *testing.T) {
 	server := tmuxtest.NewServerWithOptions(t.Context(), t, tmuxtest.ServerOptions{FixedShell: true})
 	dir := t.TempDir()
-	path := write(t, dir, "base.yaml", "session_name: base\noptions: {base-index: 4}\nwindows:\n- panes: [blank]\n")
+	path := write(t, dir, "base.yaml", `session_name: base
+options: {base-index: 4.0}
+environment: {BUILD_ID: 9_007_199_254_740_993.125}
+windows:
+- focus: -0
+  panes: [blank]
+`)
 	code, out, diagnostic := run(t, "load", path, "-S", server.SocketPath(), "-f", server.ConfigFile(), "-d", "--json")
 	if code != 0 {
 		t.Fatalf("base-index %d %s %s", code, out, diagnostic)
@@ -1338,6 +1344,10 @@ func TestInitialWindowUsesConfiguredBaseIndex(t *testing.T) {
 	}
 	if snapshot.Windows()[0].Index() != 4 {
 		t.Fatalf("initial index %d", snapshot.Windows()[0].Index())
+	}
+	env, err := snapshot.Sessions()[0].ShowEnvironment(t.Context())
+	if err != nil || env["BUILD_ID"].Value != "9007199254740993.125" {
+		t.Fatalf("BUILD_ID = %v, error %v", env["BUILD_ID"], err)
 	}
 }
 
