@@ -448,6 +448,27 @@ func (r *invocation) convert(_ *cobra.Command, o *options, args []string) error 
 	return r.documentResult(o, doc, path, format, nil)
 }
 
+func (r *invocation) validate(_ *cobra.Command, _ *options, args []string) error {
+	path, err := resolveFile(args[0], "")
+	if err != nil {
+		return err
+	}
+	plan, _, err := readLoadPlan(path, "")
+	if err != nil {
+		return err
+	}
+	if r.machine() {
+		return r.result(map[string]any{"status": "ok", "path": privatePath(path), "warnings": plan.Warnings})
+	}
+	for _, warning := range plan.Warnings {
+		if err := r.event("warning", map[string]any{"code": warning.Code, "message": warning.Message}); err != nil {
+			return err
+		}
+	}
+	_, err = fmt.Fprintln(r.out, safeTerminal(privatePath(path))+" is valid")
+	return outputFailure(err)
+}
+
 func (r *invocation) importDocument(_ *cobra.Command, o *options, args []string, kind string) error {
 	if err := validateFormat(o.format); err != nil {
 		return err

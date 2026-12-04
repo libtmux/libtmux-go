@@ -51,9 +51,10 @@ $ tmux-workspace load ./project.yaml
 ## Commands
 
 The command tree includes `load`, `ls`, `search`, `edit`, `freeze`, `convert`,
-`import teamocil`, `import tmuxinator`, `shell`, and `debug-info`. Every command
-accepts inherited `--json`, `--ndjson`, and `--color` options before or after
-its name. `--ndjson` takes precedence when both output flags are enabled.
+`validate`, `import teamocil`, `import tmuxinator`, `shell`, and `debug-info`.
+Every command accepts inherited `--json`, `--ndjson`, and `--color` options
+before or after its name. `--ndjson` takes precedence when both output flags
+are enabled.
 Use each command's `--help` for its complete options.
 
 Load into a named socket without attaching:
@@ -70,6 +71,20 @@ Without `-L` or `-S`, the command uses the socket in `LIBTMUX_SOCKET_PATH`,
 else the name in `LIBTMUX_SOCKET`. With neither set it passes tmux no socket,
 and tmux picks the server: the one `TMUX` names inside tmux, otherwise its
 default socket.
+
+Check a workspace's structure offline with `validate`.
+
+```console
+$ tmux-workspace validate \
+    --json \
+    ./project.yaml
+```
+
+`validate` applies the Go loader's file and field checks, including classic
+layout capacity for native workspaces. It returns the same diagnostic when
+these checks fail. A valid document produces one result with `status`, `path`
+and `warnings` in JSON or NDJSON. Loading also checks daemon support and runs
+any requested scripts, plugins or custom builders.
 
 List discovered documents with complete configuration data:
 
@@ -194,6 +209,11 @@ does not read implicit prompts.
 
 Load rejects `-8` and `--88-colors` before reading workspace files or invoking
 tmux. Supported tmux releases have no 88-color mode; use `-2` for 256 colors.
+
+Workspaces require a nonempty `windows` sequence of mappings. A native window
+with omitted, null or empty `panes` creates one implicit pane. A `null` entry
+in a pane list creates a pane with no settings of its own. In native loads,
+put a command mapping under `shell_command` or `shell_command_before`.
 
 The native normalizer supports command and pane shorthand, inherited commands,
 command delays and enter-state overrides, history suppression, directories,
@@ -401,7 +421,14 @@ is unavailable and fails during preflight. The checked Python builder deletes
 borrowed sessions on script failure; the CLI blocks that combination. Native
 scripted append and plugin append without a document script remain supported.
 
-Run Python against a selected session:
+For delegated workspaces, tmuxp reads the document again. Omit `panes` or
+use `panes: [null]` for one blank pane. Its loader rejects `panes: null`.
+The default Python builder requires a first pane, so `validate` and `load`
+reject `panes: []` when a plugin uses the default builder or the document
+selects `workspace_builder: classic`. With another builder name or a Python
+import path, the selected builder decides whether it accepts an empty sequence.
+
+Run Python against an existing session.
 
 ```console
 $ tmux-workspace shell \
