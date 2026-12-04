@@ -50,6 +50,7 @@ class Planned:
     os: str
     skip: str
     jobs: str
+    root_release_tag: str
 
     @property
     def versions(self) -> list[str]:
@@ -83,6 +84,7 @@ def run_plan(
             os=fields["os"],
             skip=fields["skip"],
             jobs=fields["jobs"],
+            root_release_tag=fields["root-release-tag"],
         ),
     )
 
@@ -143,6 +145,23 @@ def test_a_tag_and_full_scope_run_the_whole_table(plan: PlanFixture, event: dict
     assert planned.lanes[-1]["advisory"] is True
     assert planned.lanes[-1]["expect"] == "tmux next-*"
     assert planned.lanes[0]["advisory"] is False
+
+
+@pytest.mark.parametrize(
+    ("environ", "want"),
+    [
+        (TAG, "v0.1.1"),
+        ({**DISPATCH, "GITHUB_REF": "refs/tags/v0.1.1"}, "v0.1.1"),
+        ({**TAG, "GITHUB_REF": "refs/tags/mcp/v0.1.1"}, ""),
+        ({**TAG, "GITHUB_REF": "refs/tags/v0.1.1/extra"}, ""),
+        (PUSH, ""),
+        (PULL_REQUEST, ""),
+    ],
+)
+def test_only_root_release_tags_select_the_historical_dependency_gate(
+    plan: PlanFixture, environ: dict[str, str], want: str
+) -> None:
+    assert plan(environ).root_release_tag == want
 
 
 def test_lanes_at_or_after_the_control_release_have_the_control_client(plan: PlanFixture) -> None:
@@ -394,6 +413,7 @@ def test_the_plan_is_appended_to_the_output_and_summarised(
         "os=ubuntu-latest",
         "skip=tmux-rejected",
         "jobs=2",
+        "root-release-tag=",
     ]
     assert summary.read_text() == (
         "### tmux plan\n\n"
