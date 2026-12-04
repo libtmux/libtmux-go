@@ -688,7 +688,7 @@ func trimScreen(lines []string) []string {
 		lines[index] = strings.TrimRight(line, " ")
 	}
 	end := len(lines)
-	for end > 0 && strings.TrimSpace(lines[end-1]) == "" {
+	for end > 0 && lines[end-1] == "" {
 		end--
 	}
 	return lines[:end]

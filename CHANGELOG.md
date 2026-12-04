@@ -20,6 +20,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux
 
+- `RunResult.Lines` preserves final rows containing printed Unicode spaces
+  when it trims terminal padding. (#238)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
