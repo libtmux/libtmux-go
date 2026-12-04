@@ -1,6 +1,7 @@
 package tmux
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"slices"
@@ -8,6 +9,66 @@ import (
 
 	"github.com/libtmux/libtmux-go/tmux/internal/tmuxcmd"
 )
+
+func TestServerSessionRejectsIncompleteFirstRow(t *testing.T) {
+	t.Parallel()
+
+	version := mustParseVersion(t, "3.8")
+	first := lifecycleLookupResponses(t, version, "list-sessions", map[string]string{
+		"session_id": "$6", "session_name": "first",
+		"active_window_index": "0", "alternate_on": "0",
+		"alternate_saved_x": "4294967295", "alternate_saved_y": "4294967295",
+	})
+	second := lifecycleLookupResponses(t, version, "list-sessions", map[string]string{
+		"session_id": "$7", "session_name": "second",
+	})
+	// tmux 3.8 printed this prefix and its newline in the native timeout trace.
+	prefix := []byte("0|0|4294967295|4294967295|")
+	start := bytes.Index(first[1].result.RawStdout, prefix)
+	if start < 0 {
+		t.Fatalf("first listing row does not contain %q", prefix)
+	}
+	partial := append(bytes.Clone(first[1].result.RawStdout[:start+len(prefix)]), '\n')
+
+	for _, test := range []struct {
+		name   string
+		row    []byte
+		field  string
+		reason string
+	}{
+		{"empty", []byte("\n"), "active_window_index", "missing record start"},
+		{"partial", partial, "bracket_paste_flag", "missing record terminator"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			incomplete := second[1]
+			incomplete.result.RawStdout = slices.Concat(test.row, second[1].result.RawStdout)
+			complete := second[1]
+			complete.result.RawStdout = slices.Concat(first[1].result.RawStdout, second[1].result.RawStdout)
+			runner := &versionQueueRunner{responses: []versionResponse{
+				first[0], incomplete,
+				first[0], complete, first[2],
+			}}
+			server := serverWithRunner(runner)
+
+			session, err := server.Session(t.Context(), "$7")
+			decoded, ok := errors.AsType[*FormatDecodeError](err)
+			if !ok || decoded.Record != 1 || decoded.Field != test.field || decoded.Reason != test.reason {
+				t.Fatalf("Session() = (%q, %v), want first record error in %s: %s",
+					session.ID(), err, test.field, test.reason)
+			}
+			if session.ID() != "" || runner.callCount() != 2 {
+				t.Fatalf("Session() returned %q after %d commands, want zero session after opening probe and listing",
+					session.ID(), runner.callCount())
+			}
+			session, err = server.Session(t.Context(), "$7")
+			if err != nil || session.ID() != "$7" {
+				t.Fatalf("second Session() = (%q, %v), want $7", session.ID(), err)
+			}
+		})
+	}
+}
 
 func TestServerPointLookupsUseScopedFramedListings(t *testing.T) {
 	t.Parallel()

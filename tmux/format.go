@@ -12,8 +12,10 @@ import (
 
 //go:generate go run ./internal/generate/formats -spec internal/generate/formats/spec.json -output format_generated.go
 
-// ErrMalformedFormatOutput identifies invalid escaped tmux format output. It
-// is matched by errors.Is for [FormatDecodeError].
+// ErrMalformedFormatOutput identifies invalid or incomplete tmux format output.
+// A [FormatDecodeError] identifies the record and field. Repeating a listing
+// runs its tmux hooks again. If [Session.NewWindow] returned a window ID with
+// this error, [Window.Refresh] reads that window by ID.
 var ErrMalformedFormatOutput = errors.New("tmux: malformed format output")
 
 // FormatDecodeError identifies a malformed escaped tmux format record. It
@@ -99,13 +101,14 @@ type FormatValues struct {
 }
 
 const (
+	// The #{q:} modifier escapes semicolons even on releases that emit raw
+	// newlines in quoted values.
+	formatRecordStart      byte = ';'
 	formatFieldSeparator   byte = '|'
 	formatRecordTerminator byte = '='
-	// formatShellEscapedBytes lists the bytes tmux's own #{q:} format
-	// modifier may backslash-escape. A next-3.9 build observed it escaping
-	// "{" and "}" as well, which 3.7 and earlier do not; accepting both
-	// keeps decoding a strict superset rather than gating on version.
-	formatShellEscapedBytes = "|&;<>()$`\\\"'*?[{}# =%"
+	// formatShellEscapedBytes includes the literal tab and newline and the
+	// braces that tmux 3.8 started quoting in #{q:} values.
+	formatShellEscapedBytes = "|&;<>()$`\\\"'*?[{}# =%\t\n"
 )
 
 func newFormatValues(version Version, fields []formatField, values []string) (formatValues, error) {
@@ -286,6 +289,7 @@ func formatFieldsFor(listCommand string, version Version) ([]formatField, error)
 
 func formatTemplate(fields []formatField) string {
 	var template strings.Builder
+	template.WriteByte(formatRecordStart)
 	for index, field := range fields {
 		if index != 0 {
 			template.WriteByte(formatFieldSeparator)
@@ -313,6 +317,10 @@ func decodeFormatRecords(output []byte, version Version, fields []formatField) (
 
 	offset := 0
 	for recordIndex := 0; offset < len(output); recordIndex++ {
+		if output[offset] != formatRecordStart {
+			return nil, newFormatDecodeError(recordIndex+1, fields[0].name, 0, "missing record start")
+		}
+		offset++
 		values := make([]string, len(fields))
 		for fieldIndex, field := range fields {
 			value, next, err := decodeQuotedFormatValue(
@@ -386,6 +394,13 @@ func decodeQuotedFormatValue(
 				)
 			}
 			return value, offset + 1, nil
+		case formatRecordStart:
+			return nil, offset, newFormatDecodeError(record, field, offset, "unexpected record start in value")
+		case '\n':
+			if offset+1 == len(output) || output[offset+1] == formatRecordStart {
+				return nil, offset, newFormatDecodeError(record, field, offset, "missing record terminator")
+			}
+			fallthrough
 		default:
 			value = append(value, output[offset])
 			offset++
