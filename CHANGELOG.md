@@ -33,6 +33,14 @@ span modules, such as documentation, CI and release tooling, are listed here.
   `PATH`. An empty or whitespace-only value counts as unset, and
   `ServerOptions.Binary` still overrides the environment. (#190)
 
+### Documentation
+
+- The documentation supervisor can lend a tmux daemon to the quickstart,
+  workspace and API example tests and verify the socket and daemon PID.
+  Tests that need an empty daemon use a private server. The standalone
+  `fast-path` program uses a temporary socket and leaves an existing named
+  server running. (#8)
+
 ### Development
 
 - CI checks that the support scripts handle captured subprocess output as
