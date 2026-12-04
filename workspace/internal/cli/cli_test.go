@@ -494,6 +494,48 @@ func TestDocumentNumbersReachConvertAndList(t *testing.T) {
 	check(t, "convert", "--json", saved)
 }
 
+func TestConvertClassifiesDestinationWriteFailures(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	t.Setenv("LIBTMUX_TMUX_BIN", filepath.Join(dir, "missing-tmux"))
+	source := filepath.Join(dir, "workspace.json")
+	if err := os.WriteFile(source, []byte(`{"session_name":"demo","windows":[{"panes":[null]}]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	for _, test := range []struct {
+		name, mode, path, want, failedPath string
+		force                              bool
+	}{
+		{"missing parent", "--json", filepath.Join(dir, "missing", "out.yaml"), "output_failed", "missing", false},
+		{"rename over directory", "--ndjson", directory, "output_failed", filepath.Base(directory), true},
+		{"refused replacement", "--json", source, "destination_exists", filepath.Base(source), false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			args := []string{"convert", test.mode, "--save-to", test.path, source}
+			if test.force {
+				args = append(args, "--force")
+			}
+			code, out, diagnostic := invoke(t, args...)
+			var result failure
+			if code != 1 || out != "" || json.Unmarshal([]byte(diagnostic), &result) != nil || result.Code != test.want {
+				t.Fatalf("convert: %d %q %q, want %s", code, out, diagnostic, test.want)
+			}
+			if !strings.Contains(result.Message, test.failedPath) {
+				t.Errorf("diagnostic omitted the failed path: %q", result.Message)
+			}
+		})
+	}
+	destination := filepath.Join(dir, "converted.yaml")
+	code, out, diagnostic := invoke(t, "convert", "--json", "--save-to", destination, source)
+	if code != 0 || !json.Valid([]byte(out)) || diagnostic != "" {
+		t.Fatalf("save: %d %q %q", code, out, diagnostic)
+	}
+	if data, err := os.ReadFile(destination); err != nil || !strings.Contains(string(data), "session_name: demo") {
+		t.Fatalf("saved document: %s, %v", data, err)
+	}
+}
+
 func TestPublishedWorkspaceCarriesTheExpectedMode(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "workspace.yaml")
 	if err := atomicWrite(path, []byte("session_name: first\n"), false); err != nil {
@@ -531,6 +573,28 @@ func TestHomeExpansionKeepsTrailingElements(t *testing.T) {
 		if got := expand(test.value); got != test.want {
 			t.Errorf("expand(%q) = %q; want %q", test.value, got, test.want)
 		}
+	}
+}
+
+func TestPublishWorkspaceProtectsRacingDestination(t *testing.T) {
+	dir := t.TempDir()
+	temporary := filepath.Join(dir, "temporary")
+	destination := filepath.Join(dir, "workspace.yaml")
+	if err := os.WriteFile(temporary, []byte("new"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(destination, []byte("winner"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var result *failure
+	if err := publishWorkspace(temporary, destination, false); !errors.As(err, &result) || result.Code != "destination_exists" {
+		t.Errorf("publish over a competing file: %v", err)
+	}
+	if got, err := os.ReadFile(destination); err != nil || string(got) != "winner" {
+		t.Fatalf("competing file changed: %q, %v", got, err)
+	}
+	if err := publishWorkspace(temporary, filepath.Join(dir, "available.yaml"), false); err != nil {
+		t.Fatalf("publish to an available path: %v", err)
 	}
 }
 
