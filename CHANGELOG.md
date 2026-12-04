@@ -35,6 +35,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- The stress workflow repeats the real-tmux suites on macOS and Ubuntu and
+  reports failure rates, peak terminal usage and the slowest tests. The
+  [macOS CI guide](.github/MACOS_CI.md) describes the test constraints. (#38)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - `scripts/test-module.sh`, `scripts/matrix.sh` and `scripts/ci-plan.sh` are
