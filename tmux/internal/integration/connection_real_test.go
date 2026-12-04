@@ -798,3 +798,56 @@ func TestConnectionIfShellReportsAFailedBranch(t *testing.T) {
 		t.Fatalf("Sessions() after IfShell error = %v, want the lane usable", err)
 	}
 }
+
+func TestConnectionRunShellReportsNativeCommandStatus(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	connection := openOwnedConnection(ctx, t, server, tmux.ConnectionOptions{Lanes: 1})
+
+	for _, test := range []struct {
+		name    string
+		command string
+		want    []string
+		wantErr bool
+	}{
+		{name: "unknown command", command: "no-such-qa-command", wantErr: true},
+		{name: "missing target", command: "select-window -t @999999", wantErr: true},
+		{name: "empty success", command: "set-option -g status off"},
+		{name: "two child replies", command: "display-message -p first; display-message -p second", want: []string{"first", "second"}},
+		{name: "failed second command", command: "display-message -p first; select-window -t @999999", wantErr: true},
+		{name: "empty command list", command: "# a comment"},
+		{name: "printed success", command: "display-message -p okay", want: []string{"okay"}},
+		{
+			name:    "diagnostic text in a child reply",
+			command: "display-message -p 'unknown command: no-such-qa-command'",
+			want:    []string{"unknown command: no-such-qa-command"},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			request := tmux.RunShellRequest{Command: test.command, AsTmuxCommand: true}
+			for _, route := range []struct {
+				name   string
+				server tmux.Server
+			}{
+				{name: "process", server: server},
+				{name: "connection", server: connection.Server()},
+			} {
+				got, err := route.server.RunShell(ctx, request)
+				if test.wantErr {
+					var failure *tmux.CommandError
+					if len(got) != 0 || !errors.Is(err, tmux.ErrCommand) || !errors.As(err, &failure) {
+						t.Errorf("%s RunShell() = (%q, %v), want no output and ErrCommand", route.name, got, err)
+					} else if failure.Subcommand != "run-shell" || failure.Result.ExitCode != 1 {
+						t.Errorf("%s command failure = (%q, %d), want (run-shell, 1)", route.name, failure.Subcommand, failure.Result.ExitCode)
+					}
+				} else if err != nil || !slices.Equal(got, test.want) {
+					t.Errorf("%s RunShell() = (%q, %v), want (%q, nil)", route.name, got, err, test.want)
+				}
+			}
+		})
+	}
+	if _, err := connection.Server().Sessions(ctx); err != nil {
+		t.Fatalf("Sessions() after RunShell: %v", err)
+	}
+}
