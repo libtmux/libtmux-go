@@ -30,16 +30,25 @@ func ExampleServer_SearchSessions_complete() {
 			return errors.Join(err, os.RemoveAll(directory))
 		}
 		defer func() {
-			// Cleanup has its own deadline because the operation may have timed out.
-			cleanup, cancel := context.WithTimeout(context.Background(), waitBudget)
+			// Cleanup has its own deadline because the operation may have
+			// timed out.
+			cleanup, cancel := context.WithTimeout(
+				context.Background(),
+				waitBudget,
+			)
 			defer cancel()
-			if err := server.Kill(cleanup); err != nil && !errors.Is(err, tmux.ErrNoServer) {
-				runErr = errors.Join(runErr, fmt.Errorf("stop server at %s: %w", directory, err))
+			err := server.Kill(cleanup)
+			if err != nil && !errors.Is(err, tmux.ErrNoServer) {
+				stopErr := fmt.Errorf("stop server at %s: %w", directory, err)
+				runErr = errors.Join(runErr, stopErr)
 				return
 			}
 			runErr = errors.Join(runErr, os.RemoveAll(directory))
 		}()
-		ctx, cancel := context.WithTimeout(context.Background(), waitBudget)
+		ctx, cancel := context.WithTimeout(
+			context.Background(),
+			waitBudget,
+		)
 		defer cancel()
 		for _, name := range []string{"work-one", "work-two", "scratch"} {
 			if _, err = server.NewSession(ctx, tmux.NewSessionRequest{
@@ -60,7 +69,7 @@ func ExampleServer_SearchSessions_complete() {
 				return errors.New("matched session has no name")
 			}
 			if _, loaded := session.Windows(); loaded {
-				return errors.New("live session search unexpectedly loaded windows")
+				return errors.New("live search unexpectedly loaded windows")
 			}
 			names = append(names, name)
 		}

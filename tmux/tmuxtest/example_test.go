@@ -7,15 +7,20 @@ import (
 	"testing"
 	"time"
 
+	"github.com/libtmux/libtmux-go/tmux"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
 
 func ExampleWaitFor() {
 	attempts := 0
-	err := tmuxtest.WaitFor(context.Background(), time.Millisecond, func(context.Context) (bool, error) {
-		attempts++
-		return attempts == 3, nil
-	})
+	err := tmuxtest.WaitFor(
+		context.Background(),
+		time.Millisecond,
+		func(context.Context) (bool, error) {
+			attempts++
+			return attempts == 3, nil
+		},
+	)
 	fmt.Println(err)
 	fmt.Println(attempts)
 	// Output:
@@ -47,12 +52,44 @@ func ExampleWaitForScreen() {
 	ctx := context.Background()
 	pane := tmuxtest.RunInPane(ctx, t, "printf 'host: up\nqueue: 0\n'")
 
-	tmuxtest.WaitForScreen(ctx, t, pane, "a settled status block", func(screen []string) bool {
-		var host, queue bool
-		for _, line := range screen {
-			host = host || strings.Contains(line, "host: up")
-			queue = queue || strings.Contains(line, "queue: 0")
-		}
-		return host && queue
-	})
+	tmuxtest.WaitForScreen(
+		ctx,
+		t,
+		pane,
+		"a settled status block",
+		func(screen []string) bool {
+			var host, queue bool
+			for _, line := range screen {
+				host = host || strings.Contains(line, "host: up")
+				queue = queue || strings.Contains(line, "queue: 0")
+			}
+			return host && queue
+		},
+	)
+}
+
+func ExampleScriptedTmux() {
+	// A real test passes its own *testing.T. This example asserts rather than
+	// only compiling, so it needs one that works outside a test: a bare T
+	// records the helper's cleanup without ever running it, which costs the
+	// one temporary directory the scripted executable is written into.
+	t := &testing.T{}
+	binary := tmuxtest.ScriptedTmux(t,
+		tmuxtest.ScriptedCommand{
+			Contains: []string{"-V"},
+			Stdout:   "tmux 3.7\n",
+		},
+	)
+	server, err := tmux.NewServer(tmux.ServerOptions{Binary: binary})
+	if err != nil {
+		fmt.Println("new server:", err)
+		return
+	}
+	version, err := server.Version(context.Background())
+	if err != nil {
+		fmt.Println("version:", err)
+		return
+	}
+	fmt.Println(version)
+	// Output: 3.7
 }

@@ -55,7 +55,15 @@ $ gh run list \
   | xargs -I{} gh run view {} \
     --repo libtmux/libtmux-go \
     --json databaseId,jobs \
-    --jq '.databaseId as $run | .jobs[] | .steps[] | select(.name | test("compatible module coverage|exported API difference|Fuzz|Verify fuzz")) | [((.completedAt | fromdate) - (.startedAt | fromdate)), $run, .name] | @tsv' \
+    --jq '
+      .databaseId as $run
+      | .jobs[] | .steps[]
+      | select(.name | test(
+          "compatible module coverage|exported API difference|Fuzz|Verify fuzz"
+        ))
+      | [((.completedAt | fromdate) - (.startedAt | fromdate)), $run, .name]
+      | @tsv
+    ' \
   | sort -rn \
   | awk -F'\t' '!seen[$3]++'
 ```

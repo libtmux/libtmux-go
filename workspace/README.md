@@ -180,7 +180,8 @@ list of them:
 
 ```yaml
 session_name: project
-start_directory: ~/src/project    # created beforehand; tmux falls back to $HOME if absent
+# Create this directory first. tmux uses $HOME if it is absent.
+start_directory: ~/src/project
 environment:
   PROJECT_ENV: development
 windows:
@@ -263,7 +264,9 @@ It builds the parsed workspace on a tmux server and returns the session:
 session, err := workspace.Build(ctx, server, parsed)
 if session.ID() != "" {
 	defer func() {
-		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		cleanup, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx), 5*time.Second,
+		)
 		defer cancel()
 		if err := session.Kill(cleanup); err != nil {
 			fmt.Println("clean up session:", err)
@@ -330,7 +333,9 @@ created, connection, err := server.NewSessionConnection(
 )
 if created.ID() != "" {
 	defer func() {
-		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		cleanup, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx), 5*time.Second,
+		)
 		defer cancel()
 		if err := created.Kill(cleanup); err != nil {
 			fmt.Println("clean up session:", err)

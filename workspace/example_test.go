@@ -46,7 +46,9 @@ windows:
 	session, err := workspace.Build(ctx, server, parsed)
 	if session.ID() != "" {
 		defer func() {
-			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			cleanup, cancel := context.WithTimeout(
+				context.WithoutCancel(ctx), 5*time.Second,
+			)
 			defer cancel()
 			if err := session.Kill(cleanup); err != nil {
 				fmt.Println("clean up session:", err)
@@ -102,7 +104,9 @@ func ExampleBuildInto() {
 	)
 	if created.ID() != "" {
 		defer func() {
-			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			cleanup, cancel := context.WithTimeout(
+				context.WithoutCancel(ctx), 5*time.Second,
+			)
 			defer cancel()
 			if err := created.Kill(cleanup); err != nil {
 				fmt.Println("clean up session:", err)

@@ -34,13 +34,25 @@ func start() (err error) {
 		ConfigFile: os.DevNull,
 	})
 	if err != nil {
-		return errors.Join(fmt.Errorf("configure tmux server: %w", err), os.RemoveAll(directory))
+		return errors.Join(
+			fmt.Errorf("configure tmux server: %w", err),
+			os.RemoveAll(directory),
+		)
 	}
 	defer func() {
-		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+		cleanup, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			time.Second,
+		)
 		defer cancel()
-		if killErr := server.Kill(cleanup); killErr != nil && !errors.Is(killErr, tmux.ErrNoServer) {
-			err = errors.Join(err, fmt.Errorf("stop tmux on %s: %w", server.SocketPath(), killErr))
+		if killErr := server.Kill(
+			cleanup,
+		); killErr != nil &&
+			!errors.Is(killErr, tmux.ErrNoServer) {
+			err = errors.Join(
+				err,
+				fmt.Errorf("stop tmux on %s: %w", server.SocketPath(), killErr),
+			)
 			return
 		}
 		err = errors.Join(err, os.RemoveAll(directory))
@@ -49,12 +61,18 @@ func start() (err error) {
 }
 
 func run(ctx context.Context, server tmux.Server) (err error) {
-	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "libtmux-run"})
+	session, err := server.NewSession(
+		ctx,
+		tmux.NewSessionRequest{Name: "libtmux-run"},
+	)
 	if err != nil {
 		return fmt.Errorf("create session: %w", err)
 	}
 	defer func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		cleanupCtx, cleanupCancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			30*time.Second,
+		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
@@ -77,7 +95,11 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 	// followed and it can be stopped from another goroutine. The stream begins
 	// where StreamTo opens it, so this command waits before its first line;
 	// result.Lines holds the screen either way.
-	running, err := session.Start(ctx, "sleep 1; seq 1 3; sleep 30", tmux.RunOptions{})
+	running, err := session.Start(
+		ctx,
+		"sleep 1; seq 1 3; sleep 30",
+		tmux.RunOptions{},
+	)
 	if err != nil {
 		return fmt.Errorf("start command: %w", err)
 	}

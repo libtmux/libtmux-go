@@ -83,12 +83,16 @@ func start(ctx context.Context) (err error) {
 }
 
 func run(ctx context.Context, server tmux.Server) (err error) {
-	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "libtmux-environment"})
+	session, err := server.NewSession(
+		ctx, tmux.NewSessionRequest{Name: "libtmux-environment"},
+	)
 	defer func() {
 		if session.ID() == "" {
 			return
 		}
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		cleanupCtx, cleanupCancel := context.WithTimeout(
+			context.WithoutCancel(ctx), 30*time.Second,
+		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
