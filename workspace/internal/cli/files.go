@@ -85,18 +85,50 @@ func directoryFiles(dir string) []string {
 	return result
 }
 
+func workspaceName(path string) string {
+	return strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+}
+
+func findWorkspaceName(name, dir string) (string, error) {
+	var matches []string
+	for _, path := range directoryFiles(dir) {
+		if workspaceName(path) == name {
+			matches = append(matches, filepath.Base(path))
+		}
+	}
+	switch len(matches) {
+	case 0:
+		return "", nil
+	case 1:
+		return filepath.Abs(filepath.Join(dir, matches[0]))
+	default:
+		return "", &failure{"workspace_ambiguous", fmt.Sprintf("workspace name %q matches %q in %s, pass a path", name, matches, privatePath(dir)), 1}
+	}
+}
+
 func resolveFile(input, global string) (string, error) {
-	input = expand(input)
 	if global == "" {
 		_, global = globalDirectories()
 	}
-	pure := input != "" && input != "." && !strings.ContainsAny(input, "/\\") && filepath.Ext(input) == ""
-	if pure {
-		for _, ext := range extensions {
-			candidate := filepath.Join(global, input+ext)
-			if isFile(candidate) {
-				return filepath.Abs(candidate)
-			}
+	literal := input
+	if strings.HasPrefix(literal, "~/") {
+		literal = expandHome(literal)
+	}
+	path, err := resolveLiteralFile(literal, global)
+	var missing *failure
+	if errors.As(err, &missing) && missing.Code == "workspace_not_found" {
+		if expanded := expand(input); expanded != literal {
+			return resolveLiteralFile(expanded, global)
+		}
+	}
+	return path, err
+}
+
+func resolveLiteralFile(input, global string) (string, error) {
+	bare := input != "." && filepath.Base(input) == input
+	if bare && filepath.Ext(input) == "" {
+		if candidate, err := findWorkspaceName(input, global); err != nil || candidate != "" {
+			return candidate, err
 		}
 		return "", &failure{"workspace_not_found", fmt.Sprintf("workspace %q not found in %s", input, privatePath(global)), 1}
 	}
@@ -104,19 +136,27 @@ func resolveFile(input, global string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if info, e := os.Stat(path); e == nil && info.IsDir() {
+	info, statErr := os.Stat(path)
+	directory := statErr == nil && info.IsDir()
+	if directory {
 		for _, ext := range extensions {
 			candidate := filepath.Join(path, ".tmuxp"+ext)
 			if isFile(candidate) {
 				return candidate, nil
 			}
 		}
+	} else if statErr == nil && info.Mode().IsRegular() {
+		return path, nil
+	}
+	if bare {
+		if candidate, err := findWorkspaceName(input, global); err != nil || candidate != "" {
+			return candidate, err
+		}
+	}
+	if directory {
 		return "", &failure{"workspace_not_found", fmt.Sprintf("no .tmuxp workspace in %s", privatePath(path)), 1}
 	}
-	if !isFile(path) {
-		return "", &failure{"workspace_not_found", fmt.Sprintf("workspace file %s not found", privatePath(path)), 1}
-	}
-	return path, nil
+	return "", &failure{"workspace_not_found", fmt.Sprintf("workspace file %s not found", privatePath(path)), 1}
 }
 
 func discover(full bool) ([]map[string]any, []map[string]any, error) {
@@ -143,7 +183,7 @@ func discover(full bool) ([]map[string]any, []map[string]any, error) {
 		if strings.ToLower(filepath.Ext(path)) == ".json" {
 			format = "json"
 		}
-		record := map[string]any{"name": strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)), "path": privatePath(absolute), "format": format, "size": stat.Size(), "mtime": stat.ModTime().UTC().Format(time.RFC3339Nano), "session_name": nil, "source": source}
+		record := map[string]any{"name": workspaceName(path), "path": privatePath(absolute), "format": format, "size": stat.Size(), "mtime": stat.ModTime().UTC().Format(time.RFC3339Nano), "session_name": nil, "source": source}
 		if doc != nil {
 			record["session_name"] = doc["session_name"]
 		}
