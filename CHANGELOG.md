@@ -20,6 +20,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux
 
+- A foreground `Server.RunShell` on a connection with `AsTmuxCommand` set
+  reports `ErrCommand` for parser diagnostics in tmux `next-3.9`'s parent
+  reply. Output in child command replies stays available. (#240)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read

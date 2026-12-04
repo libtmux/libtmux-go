@@ -24,11 +24,14 @@ const (
 	// stdout tmux sends a control client as lines after its reply, such as a
 	// foreground run-shell.
 	commandBlockingOutput
+	// commandBlockingTmux runs a foreground run-shell -C. Its own reply
+	// precedes the replies of the commands it inserts in the queue.
+	commandBlockingTmux
 )
 
 // blocks reports whether a connection gives the command a client of its own.
 func (k commandKind) blocks() bool {
-	return k == commandBlocking || k == commandBlockingOutput
+	return k == commandBlocking || k == commandBlockingOutput || k == commandBlockingTmux
 }
 
 // requireProcess marks exact-output and interactive operations. A plain
