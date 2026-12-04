@@ -48,7 +48,9 @@ packages as typecheck failures, and a newer one reports lints an older one has
 no analyzer for. Run the pinned release before believing a clean local one:
 
 ```console
-$ go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0 run ./...
+$ go run \
+    github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0 \
+    run ./...
 ```
 
 Format, lint, vet, and test the tmux module:
@@ -60,7 +62,14 @@ $ gofumpt -w . && golangci-lint run ./... && go vet ./... && go test ./...
 Then each of the others, from its own directory:
 
 ```console
-$ for module in examples workspace mcp benchmarks internal/tools; do (cd "$module" && gofumpt -w . && golangci-lint run ./... && go vet ./... && go test ./...) || break; done
+$ for module in examples workspace mcp benchmarks internal/tools; do
+    (cd "$module" \
+      && golangci-lint fmt ./... \
+      && golangci-lint run ./... \
+      && go vet ./... \
+      && go test ./...) \
+      || break
+  done
 ```
 
 Run them with the workspace on, which is the only way they see the working
@@ -96,7 +105,8 @@ it. The matrix lanes from 3.7 up export it and fail on a skip. After changing
 `tmux/support_capabilities.go`, rewrite the capability manifest:
 
 ```console
-$ LIBTMUX_EMIT_CAPABILITIES=1 go test ./tmux -run TestTheCommittedManifestIsTheRegistry
+$ LIBTMUX_EMIT_CAPABILITIES=1 go test ./tmux \
+    -run TestTheCommittedManifestIsTheRegistry
 ```
 
 The test that ties each workaround's fixed release to its releases reads the
@@ -122,7 +132,8 @@ agreeing on one stale version is the failure that check exists for, and it is
 the failure that happened:
 
 ```console
-$ go test ./tmux/internal/integration/ -run TestEveryRequirementNamesTheNewestRelease
+$ go test ./tmux/internal/integration/ \
+    -run TestEveryRequirementNamesTheNewestRelease
 ```
 
 Release sibling modules in dependency order: core, workspace, then MCP. After
@@ -145,7 +156,11 @@ Known vulnerabilities are checked per module, because each resolves its own
 dependencies:
 
 ```console
-$ for module in . examples workspace mcp benchmarks internal/tools; do (cd "$module" && go run golang.org/x/vuln/cmd/govulncheck@v1.6.0 ./...) || break; done
+$ for module in . examples workspace mcp benchmarks internal/tools; do
+    (cd "$module" \
+      && go run golang.org/x/vuln/cmd/govulncheck@v1.6.0 ./...) \
+      || break
+  done
 ```
 
 It reports the standard library as well as dependencies, so it fails on a
@@ -195,7 +210,8 @@ $ uv run --project scripts ruff check scripts
 Type-check them against the supported Python 3.12 floor:
 
 ```console
-$ UV_PYTHON=3.12 uv run --project scripts --locked ty check --project scripts --error-on-warning
+$ UV_PYTHON=3.12 uv run --project scripts --locked \
+    ty check --project scripts --error-on-warning
 ```
 
 Test them, with the doctests in each script:
@@ -260,6 +276,21 @@ $ LIBTMUX_REJECTED_TMUX=/path/to/old/tmux \
     LIBTMUX_FLOOR_TMUX=/path/to/3.3a/tmux \
     go test ./tmux/internal/integration -run '^TestCoreMinimum'
 ```
+
+### Example width
+
+The [example rules](WRITING.md#examples) set an 80-column limit. CI runs the
+shared width check against tracked files. Run the same revision locally from
+the repository root:
+
+```console
+$ base=https://raw.githubusercontent.com/libtmux/.github; \
+  pin=98091aefbfeef1dc556d5a561721f378794254cd; \
+  uv run "$base/$pin/actions/check-example-width/check_example_width.py"
+```
+
+An exception names the exact line and the reason it needs to stay whole in
+`.github/example-width.toml`.
 
 ### Generated documentation
 

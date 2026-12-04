@@ -1,0 +1,85 @@
+width = 80
+tab_width = 4
+shared_digest = "28b74bae1f7a06731fea5a150cbde4430179b7788b7564ea1644c3951df8531b"
+allow_ceiling = 12
+markdown = ["**/*.md"]
+sources = [
+  "**/examples/**/*.go",
+  "**/example_test.go",
+  "**/*_example_test.go",
+  "**/examples/go.mod",
+  "**/examples/.golangci.yml",
+]
+doc_comments = ["**/*.go"]
+
+[[exclude]]
+glob = "examples/LICENSE"
+reason = "License for the examples module."
+
+[[exclude]]
+glob = "**/examples/**/output.txt"
+reason = "Expected output kept verbatim for tests and generated pages."
+
+[[exclude]]
+glob = "mcp/examples/agent-workflow/trace.txt"
+reason = "Expected MCP transcript kept verbatim for the test and guide."
+
+[[allow]]
+path = "examples/byte-streams/main.go"
+line = "\t// docs:byte-streams-in given:ctx context.Context; server tmux.Server; pane tmux.Pane; payload *strings.Reader"
+reason = "The docs generator reads all bindings on this marker line."
+
+[[allow]]
+path = "examples/byte-streams/main.go"
+line = "\t// docs:byte-streams-out given:ctx context.Context; pane tmux.Pane; observation *tmux.PaneObservation; archive string; marker string"
+reason = "The docs generator reads all bindings on this marker line."
+
+[[allow]]
+path = "examples/control-mode-subscribe/main.go"
+line = "\t// docs:subscribing given:ctx context.Context; session tmux.Session; stream *tmux.NotificationStream"
+reason = "The docs generator reads all bindings on this marker line."
+
+[[allow]]
+path = "examples/pane-io/main.go"
+line = "\t// docs:pane-io given:ctx context.Context; pane tmux.Pane; output *tmux.PaneObservation"
+reason = "The docs generator reads all bindings on this marker line."
+
+[[allow]]
+path = "examples/planned-build/main.go"
+line = "\t// docs:planning-run given:ctx context.Context; server tmux.Server; plan *tmux.Plan"
+reason = "The docs generator reads all bindings on this marker line."
+
+[[allow]]
+path = "mcp/example_test.go"
+line = "\t// docs:mcp-embedding given:ctx context.Context; target tmux.Server; serverTransport sdk.Transport"
+reason = "The docs generator reads all bindings on this marker line."
+
+[[allow]]
+path = "workspace/example_test.go"
+line = "\t// docs:workspace-build given:ctx context.Context; server tmux.Server; parsed workspace.Workspace"
+reason = "The docs generator reads all bindings on this marker line."
+
+[[allow]]
+path = "workspace/example_test.go"
+line = "\t// docs:workspace-build-into given:ctx context.Context; server tmux.Server; described workspace.Workspace"
+reason = "The docs generator reads all bindings on this marker line."
+
+[[allow]]
+path = "examples/queries/main.go"
+line = "\t\t\t`tmux.PaneFilter{AnyOf: []tmux.PaneFilter{{Index: new(1)}, {WindowIndex: new(0)}}}`,"
+reason = "The label is compared to the filter source and the exact printed output."
+
+[[allow]]
+path = "examples/queries/README.md"
+line = "\t\t\t`tmux.PaneFilter{AnyOf: []tmux.PaneFilter{{Index: new(1)}, {WindowIndex: new(0)}}}`,"
+reason = "The generator copies this file from the tested queries program."
+
+[[allow]]
+path = "tmux/example_test.go"
+line = "\t// Output: {\"id\":\"\",\"sessionId\":\"\",\"windowId\":\"\",\"windowIndex\":0,\"index\":0,\"formats\":{}}"
+reason = "output the test compares"
+
+[[allow]]
+path = ".github/WRITING.md"
+line = "\tif _, err := connectedPane.Capture(ctx, tmux.CapturePaneRequest{}); !errors.Is("
+reason = "the Bad example in the port block; it shows the width problem the Good example fixes"

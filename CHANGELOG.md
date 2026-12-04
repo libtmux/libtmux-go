@@ -35,6 +35,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- Enforce the contributor guide's 80-column example limit in CI. The shared
+  checker covers example source, Go doc comments, and Markdown code blocks,
+  with exact exceptions for lines that must stay whole. (#39)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - `scripts/test-module.sh`, `scripts/matrix.sh` and `scripts/ci-plan.sh` are

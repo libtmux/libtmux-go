@@ -575,12 +575,18 @@ pane, err := window.SplitPane(ctx, tmux.SplitPaneRequest{
 if err != nil {
 	return fmt.Errorf("split window: %w", err)
 }
-pane, err = pane.Resize(ctx, tmux.ResizePaneRequest{Width: tmux.PaneCells(20)})
+pane, err = pane.Resize(
+	ctx,
+	tmux.ResizePaneRequest{Width: tmux.PaneCells(20)},
+)
 if err != nil {
 	return fmt.Errorf("resize pane: %w", err)
 }
 text := "hello"
-if err := pane.SendKeys(ctx, tmux.SendKeysRequest{Command: &text}); err != nil {
+if err := pane.SendKeys(
+	ctx,
+	tmux.SendKeysRequest{Command: &text},
+); err != nil {
 	return fmt.Errorf("send keys: %w", err)
 }
 // Capture reads one moment, so wait for the typed line to show first.
@@ -682,7 +688,8 @@ for {
 	if err != nil {
 		return fmt.Errorf("read notification: %w", err)
 	}
-	if change, ok := notification.Subscription(); ok && change.Value == "2" {
+	change, ok := notification.Subscription()
+	if ok && change.Value == "2" {
 		fmt.Println("session has", change.Value, "windows")
 		return nil
 	}
