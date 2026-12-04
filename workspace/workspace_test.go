@@ -20,7 +20,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	os.Exit(tmuxtest.Main(m))
+	os.Exit(workspaceArenaRun(func() int { return tmuxtest.Main(m) }))
 }
 
 func testTmuxBinary(t testing.TB) string {

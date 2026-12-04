@@ -23,29 +23,43 @@ func main() {
 }
 
 // start owns cleanup because log.Fatal skips deferred calls in main.
-func start() error {
+func start() (err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	return run(ctx, tmux.ServerOptions{
-		SocketName: "libtmux-fast-path",
+	directory, err := os.MkdirTemp("", "fast-path")
+	if err != nil {
+		return err
+	}
+	server, err := tmux.NewServer(tmux.ServerOptions{
+		SocketPath: filepath.Join(directory, "tmux.sock"),
 		ConfigFile: os.DevNull,
 	})
-}
-
-// run accepts options so tests can isolate the server.
-func run(ctx context.Context, options tmux.ServerOptions) error {
-	server, err := tmux.NewServer(options)
 	if err != nil {
-		return fmt.Errorf("configure tmux server: %w", err)
+		return errors.Join(fmt.Errorf("configure tmux server: %w", err), os.RemoveAll(directory))
 	}
 	defer func() {
-		killCtx, killCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		killCtx, killCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer killCancel()
-		_ = server.Kill(killCtx)
+		if cleanup := server.Kill(killCtx); cleanup != nil && !errors.Is(cleanup, tmux.ErrNoServer) {
+			err = errors.Join(err, fmt.Errorf("stop tmux server at %q: %w", server.SocketPath(), cleanup))
+			return
+		}
+		err = errors.Join(err, os.RemoveAll(directory))
 	}()
+	return run(ctx, server)
+}
 
-	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "work"})
+func run(ctx context.Context, server tmux.Server) (err error) {
+	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "libtmux-fast-path"})
+	defer func() {
+		if session.ID() == "" {
+			return
+		}
+		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+		defer cleanupCancel()
+		err = errors.Join(err, session.Kill(cleanupCtx))
+	}()
 	if err != nil {
 		return fmt.Errorf("create session: %w", err)
 	}

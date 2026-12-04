@@ -10,15 +10,16 @@ import (
 
 	"github.com/libtmux/libtmux-go/examples/internal/exampletest"
 	"github.com/libtmux/libtmux-go/tmux"
-	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
 
 func TestMain(m *testing.M) {
-	os.Exit(tmuxtest.Main(m))
+	os.Exit(exampletest.Main(m, "go-filter-query"))
 }
 
 func TestFilterQuery(t *testing.T) {
-	exampletest.Server(t, run)
+	if !exampletest.Borrow(t, run, "live matches: 1", "active panes:") {
+		exampletest.Server(t, run)
+	}
 }
 
 func TestStandaloneFilterQuery(t *testing.T) {

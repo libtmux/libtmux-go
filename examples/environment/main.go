@@ -50,19 +50,18 @@ func start(ctx context.Context) (err error) {
 }
 
 func run(ctx context.Context, server tmux.Server) (err error) {
-	session, err := server.NewSession(ctx, tmux.NewSessionRequest{
-		Name: "libtmux-environment",
-	})
-	if err != nil {
-		return err
-	}
+	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "libtmux-environment"})
 	defer func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(
-			context.WithoutCancel(ctx), time.Second,
-		)
+		if session.ID() == "" {
+			return
+		}
+		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return err
+	}
 
 	window, err := session.NewWindow(ctx, tmux.NewWindowRequest{
 		Name: new("discovery"),
@@ -88,15 +87,12 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		)
 	}
 
-	result, err := server.Cmd(
-		ctx, "display-message", "-p", "-t",
-		pane.ID().String(), "#{socket_path}",
-	)
-	if err != nil || result.ExitCode != 0 || len(result.Stdout) != 1 {
-		return errors.Join(err, errors.New("resolve tmux socket path"))
+	selection, err := server.SocketSelection()
+	if err != nil {
+		return fmt.Errorf("resolve tmux socket path: %w", err)
 	}
 	environment := map[string]string{
-		"TMUX":      fmt.Sprintf("%s,1,%s", result.Stdout[0], session.ID()),
+		"TMUX":      fmt.Sprintf("%s,1,%s", selection.Path, session.ID()),
 		"TMUX_PANE": pane.ID().String(),
 	}
 	discovered, err := tmux.PaneFromEnv(ctx, environment)

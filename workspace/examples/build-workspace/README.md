@@ -33,9 +33,9 @@ window logs: 3 panes
 windows and panes it counts are read back from tmux after the build, so a pane
 the file described and tmux declined to create would be missing here.
 
-**The server is its own.** The program names a socket and an empty
-configuration, so it builds the same thing whatever your `~/.tmux.conf` says,
-and it stops that server before it exits.
+**The program starts its own server.** A temporary socket and empty
+configuration isolate the run. The program removes the socket directory
+after stopping its server.
 
 **A pane running a command that exits takes its window with it,** then the
 session, then the server. These panes run a shell and type a command into it, so

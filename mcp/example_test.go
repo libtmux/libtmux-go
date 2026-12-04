@@ -56,13 +56,11 @@ func ExampleNewServer() {
 }
 
 func whichPaneAmIIn(ctx context.Context) error {
-	target, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-which-pane",
-	})
+	target, cleanup, err := newExampleServer()
 	if err != nil {
 		return err
 	}
-	defer killExampleServer(target)
+	defer cleanup()
 	if _, err := target.NewSession(ctx, tmux.NewSessionRequest{Name: "work"}); err != nil {
 		return err
 	}
@@ -102,12 +100,11 @@ func whichPaneAmIIn(ctx context.Context) error {
 // discarded scrollback between reads, leaving a hole in the caller's record.
 func Example_watchingAPane() {
 	ctx := context.Background()
-	target, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-watch-pane",
-	})
+	target, cleanup, err := newExampleServer()
 	if err != nil {
 		log.Fatal(err)
 	}
+	defer cleanup()
 	session, paneID, done := connectedExampleClient(ctx, target)
 	defer done()
 
@@ -155,12 +152,11 @@ func Example_watchingAPane() {
 // cursor across turns. There is no detached server-side job handle to recover.
 func Example_watchingAVisibleCommandAcrossTurns() {
 	ctx := context.Background()
-	target, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-visible-command",
-	})
+	target, cleanup, err := newExampleServer()
 	if err != nil {
 		log.Fatal(err)
 	}
+	defer cleanup()
 	session, paneID, done := connectedExampleClient(ctx, target)
 	defer done()
 
@@ -283,12 +279,11 @@ func exampleResultText(result *sdk.CallToolResult) string {
 // screen capture whether it finished.
 func Example_runningACommand() {
 	ctx := context.Background()
-	target, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-run-command",
-	})
+	target, cleanup, err := newExampleServer()
 	if err != nil {
 		log.Fatal(err)
 	}
+	defer cleanup()
 	session, paneID, done := connectedExampleClient(ctx, target)
 	defer done()
 
@@ -342,29 +337,20 @@ func connectedExampleClient(
 	}
 	pane, err := created.ResolveActivePane(ctx)
 	if err != nil {
-		killExampleServer(target)
-		if err != nil {
-			panic(err)
-		}
-		panic("new session has no active pane")
+		panic(err)
 	}
 	// A pane that has not finished starting its shell drops pasted keys on the
 	// floor: nothing is reading them yet. Locally the prompt is up before the
 	// first tool call; on a loaded runner it is not, and the example then
 	// reports that its command never ran.
 	if err := waitForExampleShell(ctx, target, pane.ID().String()); err != nil {
-		killExampleServer(target)
 		panic(err)
 	}
 	session, closeSession, err := connectExampleClient(ctx, target)
 	if err != nil {
-		killExampleServer(target)
 		panic(err)
 	}
-	return session, pane.ID().String(), func() {
-		closeSession()
-		killExampleServer(target)
-	}
+	return session, pane.ID().String(), closeSession
 }
 
 func connectExampleClient(
@@ -426,10 +412,32 @@ func exampleToolError(result *sdk.CallToolResult) error {
 	return errors.New("the tool refused and said nothing")
 }
 
-func killExampleServer(server tmux.Server) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	_ = server.Kill(ctx)
+func newExampleServer() (tmux.Server, func(), error) {
+	directory, err := os.MkdirTemp("", "libtmux-mcp-")
+	if err != nil {
+		return tmux.Server{}, nil, err
+	}
+	target, err := tmux.NewServer(tmux.ServerOptions{
+		ConfigFile: os.DevNull,
+		SocketPath: filepath.Join(directory, "tmux.sock"),
+	})
+	if err != nil {
+		return tmux.Server{}, nil, errors.Join(err, os.Remove(directory))
+	}
+	return target, func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := target.Kill(ctx); err != nil {
+			fmt.Fprintf(
+				os.Stderr, "stop example tmux server at %q: %v\n",
+				target.SocketPath(), err,
+			)
+			return
+		}
+		if err := os.RemoveAll(directory); err != nil {
+			fmt.Fprintln(os.Stderr, "remove example socket directory:", err)
+		}
+	}, nil
 }
 
 // waitForExampleShell blocks until the pane reports a shell as its foreground

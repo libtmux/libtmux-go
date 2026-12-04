@@ -23,7 +23,30 @@ func TestMain(m *testing.M) {
 			os.Exit(m.Run())
 		}
 	}
-	os.Exit(tmuxtest.Main(m))
+	os.Exit(arenaTestMain(func() int { return tmuxtest.Main(m) }))
+}
+
+func TestExampleCleanupRespectsArenaOwnership(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	lent := tmuxtest.NewServer(ctx, t)
+	scope := &exampleTestServer{Server: lent, borrowed: true}
+	created, err := scope.NewSession(ctx, tmux.NewSessionRequest{Name: "example"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	independent, err := lent.NewSession(ctx, tmux.NewSessionRequest{Name: "independent"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope.close()
+	if _, err := lent.Session(ctx, created.ID()); !errors.Is(err, tmux.ErrNotFound) {
+		t.Fatalf("example session lookup = %v, want ErrNotFound", err)
+	}
+	if _, err := lent.Session(ctx, independent.ID()); err != nil {
+		t.Fatalf("independent session disappeared: %v", err)
+	}
 }
 
 func TestServerLivenessDistinguishesDeadFromTransportFailure(t *testing.T) {
