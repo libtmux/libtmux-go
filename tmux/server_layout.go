@@ -4,8 +4,6 @@ import (
 	"context"
 	"iter"
 	"strings"
-
-	"github.com/libtmux/libtmux-go/tmux/internal/layout"
 )
 
 // ValidateLayouts checks every layout and its required pane count before any
@@ -35,19 +33,11 @@ func (s Server) validateLayouts(ctx context.Context, layouts iter.Seq2[string, i
 			if err := ctx.Err(); err != nil {
 				return Version{}, err
 			}
-			if err := (SelectLayoutRequest{Layout: value}).Validate(); err != nil {
+			if err := (SelectLayoutRequest{Layout: value}).ValidateForPanes(panes); err != nil {
 				return Version{}, err
 			}
 			if value == "" {
 				continue
-			}
-			if panes < 1 {
-				return Version{}, invalidServerCommandRequest("select-layout", "Panes", "",
-					"must be positive")
-			}
-			if cells, custom := layout.Cells(value); custom && cells < panes {
-				return Version{}, invalidServerCommandRequest("select-layout", "Layout", value,
-					"contains fewer cells than the required panes")
 			}
 			if layoutNeedsVersion(value) {
 				pending = append(pending, value)
