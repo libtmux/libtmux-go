@@ -57,6 +57,10 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Examples
 
+- The standalone Go showcase includes programs that rename a window and verify
+  that its ID is unchanged, and move a window between sessions. The
+  environment, layout and pane I/O examples now create their own socket
+  directories. (#266)
 - Two copies of the `run-to-completion` example can run side by side. Each
   starts and stops its own tmux server. (#234)
 
