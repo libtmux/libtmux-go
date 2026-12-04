@@ -172,6 +172,7 @@ class Plan:
     go_versions: list[str]
     os: str
     refs: list[str]
+    root_release_tag: str
 
     @property
     def jobs(self) -> int:
@@ -281,7 +282,12 @@ def make_plan(
             f"tmate needs exactly one tmux lane and the plan has {len(lanes) + len(rejected)}; "
             "name one tmux-ref and at most one go-version"
         )
-    return Plan(scope, lanes, rejected, tests_go, runner, refs)
+    root_release_tag = ""
+    if ref.startswith("refs/tags/v"):
+        tag = ref.removeprefix("refs/tags/")
+        if "/" not in tag:
+            root_release_tag = tag
+    return Plan(scope, lanes, rejected, tests_go, runner, refs, root_release_tag)
 
 
 def compact(value: object) -> str:
@@ -300,6 +306,7 @@ def render_outputs(plan: Plan) -> str:
             ("os", plan.os),
             ("skip", plan.skip),
             ("jobs", plan.jobs),
+            ("root-release-tag", plan.root_release_tag),
         )
     )
 

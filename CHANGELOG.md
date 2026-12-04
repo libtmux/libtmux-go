@@ -35,6 +35,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- Root-tag CI checks the Go module pins against the releases available when
+  that tag was cut. Ordinary builds still require the newest published
+  versions. (#265)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - `scripts/test-module.sh`, `scripts/matrix.sh` and `scripts/ci-plan.sh` are
