@@ -26,6 +26,7 @@ type FormatDecodeError struct {
 	// Field names the format field that could not be decoded.
 	Field string
 	// Offset is the zero-based byte offset within Field's encoded value.
+	// An error at the field's boundary or record ending gives the value's byte length.
 	Offset int
 	// Reason describes the malformed encoding.
 	Reason string
@@ -34,11 +35,11 @@ type FormatDecodeError struct {
 // Error implements error.
 func (e *FormatDecodeError) Error() string {
 	return fmt.Sprintf(
-		"%v at byte %d, record %d, field %q: %s",
+		"%v in record %d, field %q at byte %d: %s",
 		ErrMalformedFormatOutput,
-		e.Offset,
 		e.Record,
 		e.Field,
+		e.Offset,
 		e.Reason,
 	)
 }
@@ -315,9 +316,8 @@ func decodeFormatRecords(output []byte, version Version, fields []formatField) (
 	for recordIndex := 0; offset < len(output); recordIndex++ {
 		values := make([]string, len(fields))
 		for fieldIndex, field := range fields {
-			value, next, err := decodeQuotedFormatValue(
-				output,
-				offset,
+			value, consumed, err := decodeQuotedFormatValue(
+				output[offset:],
 				recordIndex+1,
 				field.name,
 				fieldIndex == len(fields)-1,
@@ -326,17 +326,8 @@ func decodeFormatRecords(output []byte, version Version, fields []formatField) (
 				return nil, err
 			}
 			values[fieldIndex] = tmuxcmd.DecodeBackslashReplace(value)
-			offset = next
+			offset += consumed
 		}
-
-		lastField := fields[len(fields)-1].name
-		if offset >= len(output) {
-			return nil, newFormatDecodeError(recordIndex+1, lastField, offset, "missing record newline")
-		}
-		if output[offset] != '\n' {
-			return nil, newFormatDecodeError(recordIndex+1, lastField, offset, "expected record newline")
-		}
-		offset++
 
 		record, err := newFormatValues(version, fields, values)
 		if err != nil {
@@ -349,12 +340,12 @@ func decodeFormatRecords(output []byte, version Version, fields []formatField) (
 
 func decodeQuotedFormatValue(
 	output []byte,
-	offset int,
 	record int,
 	field string,
 	last bool,
 ) ([]byte, int, error) {
 	value := make([]byte, 0)
+	offset := 0
 	for offset < len(output) {
 		switch output[offset] {
 		case '\\':
@@ -385,7 +376,13 @@ func decodeQuotedFormatValue(
 					"record ended before final field",
 				)
 			}
-			return value, offset + 1, nil
+			if offset+1 >= len(output) {
+				return nil, offset, newFormatDecodeError(record, field, offset, "missing record newline")
+			}
+			if output[offset+1] != '\n' {
+				return nil, offset, newFormatDecodeError(record, field, offset, "expected record newline")
+			}
+			return value, offset + 2, nil
 		default:
 			value = append(value, output[offset])
 			offset++
