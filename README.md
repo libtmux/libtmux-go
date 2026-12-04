@@ -107,7 +107,10 @@ func run(ctx context.Context) (err error) {
 	}
 	// Cleanup runs even when ctx is the reason the program is leaving.
 	defer func() {
-		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		cleanupCtx, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			30*time.Second,
+		)
 		defer cancel()
 		cleanup := server.Kill(cleanupCtx)
 		if !errors.Is(cleanup, tmux.ErrNoServer) {
@@ -234,7 +237,10 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		return err
 	}
 	defer func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		cleanupCtx, cleanupCancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			30*time.Second,
+		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
@@ -581,12 +587,18 @@ pane, err := window.SplitPane(ctx, tmux.SplitPaneRequest{
 if err != nil {
 	return fmt.Errorf("split window: %w", err)
 }
-pane, err = pane.Resize(ctx, tmux.ResizePaneRequest{Width: tmux.PaneCells(20)})
+pane, err = pane.Resize(
+	ctx,
+	tmux.ResizePaneRequest{Width: tmux.PaneCells(20)},
+)
 if err != nil {
 	return fmt.Errorf("resize pane: %w", err)
 }
 text := "hello"
-if err := pane.SendKeys(ctx, tmux.SendKeysRequest{Command: &text}); err != nil {
+if err := pane.SendKeys(
+	ctx,
+	tmux.SendKeysRequest{Command: &text},
+); err != nil {
 	return fmt.Errorf("send keys: %w", err)
 }
 // Capture reads one moment, so wait for the typed line to show first.
@@ -688,7 +700,8 @@ for {
 	if err != nil {
 		return fmt.Errorf("read notification: %w", err)
 	}
-	if change, ok := notification.Subscription(); ok && change.Value == "2" {
+	change, ok := notification.Subscription()
+	if ok && change.Value == "2" {
 		fmt.Println("session has", change.Value, "windows")
 		return nil
 	}
@@ -776,7 +789,10 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		return fmt.Errorf("create session: %w", err)
 	}
 	defer func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		cleanupCtx, cleanupCancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			30*time.Second,
+		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()

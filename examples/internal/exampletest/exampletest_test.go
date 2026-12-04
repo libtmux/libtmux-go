@@ -134,9 +134,14 @@ func TestArenaServerLookup(t *testing.T) {
 				t.Fatalf("resolveArenaServer() error = %v", err)
 			}
 			if resolved.active != testCase.wantActive {
-				t.Fatalf("resolveArenaServer() active = %v, want %v", resolved.active, testCase.wantActive)
+				t.Fatalf(
+					"resolveArenaServer() active = %v, want %v",
+					resolved.active,
+					testCase.wantActive,
+				)
 			}
-			if testCase.wantActive && resolved.Server.SocketPath() != "/tmp/arena.sock" {
+			if testCase.wantActive &&
+				resolved.Server.SocketPath() != "/tmp/arena.sock" {
 				t.Fatalf("resolveArenaServer() socket path = %q, want %q",
 					resolved.Server.SocketPath(), "/tmp/arena.sock")
 			}
@@ -165,7 +170,13 @@ exec "$LIBTMUX_ARENA_REAL_TMUX" "$@"
 		t.Fatalf("write tmux executable wrapper: %v", err)
 	}
 	challenge := "exampletest-arena"
-	if _, err := external.Cmd(ctx, "set-option", "-g", "@libtmux_arena_challenge", challenge); err != nil {
+	if _, err := external.Cmd(
+		ctx,
+		"set-option",
+		"-g",
+		"@libtmux_arena_challenge",
+		challenge,
+	); err != nil {
 		t.Fatalf("set arena challenge: %v", err)
 	}
 	t.Setenv("LIBTMUX_ARENA_BINARY_MARKER", markerPath)
@@ -190,23 +201,40 @@ exec "$LIBTMUX_ARENA_REAL_TMUX" "$@"
 		t.Fatal("resolveArenaServer() active = false, want true")
 	}
 
-	if _, err := resolved.Server.Cmd(ctx, "display-message", "-p", "ok"); err != nil {
+	if _, err := resolved.Server.Cmd(
+		ctx,
+		"display-message",
+		"-p",
+		"ok",
+	); err != nil {
 		t.Fatalf("dispatch through resolved server: %v", err)
 	}
 	invocations, err := os.ReadFile(markerPath)
 	if err != nil {
 		t.Fatalf("read tmux executable invocations: %v", err)
 	}
-	for invocation := range strings.SplitSeq(strings.TrimSpace(string(invocations)), "\n") {
+	invocationLog := strings.TrimSpace(string(invocations))
+	for invocation := range strings.SplitSeq(invocationLog, "\n") {
 		if invocation != wrapperPath {
-			t.Fatalf("tmux executable invocation = %q, want %q", invocation, wrapperPath)
+			t.Fatalf(
+				"tmux executable invocation = %q, want %q",
+				invocation,
+				wrapperPath,
+			)
 		}
 	}
 
-	printedEvidence := Output(t, func() error { return resolved.emitEvidence(ctx) })
+	printedEvidence := Output(
+		t,
+		func() error { return resolved.emitEvidence(ctx) },
+	)
 	const evidencePrefix = "LIBTMUX_ARENA_EVIDENCE="
 	if !strings.HasPrefix(printedEvidence, evidencePrefix) {
-		t.Fatalf("printed evidence %q, want prefix %q", printedEvidence, evidencePrefix)
+		t.Fatalf(
+			"printed evidence %q, want prefix %q",
+			printedEvidence,
+			evidencePrefix,
+		)
 	}
 	var got struct {
 		Artifact   string `json:"artifact"`
@@ -220,8 +248,11 @@ exec "$LIBTMUX_ARENA_REAL_TMUX" "$@"
 	)), &got); err != nil {
 		t.Fatalf("decode arena evidence: %v", err)
 	}
-	if got.Artifact != artifact || got.Challenge != challenge || got.Schema != 1 ||
-		got.ServerPID <= 0 || got.SocketPath != external.SocketPath() {
+	if got.Artifact != artifact ||
+		got.Challenge != challenge ||
+		got.Schema != 1 ||
+		got.ServerPID <= 0 ||
+		got.SocketPath != external.SocketPath() {
 		t.Fatalf("arena evidence = %#v", got)
 	}
 	if alive, err := external.IsAlive(ctx); err != nil || !alive {
@@ -234,7 +265,11 @@ func TestArenaServerRejectsMissingChallenge(t *testing.T) {
 	defer cancel()
 
 	external := tmuxtest.NewServer(ctx, t)
-	resolved := arenaServer{Server: external, artifact: "go-example", active: true}
+	resolved := arenaServer{
+		Server:   external,
+		artifact: "go-example",
+		active:   true,
+	}
 
 	if err := resolved.emitEvidence(ctx); err == nil {
 		t.Fatal("EmitEvidence() error = nil, want a missing challenge")

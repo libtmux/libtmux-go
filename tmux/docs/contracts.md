@@ -151,7 +151,8 @@ helper. Run the regression from the repository root as an ordinary host user.
 
 ```console
 $ LIBTMUX_TEST_TMUX=/usr/bin/tmux go test -count=30 -v \
-    -run '^TestCommandWaitRecordsRetainedPaneStatus$' ./tmux/internal/integration
+    -run '^TestCommandWaitRecordsRetainedPaneStatus$' \
+    ./tmux/internal/integration
 ```
 
 `dead pane still without status before Wait: true` identifies a delayed

@@ -33,7 +33,10 @@ type arenaServer struct {
 	active   bool
 }
 
-func resolveArenaServer(artifact string, lookup func(string) (string, bool)) (arenaServer, error) {
+func resolveArenaServer(
+	artifact string,
+	lookup func(string) (string, bool),
+) (arenaServer, error) {
 	descriptor, _ := lookup(arenaDescriptorVariable)
 	if descriptor == "" {
 		return arenaServer{}, nil
@@ -45,9 +48,15 @@ func resolveArenaServer(artifact string, lookup func(string) (string, bool)) (ar
 		return arenaServer{}, errors.New("arena contract is incomplete")
 	}
 	if reportedArtifact != artifact {
-		return arenaServer{}, fmt.Errorf("arena artifact %q does not match %q", reportedArtifact, artifact)
+		return arenaServer{}, fmt.Errorf(
+			"arena artifact %q does not match %q",
+			reportedArtifact,
+			artifact,
+		)
 	}
-	server, err := tmux.NewServer(tmux.ServerOptions{Binary: binary, SocketPath: socketPath})
+	server, err := tmux.NewServer(
+		tmux.ServerOptions{Binary: binary, SocketPath: socketPath},
+	)
 	if err != nil {
 		return arenaServer{}, fmt.Errorf("configure arena tmux server: %w", err)
 	}
@@ -68,7 +77,8 @@ func (a arenaServer) evidence(ctx context.Context) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	challenge, present, err := a.Server.GlobalSessionScope().RawOption(ctx, "@libtmux_arena_challenge")
+	challenge, present, err := a.Server.GlobalSessionScope().
+		RawOption(ctx, "@libtmux_arena_challenge")
 	if err != nil {
 		return nil, fmt.Errorf("read arena challenge: %w", err)
 	}
@@ -92,7 +102,7 @@ func (a arenaServer) evidence(ctx context.Context) ([]byte, error) {
 
 var lent arenaServer
 
-// Main resolves the explicit arena loan before tmuxtest clears socket selectors.
+// Main resolves the arena loan before tmuxtest clears socket selectors.
 func Main(m *testing.M, artifact string) int {
 	var err error
 	lent, err = resolveArenaServer(artifact, os.LookupEnv)
@@ -106,7 +116,11 @@ func Main(m *testing.M, artifact string) int {
 // Borrow runs against the lent server when present and reports its evidence.
 // Want holds the stable output fragments for examples whose output depends on
 // the server's existing sessions and IDs.
-func Borrow(t *testing.T, run func(context.Context, tmux.Server) error, want ...string) bool {
+func Borrow(
+	t *testing.T,
+	run func(context.Context, tmux.Server) error,
+	want ...string,
+) bool {
 	t.Helper()
 	if !lent.active {
 		return false
@@ -191,7 +205,8 @@ func privateSockets(t *testing.T) {
 
 	for _, entry := range os.Environ() {
 		name, value, _ := strings.Cut(entry, "=")
-		if name == "TMUX" || name == "TMUX_PANE" || strings.HasPrefix(name, "LIBTMUX_SOCKET") {
+		if name == "TMUX" || name == "TMUX_PANE" ||
+			strings.HasPrefix(name, "LIBTMUX_SOCKET") {
 			t.Setenv(name, value)
 			if err := os.Unsetenv(name); err != nil {
 				t.Fatalf("exampletest: clear %s: %v", name, err)
@@ -213,12 +228,18 @@ func privateSockets(t *testing.T) {
 			if err := os.Mkdir(binDir, 0o700); err != nil {
 				t.Fatalf("exampletest: create bin directory: %v", err)
 			}
-			if err := os.Symlink(abs, filepath.Join(binDir, "tmux")); err != nil {
+			if err := os.Symlink(
+				abs,
+				filepath.Join(binDir, "tmux"),
+			); err != nil {
 				t.Fatalf("exampletest: stage tmux: %v", err)
 			}
 			currentPath := os.Getenv("PATH")
 			if currentPath != "" {
-				t.Setenv("PATH", binDir+string(os.PathListSeparator)+currentPath)
+				t.Setenv(
+					"PATH",
+					binDir+string(os.PathListSeparator)+currentPath,
+				)
 			} else {
 				t.Setenv("PATH", binDir)
 			}
@@ -236,8 +257,12 @@ func privateSockets(t *testing.T) {
 	t.Cleanup(func() {
 		sockets, _ := filepath.Glob(filepath.Join(directory, "tmux-*", "*"))
 		for _, socket := range sockets {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			_ = exec.CommandContext(ctx, tmuxBinary, "-S", socket, "kill-server").Run()
+			ctx, cancel := context.WithTimeout(
+				context.Background(),
+				5*time.Second,
+			)
+			args := []string{"-S", socket, "kill-server"}
+			_ = exec.CommandContext(ctx, tmuxBinary, args...).Run()
 			cancel()
 		}
 		if err := os.RemoveAll(directory); err != nil {
@@ -313,7 +338,11 @@ func shellConfig(t *testing.T, body string) []byte {
 	t.Helper()
 	script := filepath.Join(t.TempDir(), "shell")
 	//nolint:gosec // tmux runs the fixture, so it has to be executable.
-	if err := os.WriteFile(script, []byte("#!/bin/sh\n"+body), 0o700); err != nil {
+	if err := os.WriteFile(
+		script,
+		[]byte("#!/bin/sh\n"+body),
+		0o700,
+	); err != nil {
 		t.Fatalf("exampletest: write shell fixture: %v", err)
 	}
 	return []byte("set -g default-shell \"" + script + "\"\n")
@@ -329,6 +358,11 @@ func MatchesFile(t *testing.T, printed, path string) {
 		t.Fatalf("exampletest: read expected output: %v", err)
 	}
 	if printed != string(want) {
-		t.Errorf("printed:\n%s\nwant the contents of %s:\n%s", printed, path, want)
+		t.Errorf(
+			"printed:\n%s\nwant the contents of %s:\n%s",
+			printed,
+			path,
+			want,
+		)
 	}
 }

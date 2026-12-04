@@ -19,7 +19,13 @@ func TestControlModeSubscribe(t *testing.T) {
 		tmuxtest.RequireVersion(ctx, t, server, tmux.MinimumConnectionVersion)
 		return run(ctx, server)
 	}
-	if !exampletest.Borrow(t, runChecked, "heard the rename", "session has 2 windows", "notification:") {
+	if !exampletest.Borrow(
+		t,
+		runChecked,
+		"heard the rename",
+		"session has 2 windows",
+		"notification:",
+	) {
 		exampletest.Server(t, runChecked)
 	}
 }

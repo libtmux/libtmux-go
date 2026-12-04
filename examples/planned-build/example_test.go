@@ -12,7 +12,13 @@ func TestMain(m *testing.M) {
 }
 
 func TestPlannedBuild(t *testing.T) {
-	if !exampletest.Borrow(t, run, "rendered when the split has reported its pane", "tmux invocation carrying steps", `stdout ["editor"]`) {
+	if !exampletest.Borrow(
+		t,
+		run,
+		"rendered when the split has reported its pane",
+		"tmux invocation carrying steps",
+		`stdout ["editor"]`,
+	) {
 		exampletest.Server(t, run)
 	}
 }

@@ -28,20 +28,33 @@ func ExampleServer_Sessions_complete() {
 			return errors.Join(err, os.RemoveAll(directory))
 		}
 		defer func() {
-			// Cleanup has its own deadline because the operation may have timed out.
-			cleanup, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
+			// Cleanup has its own deadline because the operation may have
+			// timed out.
+			cleanup, cancel := context.WithTimeout(
+				context.Background(),
+				exampleWaitBudget,
+			)
 			defer cancel()
-			if err := server.Kill(cleanup); err != nil && !errors.Is(err, tmux.ErrNoServer) {
-				runErr = errors.Join(runErr, fmt.Errorf("stop server at %s: %w", directory, err))
+			err := server.Kill(cleanup)
+			if err != nil && !errors.Is(err, tmux.ErrNoServer) {
+				stopErr := fmt.Errorf("stop server at %s: %w", directory, err)
+				runErr = errors.Join(runErr, stopErr)
 				return
 			}
 			runErr = errors.Join(runErr, os.RemoveAll(directory))
 		}()
-		ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
+		ctx, cancel := context.WithTimeout(
+			context.Background(),
+			exampleWaitBudget,
+		)
 		defer cancel()
 		for _, name := range []string{"work", "docs"} {
 			if _, err = server.NewSession(ctx, tmux.NewSessionRequest{
-				Name: name, WindowName: name + "-editor", Command: "cat", Width: 100, Height: 30,
+				Name:       name,
+				WindowName: name + "-editor",
+				Command:    "cat",
+				Width:      100,
+				Height:     30,
 			}); err != nil {
 				return fmt.Errorf("create %s session: %w", name, err)
 			}

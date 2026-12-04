@@ -62,7 +62,10 @@ func run(ctx context.Context) (err error) {
 	}
 	// Cleanup runs even when ctx is the reason the program is leaving.
 	defer func() {
-		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		cleanupCtx, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			30*time.Second,
+		)
 		defer cancel()
 		cleanup := server.Kill(cleanupCtx)
 		if !errors.Is(cleanup, tmux.ErrNoServer) {

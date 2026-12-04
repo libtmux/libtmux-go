@@ -22,12 +22,18 @@ func TestQuickstart(t *testing.T) {
 }
 
 func runOnLoan(ctx context.Context, server tmux.Server) (err error) {
-	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "libtmux-arena-quickstart"})
+	session, err := server.NewSession(
+		ctx,
+		tmux.NewSessionRequest{Name: "libtmux-arena-quickstart"},
+	)
 	if err != nil {
 		return err
 	}
 	defer func() {
-		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+		cleanupCtx, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			time.Second,
+		)
 		defer cancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()

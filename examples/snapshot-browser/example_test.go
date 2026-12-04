@@ -12,7 +12,14 @@ func TestMain(m *testing.M) {
 }
 
 func TestSnapshotBrowser(t *testing.T) {
-	if !exampletest.Borrow(t, run, "session $", "window @", "pane %", "libtmux-snapshot") {
+	if !exampletest.Borrow(
+		t,
+		run,
+		"session $",
+		"window @",
+		"pane %",
+		"libtmux-snapshot",
+	) {
 		exampletest.Server(t, run)
 	}
 }
