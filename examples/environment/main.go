@@ -36,7 +36,7 @@ func start(ctx context.Context) (err error) {
 	}
 	defer func() {
 		cleanup, cancel := context.WithTimeout(
-			context.WithoutCancel(ctx), 5*time.Second,
+			context.WithoutCancel(ctx), 30*time.Second,
 		)
 		defer cancel()
 		stopErr := server.Kill(cleanup)
@@ -55,7 +55,7 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		if session.ID() == "" {
 			return
 		}
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()

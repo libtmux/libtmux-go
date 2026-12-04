@@ -480,8 +480,8 @@ func TestCheckedInFormatSpecGeneratesCheckedInOutput(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read checked-in format spec: %v", err)
 	}
-	if len(spec.Fields) != 213 {
-		t.Fatalf("checked-in format fields = %d, want 213", len(spec.Fields))
+	if len(spec.Fields) != 214 {
+		t.Fatalf("checked-in format fields = %d, want 214", len(spec.Fields))
 	}
 	if spec.Schema != 2 {
 		t.Fatalf("checked-in format schema = %d, want 2", spec.Schema)

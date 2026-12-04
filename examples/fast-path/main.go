@@ -39,7 +39,7 @@ func start() (err error) {
 		return errors.Join(fmt.Errorf("configure tmux server: %w", err), os.RemoveAll(directory))
 	}
 	defer func() {
-		killCtx, killCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		killCtx, killCancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer killCancel()
 		if cleanup := server.Kill(killCtx); cleanup != nil && !errors.Is(cleanup, tmux.ErrNoServer) {
 			err = errors.Join(err, fmt.Errorf("stop tmux server at %q: %w", server.SocketPath(), cleanup))

@@ -611,6 +611,12 @@
       "kind": "bool"
     },
     {
+      "name": "pane_last_output_time",
+      "scope": "pane",
+      "since": "3.8",
+      "kind": "time"
+    },
+    {
       "name": "pane_left",
       "scope": "pane",
       "since": "3.2a",

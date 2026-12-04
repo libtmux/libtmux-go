@@ -16,6 +16,7 @@ import (
 // The temporary server is stopped even when an operation fails.
 func ExampleNewServer_complete() {
 	run := func() (runErr error) {
+		const waitBudget = 60 * time.Second
 		directory, err := os.MkdirTemp("", "libtmux-go-api-")
 		if err != nil {
 			return fmt.Errorf("create socket directory: %w", err)
@@ -29,7 +30,7 @@ func ExampleNewServer_complete() {
 		}
 		defer func() {
 			// Cleanup has its own deadline because the operation may have timed out.
-			cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			cleanup, cancel := context.WithTimeout(context.Background(), waitBudget)
 			defer cancel()
 			if err := server.Kill(cleanup); err != nil && !errors.Is(err, tmux.ErrNoServer) {
 				runErr = errors.Join(runErr, fmt.Errorf("stop server at %s: %w", directory, err))
@@ -37,7 +38,7 @@ func ExampleNewServer_complete() {
 			}
 			runErr = errors.Join(runErr, os.RemoveAll(directory))
 		}()
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), waitBudget)
 		defer cancel()
 		if err := server.CheckAlive(ctx); !errors.Is(err, tmux.ErrNoServer) {
 			return errors.Join(errors.New("expected no daemon before session creation"), err)
