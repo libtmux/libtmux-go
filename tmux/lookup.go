@@ -21,16 +21,17 @@ func (s Server) Session(ctx context.Context, id SessionID) (Session, error) {
 	return snapshot.SessionByID(id)
 }
 
-// SessionByName performs a live lookup of the session tmux knows by name and
-// returns a newly materialized record. A name no session holds reports
-// [ErrNotFound].
+// SessionByName performs a live lookup by exact stored session name and
+// returns a newly materialized record. Periods and colons are matched
+// literally. An empty name, invalid UTF-8, or an ASCII control character
+// yields [ErrInvalidRequest]. A valid name no session holds yields [ErrNotFound].
 //
 // tmux keeps session names unique, so a name identifies one session for as
 // long as it keeps it. A [SessionID] does not change, which is why the records
 // this package hands back carry one and [Server.Session] takes one; a name is
 // what a person types and what a workspace file records.
 func (s Server) SessionByName(ctx context.Context, name string) (Session, error) {
-	if err := validateLifecycleSessionName("name", name); err != nil {
+	if err := validateSessionNameText("name", name); err != nil {
 		return Session{}, err
 	}
 	snapshot, err := s.searchSnapshot(
