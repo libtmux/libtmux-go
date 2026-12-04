@@ -11,12 +11,15 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	os.Exit(tmuxtest.Main(m))
+	os.Exit(exampletest.Main(m, "go-control-mode-subscribe"))
 }
 
 func TestControlModeSubscribe(t *testing.T) {
-	exampletest.Server(t, func(ctx context.Context, server tmux.Server) error {
+	runChecked := func(ctx context.Context, server tmux.Server) error {
 		tmuxtest.RequireVersion(ctx, t, server, tmux.MinimumConnectionVersion)
 		return run(ctx, server)
-	})
+	}
+	if !exampletest.Borrow(t, runChecked, "heard the rename", "session has 2 windows", "notification:") {
+		exampletest.Server(t, runChecked)
+	}
 }
