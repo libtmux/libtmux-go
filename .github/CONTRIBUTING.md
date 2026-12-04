@@ -486,6 +486,19 @@ Nothing checks that an entry exists.
 loses its changelog or its `## Unreleased` heading. A change that reaches a
 caller and leaves no changelog entry is not finished.
 
+## Stable release notes
+
+Use one GitHub Release on the root tag for each stable Go release. Name all
+three module tags in the body and link the changelog section at each tag,
+using the [v0.1.3 draft](release-notes/v0.1.3.md) as the format.
+
+After publishing, start at the Releases page and find the stable entry by
+its root tag. Check that the entry links the core, workspace and MCP notes,
+and that each link opens the named version's section. Resolve each Go
+module at the version displayed in the entry. Record both checks in the
+release handoff because GitHub Release records and Go module tags are
+published separately.
+
 ## Pull requests
 
 One subject per pull request. Unrelated cleanup found along the way belongs in
