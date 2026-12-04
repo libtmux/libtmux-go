@@ -117,6 +117,40 @@ func TestFormatDecodeErrorRecordIsOneBased(t *testing.T) {
 	}
 }
 
+func TestFormatDecodeErrorOffsetIsFieldRelative(t *testing.T) {
+	t.Parallel()
+
+	fields := []formatField{{name: "window_name"}, {name: "pane_title"}}
+	for _, test := range []struct {
+		name, output, field, reason string
+		offset                      int
+	}{
+		{"truncated", "work|b", "pane_title", "missing record terminator", 1},
+		{"dangling escape", "work|é\\", "pane_title", "dangling escape", 2},
+		{"invalid escape", "work|\\|\\x=\n", "pane_title", "invalid quoted escape", 2},
+		{"unexpected separator", "work|b|\n", "pane_title", "unexpected field separator after final field", 1},
+		{"early terminator", "work=\n", "window_name", "record ended before final field", 4},
+		{"missing newline", "work|b=", "pane_title", "missing record newline", 1},
+		{"wrong newline", "work|b=x\n", "pane_title", "expected record newline", 1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			for i, prefix := range []string{"", "other|good=\n"} {
+				_, err := decodeFormatRecords([]byte(prefix+test.output), Version{}, fields)
+				decoded, ok := errors.AsType[*FormatDecodeError](err)
+				if !ok {
+					t.Fatalf("decodeFormatRecords() error = %v, want *FormatDecodeError", err)
+				}
+				if decoded.Record != i+1 || decoded.Field != test.field ||
+					decoded.Offset != test.offset || decoded.Reason != test.reason {
+					t.Errorf("decodeFormatRecords(%q) error = %v, want record %d, field %q, byte %d, reason %q",
+						prefix+test.output, decoded, i+1, test.field, test.offset, test.reason)
+				}
+			}
+		})
+	}
+}
+
 func TestDecodeFormatRecordsRejectsTerminatorBeforeFinalField(t *testing.T) {
 	t.Parallel()
 	fields := []formatField{{name: "window_name"}, {name: "pane_title"}}
