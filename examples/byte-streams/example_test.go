@@ -50,4 +50,10 @@ func TestByteStreams(t *testing.T) {
 	if want := "'quoted'"; !strings.Contains(string(screen), want) {
 		t.Errorf("archived screen = %q, want it to contain %q", screen, want)
 	}
+
+	t.Run("standalone preserves existing buffer", func(t *testing.T) {
+		exampletest.ProgramPreservingNamedServer(
+			t, "libtmux-byte-streams", func(context.Context) error { return start() },
+		)
+	})
 }

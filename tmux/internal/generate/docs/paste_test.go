@@ -769,9 +769,8 @@ func TestEveryExamplePagePublishesItsOutput(t *testing.T) {
 }
 
 // comparedByATest reports whether a test file beside output names it. A file
-// under testdata belongs to the tests one directory up. An example's
-// output.txt is also compared by exampletest.Program and exampletest.Server,
-// which name the file themselves.
+// under testdata belongs to the tests one directory up. The exampletest
+// program and server runners name output.txt themselves.
 func comparedByATest(t *testing.T, root, output string) bool {
 	t.Helper()
 	directory, base := path.Dir(output), path.Base(output)
@@ -780,7 +779,11 @@ func comparedByATest(t *testing.T, root, output string) bool {
 		mentions = []string{`"testdata/` + base + `"`, `"testdata", "` + base + `"`}
 		directory = path.Dir(directory)
 	} else if base == "output.txt" {
-		mentions = append(mentions, "exampletest.Program(", "exampletest.Server(")
+		mentions = append(mentions,
+			"exampletest.Program(",
+			"exampletest.ProgramPreservingNamedServer(",
+			"exampletest.Server(",
+		)
 	}
 	tests, err := filepath.Glob(filepath.Join(root, filepath.FromSlash(directory), "*_test.go"))
 	if err != nil {

@@ -18,7 +18,7 @@ func TestMain(m *testing.M) {
 }
 
 func TestQueries(t *testing.T) {
-	exampletest.Program(t, run)
+	exampletest.ProgramPreservingNamedServer(t, "libtmux-queries", run)
 }
 
 // Each query prints under a string that says what its filter is. The string
