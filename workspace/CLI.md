@@ -101,6 +101,11 @@ $ tmux-workspace convert \
     ./project.yaml
 ```
 
+`convert` and `ls --full` preserve integer and decimal values in a
+document. An extension field containing `9007199254740993` keeps that
+number through a saved YAML or JSON file. A quoted numeric string stays
+a string.
+
 Machine conversion, import and freeze return a document when `--save-to` is
 absent. `--workspace-format` controls saved YAML or JSON; the output flag
 controls the CLI stream. Human freeze saves a file, named after the session in

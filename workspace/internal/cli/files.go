@@ -15,7 +15,6 @@ import (
 	"unicode"
 
 	"github.com/spf13/cobra"
-	"go.yaml.in/yaml/v3"
 )
 
 var extensions = []string{".yaml", ".yml", ".json"}
@@ -206,7 +205,7 @@ func (r *invocation) list(_ *cobra.Command, o *options, _ []string) error {
 			return err
 		}
 		if o.full {
-			data, e := yaml.Marshal(record["config"])
+			data, e := marshalDocumentYAML(record["config"])
 			if e != nil {
 				return e
 			}
@@ -399,7 +398,7 @@ func (r *invocation) documentResult(o *options, doc document, source, format str
 		data, err = json.MarshalIndent(doc, "", "  ")
 		data = append(data, '\n')
 	} else {
-		data, err = yaml.Marshal(doc)
+		data, err = marshalDocumentYAML(doc)
 	}
 	if err != nil {
 		return err

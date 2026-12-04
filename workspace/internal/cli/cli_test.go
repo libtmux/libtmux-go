@@ -57,12 +57,21 @@ func TestInvalidInvocationPrecedesBackend(t *testing.T) {
 }
 
 func TestJSONExtensionUsesJSONSyntax(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "invalid.json")
-	if err := os.WriteFile(path, []byte("session_name: yaml\nwindows: []\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := readDocument(path); err == nil {
-		t.Fatal("YAML content accepted in a JSON document")
+	for _, test := range []struct{ name, input string }{
+		{"yaml", "session_name: yaml\nwindows: []\n"},
+		{"multiple values", `{ "session_name": "first" } { "session_name": "second" }`},
+		{"trailing data", `{"session_name":"demo"} garbage`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "invalid.json")
+			if err := os.WriteFile(path, []byte(test.input), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			code, out, diagnostic := invoke(t, "convert", path, "--json")
+			if code != 1 || out != "" || !strings.Contains(diagnostic, "invalid_workspace") {
+				t.Fatalf("convert invalid JSON %q: %d %q %q", test.input, code, out, diagnostic)
+			}
+		})
 	}
 }
 
@@ -275,6 +284,162 @@ func TestConvertPreservesUnknownDocumentAndProtectsFile(t *testing.T) {
 	if err != nil || code != 1 || string(content) != "untouched" || !json.Valid([]byte(diagnostic)) {
 		t.Fatalf("overwrite protection: %d %q %q %v", code, content, diagnostic, err)
 	}
+}
+
+func TestConvertPreservesJSONNumbers(t *testing.T) {
+	dir := t.TempDir()
+	source := filepath.Join(dir, "workspace.json")
+	const input = `{"session_name":"demo","windows":[{"window_index":2,"panes":[null]}],
+		"x-id":9007199254740993,"x-prev":9007199254740991,"x-text":"9007199254740993",
+		"x-nested":[18446744073709551615,{"negative":-9223372036854775807,"fraction":0.125,
+		"unsigned_wide":18446744073709551617,"negative_wide":-9223372036854775809,
+		"fraction_wide":9007199254740993.125,"exponent":1e400,"exponent_text":"1e400"}]}` + "\n"
+	if err := os.WriteFile(source, []byte(input), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	check := func(t *testing.T, output string) {
+		t.Helper()
+		var got struct {
+			ID      json.RawMessage   `json:"x-id"`
+			Prev    json.RawMessage   `json:"x-prev"`
+			Text    string            `json:"x-text"`
+			Nested  []json.RawMessage `json:"x-nested"`
+			Windows []struct {
+				Index int `json:"window_index"`
+			}
+		}
+		if err := json.Unmarshal([]byte(output), &got); err != nil {
+			t.Fatal(err)
+		}
+		if string(got.ID) != "9007199254740993" {
+			t.Errorf("x-id = %s, want 9007199254740993", got.ID)
+		}
+		if string(got.Prev) != "9007199254740991" || got.Text != "9007199254740993" {
+			t.Errorf("controls: x-prev = %s, x-text = %q", got.Prev, got.Text)
+		}
+		if len(got.Windows) != 1 || got.Windows[0].Index != 2 {
+			t.Errorf("windows = %+v, want window_index 2", got.Windows)
+		}
+		if len(got.Nested) != 2 {
+			t.Fatalf("x-nested = %s, want two elements", got.Nested)
+		}
+		if got := string(got.Nested[0]); got != "18446744073709551615" {
+			t.Errorf("x-nested[0] = %s, want 18446744073709551615", got)
+		}
+		var values map[string]json.RawMessage
+		if err := json.Unmarshal(got.Nested[1], &values); err != nil {
+			t.Fatal(err)
+		}
+		for _, field := range []struct{ name, want string }{
+			{"negative", "-9223372036854775807"},
+			{"fraction", "0.125"},
+			{"unsigned_wide", "18446744073709551617"},
+			{"negative_wide", "-9223372036854775809"},
+			{"fraction_wide", "9007199254740993.125"},
+			{"exponent", "1e400"},
+			{"exponent_text", `"1e400"`},
+		} {
+			if got := string(values[field.name]); got != field.want {
+				t.Errorf("%s = %s, want %s", field.name, got, field.want)
+			}
+		}
+	}
+	for _, format := range []string{"stdout", "json", "yaml"} {
+		t.Run(format, func(t *testing.T) {
+			path := source
+			if format != "stdout" {
+				path = filepath.Join(dir, "saved."+format)
+				code, out, diagnostic := invoke(t, "convert", source, "--json", "--workspace-format", format, "--save-to", path)
+				if code != 0 || diagnostic != "" || !json.Valid([]byte(out)) {
+					t.Fatalf("save %s: %d %q %q", format, code, out, diagnostic)
+				}
+			}
+			if format == "json" {
+				data, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				check(t, string(data))
+				return
+			}
+			code, out, diagnostic := invoke(t, "convert", path, "--json")
+			if code != 0 || diagnostic != "" {
+				t.Fatalf("convert %s: %d %q %q", path, code, out, diagnostic)
+			}
+			check(t, out)
+		})
+	}
+}
+
+func TestConvertYAMLNumbersRespectAliasesAndMerges(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "source.yaml")
+	const input = `x-defaults: &defaults
+  integer: 012
+  fraction: &fraction 9007199254740993.125
+  text: '9007199254740993.125'
+x-merged:
+  <<: *defaults
+  integer: 0x10
+  nested: [*fraction, *defaults]
+`
+	if err := os.WriteFile(path, []byte(input), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, out, diagnostic := invoke(t, "convert", path, "--json")
+	var got map[string]json.RawMessage
+	if code != 0 || diagnostic != "" || json.Unmarshal([]byte(out), &got) != nil {
+		t.Fatalf("convert: %d %q %q", code, out, diagnostic)
+	}
+	const want = `{"fraction":9007199254740993.125,"integer":16,"nested":[9007199254740993.125,{"fraction":9007199254740993.125,"integer":10,"text":"9007199254740993.125"}],"text":"9007199254740993.125"}`
+	if merged := string(got["x-merged"]); merged != want {
+		t.Errorf("x-merged = %s, want %s", merged, want)
+	}
+}
+
+func TestDocumentNumbersReachConvertAndList(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("TMUXP_CONFIGDIR", dir)
+	t.Chdir(dir)
+	input := `x-values: [9_007_199_254_740_993.125, +9007199254740993.125, .9007199254740993125,
+  18_446_744_073_709_551_617, 0x10000000000000001, 012, 0008., 1.e+04, 1e400, -0,
+  '0x10000000000000001', !!str 1e400, '_123']`
+	const want = `[9007199254740993.125,9007199254740993.125,0.9007199254740993125,18446744073709551617,18446744073709551617,10,8.0,1.0e+04,1e400,-0,"0x10000000000000001","1e400","_123"]`
+	path := filepath.Join(dir, "digits.yaml")
+	if err := os.WriteFile(path, []byte(input), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	check := func(t *testing.T, args ...string) {
+		t.Helper()
+		code, out, diagnostic := invoke(t, args...)
+		if code != 0 || diagnostic != "" {
+			t.Fatalf("%v: %d %s", args, code, diagnostic)
+		}
+		var doc struct {
+			Values     json.RawMessage `json:"x-values"`
+			Workspaces []struct {
+				Config struct {
+					Values json.RawMessage `json:"x-values"`
+				} `json:"config"`
+			} `json:"workspaces"`
+		}
+		if err := json.Unmarshal([]byte(out), &doc); err != nil {
+			t.Fatal(err)
+		}
+		if len(doc.Workspaces) == 1 {
+			doc.Values = doc.Workspaces[0].Config.Values
+		}
+		var compact bytes.Buffer
+		if err := json.Compact(&compact, doc.Values); err != nil || compact.String() != want {
+			t.Errorf("%v values = %s, want %s (error %v)", args, doc.Values, want, err)
+		}
+	}
+	check(t, "convert", "--json", path)
+	check(t, "ls", "--full", "--json")
+	saved := filepath.Join(t.TempDir(), "saved.yaml")
+	if code, _, diagnostic := invoke(t, "convert", path, "--json", "--workspace-format", "yaml", "--save-to", saved); code != 0 {
+		t.Fatalf("save: %d %s", code, diagnostic)
+	}
+	check(t, "convert", "--json", saved)
 }
 
 func TestPublishedWorkspaceCarriesTheExpectedMode(t *testing.T) {
