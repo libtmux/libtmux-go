@@ -61,5 +61,5 @@ and jemalloc. Install any missing library or pass the matching
   that fits macOS.
 - `tmuxtest` waits for the pane, not the clock: `WaitForText`,
   `WaitForScreen` and `WaitForShellReady`.
-- `scripts/stress.sh`, run by the `stress` workflow, repeats the real-tmux
-  suites on macOS and Ubuntu and counts each test's failures.
+- The [stress runner](../scripts/stress/README.md) repeats the real-tmux suites
+  on macOS and Ubuntu and counts each test's failures.
