@@ -290,6 +290,8 @@ func nonemptySearchCommand(value any) bool {
 		return v != 0
 	case float64:
 		return v != 0
+	case json.Number:
+		return !numberIsZero(v)
 	case []any:
 		return len(v) > 0
 	case map[string]any:
