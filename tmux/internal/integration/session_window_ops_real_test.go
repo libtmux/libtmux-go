@@ -1064,6 +1064,80 @@ func TestSessionRunKeepsPrintedUnicodeSpaceRows(t *testing.T) {
 	}
 }
 
+func TestSessionRunCleansUpCanceledStartup(t *testing.T) {
+	const sessionName, jobName = "jobs", "canceled-job"
+	for _, test := range []struct {
+		name        string
+		preCanceled bool
+		keep        bool
+		removeEarly bool
+	}{
+		{name: "before creation", preCanceled: true},
+		{name: "before creation with Keep", preCanceled: true, keep: true},
+		{name: "after creation"},
+		{name: "after creation with Keep", keep: true},
+		{name: "window already removed", removeEarly: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+			defer cancel()
+			runCtx, cancelRun := context.WithCancel(ctx)
+			defer cancelRun()
+			base := tmuxtest.NewServerWithOptions(ctx, t, tmuxtest.ServerOptions{
+				InitialSession: &tmux.NewSessionRequest{
+					Name: sessionName, WindowName: "anchor", Command: "exec cat",
+				},
+			})
+			var created, cleanupFailed bool
+			server, err := tmux.NewServer(tmux.ServerOptions{
+				Binary:     base.Executable(),
+				SocketPath: base.SocketPath(),
+				CommandObserver: func(trace tmux.CommandTrace) {
+					if trace.Subcommand == "kill-window" && trace.Err == nil && trace.ExitCode != 0 {
+						cleanupFailed = true
+					}
+					if trace.Subcommand != "new-window" || trace.Err != nil || trace.ExitCode != 0 {
+						return
+					}
+					created = true
+					if test.removeEarly {
+						mustRealCommand(t, base, "kill-window", "-t", sessionName+":"+jobName)
+					}
+					cancelRun()
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			session, err := server.SessionByName(ctx, sessionName)
+			if err != nil {
+				t.Fatal(err)
+			}
+			listWindows := []string{
+				"list-windows", "-t", session.ID().String(),
+				"-F", "#{window_id} #{window_name}",
+			}
+			before := mustRealCommand(t, base, listWindows...).Stdout
+			if test.preCanceled {
+				cancelRun()
+			}
+			_, err = session.Run(runCtx, "true", tmux.RunOptions{WindowName: jobName, Keep: test.keep})
+			if !errors.Is(err, context.Canceled) {
+				t.Errorf("Run() error = %v, want context.Canceled", err)
+			}
+			if wantCreated := !test.preCanceled; created != wantCreated {
+				t.Errorf("native new-window succeeded = %v, want %v", created, wantCreated)
+			}
+			if test.removeEarly && !cleanupFailed {
+				t.Error("kill-window did not report the job window was missing")
+			}
+			if after := mustRealCommand(t, base, listWindows...).Stdout; !slices.Equal(after, before) {
+				t.Errorf("windows after canceled Run() = %q, want %q", after, before)
+			}
+		})
+	}
+}
+
 func TestCommandWaitDrainsOutputAfterProcessExit(t *testing.T) {
 	if runtime.GOOS == "darwin" {
 		t.Skip("Darwin drains the controlling terminal before process exit")
