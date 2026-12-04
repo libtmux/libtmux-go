@@ -17,6 +17,11 @@ documentation, CI and release tooling, are in the core changelog.
 
 ## Unreleased
 
+### mcp
+
+- `libtmux-mcp` reports unexpected positional arguments before starting a
+  server. Use `-doctor` to run diagnostics. (#236)
+
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
 ### mcp
