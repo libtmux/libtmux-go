@@ -1012,6 +1012,57 @@ func TestSessionRunReportsStatusAndScreen(t *testing.T) {
 	}
 }
 
+func TestCommandWaitRecordsRetainedPaneStatus(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("Sessions() = (%#v, %v), want one session", sessions, err)
+	}
+	running, err := sessions[0].Start(ctx, "read -r line; exit 17", tmux.RunOptions{Keep: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pane := running.Pane()
+	// A second child exiting can make a pre-3.6 distro build record the
+	// missing status. Let the command exit without its compatibility pipe.
+	if err := pane.Pipe(ctx, tmux.PipePaneRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := pane.Enter(ctx); err != nil {
+		t.Fatal(err)
+	}
+	timer := time.NewTimer(400 * time.Millisecond)
+	defer timer.Stop()
+	nativeDelayed := false
+observe:
+	for {
+		live, err := pane.Refresh(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dead, _ := live.Dead()
+		_, statusRecorded := live.DeadStatus()
+		_, signalRecorded := live.DeadSignal()
+		recorded := statusRecorded || signalRecorded
+		if dead && recorded {
+			break
+		}
+		select {
+		case <-timer.C:
+			nativeDelayed = dead && !recorded
+			break observe
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+	t.Logf("dead pane still without status before Wait: %t", nativeDelayed)
+	result, err := running.Wait(ctx)
+	if err != nil || result.Status != 17 {
+		t.Fatalf("Wait status %d, error %v, want 17", result.Status, err)
+	}
+}
+
 func TestCommandWaitDrainsOutputAfterProcessExit(t *testing.T) {
 	if runtime.GOOS == "darwin" {
 		t.Skip("Darwin drains the controlling terminal before process exit")
