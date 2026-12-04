@@ -51,7 +51,11 @@ func fileLinkCount(info os.FileInfo) (uint64, error) {
 	if !ok {
 		return 0, fmt.Errorf("transaction lock has unsupported file metadata")
 	}
-	return uint64(stat.Nlink), nil //nolint:unconvert // Stat_t widths vary by Unix.
+	return widenLinkCount(stat.Nlink), nil
+}
+
+func widenLinkCount[T uint16 | uint32 | uint64](count T) uint64 {
+	return uint64(count)
 }
 
 func fileOwnedByCurrentUser(info os.FileInfo) bool {
