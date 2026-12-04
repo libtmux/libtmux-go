@@ -422,6 +422,7 @@ func (r *invocation) tree() *cobra.Command {
 	convert, co := add("convert", " workspace-file", "convert a complete YAML or JSON document", 1, 1, r.convert)
 	writeFlags(convert, co, false)
 	convert.Flags().BoolVarP(&co.yes, "yes", "y", false, "answer yes to conversion prompts")
+	add("validate", " workspace-file", "check a workspace document without starting tmux", 1, 1, r.validate)
 	imp := &cobra.Command{Use: "import", Short: "import teamocil or tmuxinator documents", Args: cobra.NoArgs, RunE: func(_ *cobra.Command, _ []string) error {
 		return usage("import requires teamocil or tmuxinator and a source file")
 	}}
