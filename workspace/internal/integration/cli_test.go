@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -180,6 +181,97 @@ func TestLoadResolvesListedGlobalWorkspaceNames(t *testing.T) {
 	})
 }
 
+func TestDocumentedNDJSONRowsMatchCLI(t *testing.T) {
+	docs, err := os.ReadFile("../../CLI.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := tmuxtest.NewServer(t.Context(), t)
+	dir := t.TempDir()
+	global := filepath.Join(dir, "templates")
+	for _, path := range []string{global, filepath.Join(dir, ".tmuxp")} {
+		if err := os.Mkdir(path, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("HOME", dir)
+	t.Setenv("TMUXP_CONFIGDIR", global)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(dir, ".config"))
+	t.Setenv("LIBTMUX_TMUX_BIN", server.Executable())
+	t.Setenv("EDITOR", "/bin/true")
+	t.Chdir(dir)
+	config := write(t, global, "demo.yaml", "session_name: demo\nwindows: [{panes: [blank]}]\n")
+	teamocil := write(t, dir, "teamocil.yaml", "name: demo\nwindows: [{name: main, panes: [echo demo]}]\n")
+	tmuxinator := write(t, dir, "tmuxinator.yaml", "name: demo\nwindows: [{main: echo demo}]\n")
+	for _, test := range []struct {
+		command string
+		args    []string
+	}{
+		{"ls", nil},
+		{"search", []string{"name:demo"}},
+		{"convert", []string{config}},
+		{"validate", []string{config}},
+		{"load", []string{"-S", server.SocketPath(), "-f", server.ConfigFile(), "-d", config}},
+		{"freeze", []string{"-S", server.SocketPath(), "demo"}},
+		{"import teamocil", []string{teamocil}},
+		{"import tmuxinator", []string{tmuxinator}},
+		{"edit", []string{config}},
+		{"debug-info", nil},
+		{"shell", []string{"-S", server.SocketPath(), "-c", "print(session.session_name)", "demo"}},
+	} {
+		t.Run(test.command, func(t *testing.T) {
+			args := append(strings.Fields(test.command), "--ndjson")
+			args = append(args, test.args...)
+			code, out, diagnostic := run(t, args...)
+			label := test.command
+			if test.command == "shell" {
+				if code != 0 && os.Getenv("TMUX_WORKSPACE_PYTHON") == "" && strings.Contains(diagnostic, `"code":"compatibility_runtime"`) {
+					t.Skip("optional tmuxp 1.74.0 runtime is unavailable")
+				}
+				label = "shell -c"
+			}
+			if code != 0 || diagnostic != "" || out == "" {
+				t.Fatalf("%v: %d %q %q", args, code, out, diagnostic)
+			}
+			first, rest, _ := strings.Cut(out, "\n")
+			if (label == "debug-info" || label == "validate") && rest != "" {
+				t.Errorf("%s wrote more than one row: %q", label, out)
+			}
+			var actual, documented map[string]any
+			if err := json.Unmarshal([]byte(first), &actual); err != nil {
+				t.Fatal(err)
+			}
+			_, example, found := strings.Cut(string(docs), "| `"+label+" --ndjson` | `")
+			sample, _, _ := strings.Cut(example, "` |")
+			if !found || json.Unmarshal([]byte(sample), &documented) != nil {
+				t.Fatalf("CLI.md needs an NDJSON row for %s with keys from %s", test.command, first)
+			}
+			if label == "validate" {
+				if !reflect.DeepEqual(documented, actual) {
+					t.Errorf("documented validate row = %s, got %s", sample, first)
+				}
+				return
+			}
+			if len(actual) != len(documented) {
+				t.Errorf("documented %d fields, got %d in %s", len(documented), len(actual), first)
+			}
+			for key, value := range documented {
+				got, ok := actual[key]
+				if !ok {
+					t.Errorf("documented field %q missing from %s", key, first)
+				} else if reflect.TypeOf(got) != reflect.TypeOf(value) {
+					t.Errorf("documented field %q has type %T, got %T", key, value, got)
+				}
+			}
+			for _, key := range []string{"command", "event", "schema_version", "sequence", "global_workspace_dirs"} {
+				if value := documented[key]; !reflect.DeepEqual(value, actual[key]) {
+					t.Errorf("documented %s = %v, got %v", key, value, actual[key])
+				}
+			}
+		})
+	}
+}
+
 func TestLayoutPreflightLaterInputBeforeScripts(t *testing.T) {
 	server := tmuxtest.NewServer(t.Context(), t)
 	pid := daemonPID(t, server)
@@ -194,9 +286,11 @@ func TestLayoutPreflightLaterInputBeforeScripts(t *testing.T) {
 	}
 	one := write(t, dir, "first.json", string(first))
 	two := write(t, dir, "last.json", `{"session_name":"layout-last","windows":[{"layout":"b25d,80x24,0,0,0","panes":[null,null]}]}`)
-	code, out, diagnostic := run(t, "load", "-d", "--json", "-S", server.SocketPath(), "-f", server.ConfigFile(), one, two)
-	if code == 0 || out != "" || !strings.Contains(diagnostic, "layout") {
-		t.Errorf("load = %d %q %q, want preflight error", code, out, diagnostic)
+	for _, output := range []string{"--json", "--ndjson"} {
+		code, out, diagnostic := run(t, "load", "-d", output, "-S", server.SocketPath(), "-f", server.ConfigFile(), one, two)
+		if code == 0 || out != "" || !strings.Contains(diagnostic, "layout") {
+			t.Errorf("load %s = %d %q %q, want only a preflight diagnostic", output, code, out, diagnostic)
+		}
 	}
 	if _, err := os.Stat(marker); !os.IsNotExist(err) {
 		t.Errorf("before_script ran before later layout refusal: %v", err)
@@ -2007,6 +2101,55 @@ func TestBooleanOptionsAndBeforeScriptResult(t *testing.T) {
 	result, err := server.Cmd(t.Context(), "show-options", "-w", "-v", "-t", snapshot.Windows()[0].ID().String(), "remain-on-exit")
 	if err != nil || strings.TrimSpace(string(result.RawStdout)) != "on" {
 		t.Fatalf("boolean option was not applied: %+v %v", result, err)
+	}
+}
+
+func TestBeforeScriptStatusRequiresAStartedChild(t *testing.T) {
+	server := tmuxtest.NewServer(t.Context(), t)
+	dir := t.TempDir()
+	for _, test := range []struct{ name, command, child string }{
+		{"missing", "./absent.sh", "null"},
+		{"succeeds", "/bin/sh -c 'exit 0'", "0"},
+		{"fails", "/bin/sh -c 'exit 7'", "7"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			config := write(t, dir, test.name+".yaml", "session_name: script-"+test.name+"\nbefore_script: "+test.command+"\nwindows: [{panes: [blank]}]\n")
+			code, out, diagnostic := run(t, "load", "-S", server.SocketPath(), "-f", server.ConfigFile(), "-d", "--ndjson", config)
+			if test.child == "0" {
+				if code != 0 || diagnostic != "" {
+					t.Fatalf("successful script: %d %q %q", code, out, diagnostic)
+				}
+			} else if code != 1 || !strings.Contains(diagnostic, `"code":"script_failed"`) {
+				t.Fatalf("failed script: %d %q %q", code, out, diagnostic)
+			}
+			var completion, summary json.RawMessage
+			for line := range strings.Lines(strings.TrimSpace(out)) {
+				var row struct {
+					Event       string
+					ChildStatus json.RawMessage `json:"child_status"`
+					Scripts     []struct {
+						Result struct {
+							ChildStatus json.RawMessage `json:"child_status"`
+						}
+					}
+				}
+				if err := json.Unmarshal([]byte(line), &row); err != nil {
+					t.Fatal(err)
+				}
+				if row.Event == "script-completed" {
+					completion = row.ChildStatus
+				}
+				if row.Event == "completed" || row.Event == "failed" {
+					if len(row.Scripts) != 1 {
+						t.Fatalf("missing script summary: %s", line)
+					}
+					summary = row.Scripts[0].Result.ChildStatus
+				}
+			}
+			if string(completion) != test.child || string(summary) != test.child {
+				t.Errorf("child status in completion = %s, summary = %s, want %s", completion, summary, test.child)
+			}
+		})
 	}
 }
 
