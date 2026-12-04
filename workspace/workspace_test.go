@@ -527,9 +527,33 @@ windows:
 }
 
 func TestBuildRunsEveryTmuxpExampleThatThisModuleSupports(t *testing.T) {
-	examples, err := filepath.Glob(os.ExpandEnv("$HOME/work/python/tmuxp/examples/*.yaml"))
-	if err != nil || len(examples) == 0 {
-		t.Skip("tmuxp examples are not available on this machine")
+	dir := os.Getenv("LIBTMUX_TMUXP_EXAMPLES")
+	explicit := dir != ""
+	if !explicit {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			t.Skipf("find tmuxp examples: %v. Set LIBTMUX_TMUXP_EXAMPLES to the examples directory", err)
+		}
+		dir = filepath.Join(home, "work", "python", "tmuxp", "examples")
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		if !explicit && errors.Is(err, os.ErrNotExist) {
+			t.Skipf("tmuxp examples directory %q is missing. Set LIBTMUX_TMUXP_EXAMPLES to select it", dir)
+		}
+		t.Fatalf("read tmuxp examples from %q: %v", dir, err)
+	}
+	var examples []string
+	for _, entry := range entries {
+		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".yaml") {
+			examples = append(examples, filepath.Join(dir, entry.Name()))
+		}
+	}
+	if len(examples) == 0 {
+		if !explicit {
+			t.Skipf("no tmuxp YAML examples in %q. Set LIBTMUX_TMUXP_EXAMPLES to select the directory", dir)
+		}
+		t.Fatalf("no tmuxp YAML examples in %q", dir)
 	}
 
 	var parsed, built int
