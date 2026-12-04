@@ -112,6 +112,24 @@ release and fail if one of them does not run and pass, so a test that only
 skips there cannot go unnoticed. The 3.3a lane runs on every push; the others
 run with the whole table.
 
+To build the supported workspace examples from a local tmuxp v1.74.0
+checkout, point the optional corpus test at its `examples` directory.
+
+```console
+$ LIBTMUX_TMUXP_EXAMPLES=/path/to/tmuxp/examples go -C workspace test \
+    -count=1 \
+    -v \
+    -run '^TestBuildRunsEveryTmuxpExampleThatThisModuleSupports$'
+```
+
+The test uses `~/work/python/tmuxp/examples` by default and reports that path
+when it skips. An explicitly selected directory must contain `.yaml` examples.
+Copies of `env-variables.yaml` (a tmuxp script), `pane-shell.yaml` (conflicting
+shell settings), and `plugin-system.yaml` (a Python plugin) that match the
+files in `workspace/testdata/tmuxp` must return their recorded errors. Every
+other `.yaml` file must parse. The test builds examples in native tmux when
+their shells and environment variables are available.
+
 The install gates run the documented version-suffixed commands, so they test
 the latest published MCP server and workspace CLI rather than compiling current
 source against old sibling releases:
