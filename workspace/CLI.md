@@ -323,7 +323,7 @@ the shared ones dishonestly:
 
 | Code | Means |
 | --- | --- |
-| `output_failed` | Writing JSON, NDJSON or human progress output, or restoring the terminal on exit, failed. Not `tmux_failed` -- tmux did not fail. |
+| `output_failed` | Writing CLI output, saving a workspace file, or restoring the terminal on exit failed. A protected destination reports `destination_exists`. |
 | `child_failed` | The `shell` command's Python child (tmuxp) exited unsuccessfully. A `before_script` or plugin bridge failing during `load` is `script_failed`, not this. |
 | `editor_failed` | The editor launched for an interactive edit exited unsuccessfully. |
 | `compatibility_runtime` | The Python compatibility runtime `shell` and plugin loads depend on is missing or does not meet the version requirement. |

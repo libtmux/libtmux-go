@@ -314,7 +314,7 @@ func atomicWrite(path string, data []byte, force bool) error {
 	mode := os.FileMode(0o666) &^ processUmask()
 	if info, err := os.Lstat(path); err == nil {
 		if !force {
-			return &failure{"destination_exists", fmt.Sprintf("destination exists: %s; use --force to replace", privatePath(path)), 1}
+			return destinationExists(path)
 		}
 		if info.Mode().IsRegular() {
 			mode = info.Mode().Perm()
@@ -343,14 +343,25 @@ func atomicWrite(path string, data []byte, force bool) error {
 	if err = file.Close(); err != nil {
 		return err
 	}
+	return publishWorkspace(name, path, force)
+}
+
+func publishWorkspace(name, path string, force bool) error {
 	if force {
 		return os.Rename(name, path)
 	}
 	// Linking provides no-replace publication even if another writer races us.
-	if err = os.Link(name, path); err != nil {
+	if err := os.Link(name, path); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			return destinationExists(path)
+		}
 		return fmt.Errorf("publish destination without replacement: %w", err)
 	}
 	return nil
+}
+
+func destinationExists(path string) error {
+	return &failure{"destination_exists", fmt.Sprintf("destination exists: %s; use --force to replace", privatePath(path)), 1}
 }
 
 // workspaceFileName reports whether name stands alone as a file name in the
@@ -409,11 +420,15 @@ func (r *invocation) documentResult(o *options, doc document, source, format str
 		// convert/import source's own directory) before writing; an
 		// explicit --save-to into a missing directory is left refused.
 		if err := os.MkdirAll(filepath.Dir(destination), 0o700); err != nil {
-			return err
+			return outputFailure(err)
 		}
 	}
 	if err = atomicWrite(destination, data, o.force); err != nil {
-		return err
+		var specific *failure
+		if errors.As(err, &specific) {
+			return err
+		}
+		return outputFailure(err)
 	}
 	if r.machine() {
 		return r.result(map[string]any{"status": "ok", "destination": privatePath(destination), "format": format, "warnings": warnings})
@@ -421,7 +436,7 @@ func (r *invocation) documentResult(o *options, doc document, source, format str
 	if !o.quiet {
 		_, err = fmt.Fprintf(r.out, "%s %s\n", r.style("success", "Saved"), r.style("info", privatePath(destination)))
 	}
-	return err
+	return outputFailure(err)
 }
 
 func (r *invocation) convert(_ *cobra.Command, o *options, args []string) error {
