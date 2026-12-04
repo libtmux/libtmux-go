@@ -88,23 +88,45 @@ func TestWaitFailureReportsTheScreen(t *testing.T) {
 	pane := tmuxtest.RunInPane(ctx, t, "printf 'loading widgets\\nconnecting\\n'; cat")
 	tmuxtest.WaitForLine(ctx, t, pane, "connecting")
 
-	deadline, cancelDeadline := context.WithTimeout(ctx, 300*time.Millisecond)
-	defer cancelDeadline()
-	message, failed := captureFatal(t, func(stand testing.TB) {
-		tmuxtest.WaitForText(deadline, stand, pane, "ready")
-	})
-
-	if !failed {
-		t.Fatal("WaitForText() on absent text did not fail the test")
-	}
 	want, err := os.ReadFile(filepath.Join("testdata", "wait-failure.txt"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if message+"\n" != string(want) {
-		t.Errorf("failure message:\n%s\nwant the contents of testdata/wait-failure.txt:\n%s",
-			message, want)
+	check := func(t *testing.T, wait context.Context) {
+		t.Helper()
+		message, failed := captureFatal(t, func(stand testing.TB) {
+			tmuxtest.WaitForText(wait, stand, pane, "ready")
+		})
+		if !failed {
+			t.Fatal("WaitForText() on absent text did not fail the test")
+		}
+		if message+"\n" != string(want) {
+			t.Errorf("failure message:\n%s\nwant the contents of testdata/wait-failure.txt:\n%s", message, want)
+		}
 	}
+	t.Run("deadline", func(t *testing.T) {
+		wait, cancelWait := context.WithTimeout(ctx, 300*time.Millisecond)
+		defer cancelWait()
+		check(t, wait)
+	})
+	t.Run("already canceled", func(t *testing.T) {
+		wait, cancelWait := context.WithCancel(ctx)
+		cancelWait()
+		check(t, wait)
+	})
+	t.Run("pane gone", func(t *testing.T) {
+		if err := pane.Kill(ctx); err != nil {
+			t.Fatal(err)
+		}
+		wait, cancelWait := context.WithCancel(ctx)
+		cancelWait()
+		message, failed := captureFatal(t, func(stand testing.TB) {
+			tmuxtest.WaitForText(wait, stand, pane, "ready")
+		})
+		if !failed || !strings.Contains(message, "pane screen unavailable") {
+			t.Fatalf("capture failure = (%v, %q), want an unavailable screen", failed, message)
+		}
+	})
 }
 
 // TestWaitForScreenRejectsANilCondition keeps a caller's mistake a reported one
