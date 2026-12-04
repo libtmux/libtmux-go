@@ -434,6 +434,8 @@ const (
 	PaneBorderLinesNumber PaneBorderLines = "number"
 	// PaneBorderLinesSpaces selects "spaces".
 	PaneBorderLinesSpaces PaneBorderLines = "spaces"
+	// PaneBorderLinesNone selects "none".
+	PaneBorderLinesNone PaneBorderLines = "none"
 )
 
 // String returns the exact tmux spelling of v.
@@ -442,7 +444,7 @@ func (v PaneBorderLines) String() string { return string(v) }
 // Valid reports whether v belongs to the supported tmux-version union.
 func (v PaneBorderLines) Valid() bool {
 	switch v {
-	case PaneBorderLinesSingle, PaneBorderLinesDouble, PaneBorderLinesHeavy, PaneBorderLinesSimple, PaneBorderLinesNumber, PaneBorderLinesSpaces:
+	case PaneBorderLinesSingle, PaneBorderLinesDouble, PaneBorderLinesHeavy, PaneBorderLinesSimple, PaneBorderLinesNumber, PaneBorderLinesSpaces, PaneBorderLinesNone:
 		return true
 	default:
 		return false
@@ -459,6 +461,10 @@ const (
 	PaneBorderStatusTop PaneBorderStatus = "top"
 	// PaneBorderStatusBottom selects "bottom".
 	PaneBorderStatusBottom PaneBorderStatus = "bottom"
+	// PaneBorderStatusTopFloating selects "top-floating".
+	PaneBorderStatusTopFloating PaneBorderStatus = "top-floating"
+	// PaneBorderStatusBottomFloating selects "bottom-floating".
+	PaneBorderStatusBottomFloating PaneBorderStatus = "bottom-floating"
 )
 
 // String returns the exact tmux spelling of v.
@@ -467,7 +473,7 @@ func (v PaneBorderStatus) String() string { return string(v) }
 // Valid reports whether v belongs to the supported tmux-version union.
 func (v PaneBorderStatus) Valid() bool {
 	switch v {
-	case PaneBorderStatusOff, PaneBorderStatusTop, PaneBorderStatusBottom:
+	case PaneBorderStatusOff, PaneBorderStatusTop, PaneBorderStatusBottom, PaneBorderStatusTopFloating, PaneBorderStatusBottomFloating:
 		return true
 	default:
 		return false
@@ -484,6 +490,8 @@ const (
 	PaneScrollbarsModal PaneScrollbars = "modal"
 	// PaneScrollbarsOn selects "on".
 	PaneScrollbarsOn PaneScrollbars = "on"
+	// PaneScrollbarsAutoHide selects "auto-hide".
+	PaneScrollbarsAutoHide PaneScrollbars = "auto-hide"
 )
 
 // String returns the exact tmux spelling of v.
@@ -492,7 +500,7 @@ func (v PaneScrollbars) String() string { return string(v) }
 // Valid reports whether v belongs to the supported tmux-version union.
 func (v PaneScrollbars) Valid() bool {
 	switch v {
-	case PaneScrollbarsOff, PaneScrollbarsModal, PaneScrollbarsOn:
+	case PaneScrollbarsOff, PaneScrollbarsModal, PaneScrollbarsOn, PaneScrollbarsAutoHide:
 		return true
 	default:
 		return false
@@ -633,6 +641,8 @@ const (
 	RemainOnExitFailed RemainOnExit = "failed"
 	// RemainOnExitKey selects "key".
 	RemainOnExitKey RemainOnExit = "key"
+	// RemainOnExitFailedKey selects "failed-key".
+	RemainOnExitFailedKey RemainOnExit = "failed-key"
 )
 
 // String returns the exact tmux spelling of v.
@@ -641,7 +651,7 @@ func (v RemainOnExit) String() string { return string(v) }
 // Valid reports whether v belongs to the supported tmux-version union.
 func (v RemainOnExit) Valid() bool {
 	switch v {
-	case RemainOnExitOff, RemainOnExitOn, RemainOnExitFailed, RemainOnExitKey:
+	case RemainOnExitOff, RemainOnExitOn, RemainOnExitFailed, RemainOnExitKey, RemainOnExitFailedKey:
 		return true
 	default:
 		return false
@@ -798,6 +808,33 @@ func (v StatusPosition) String() string { return string(v) }
 func (v StatusPosition) Valid() bool {
 	switch v {
 	case StatusPositionTop, StatusPositionBottom:
+		return true
+	default:
+		return false
+	}
+}
+
+// Theme is a typed value for the "theme" tmux option. Its zero value is invalid.
+type Theme string
+
+const (
+	// ThemeDetect selects "detect".
+	ThemeDetect Theme = "detect"
+	// ThemeTerminal selects "terminal".
+	ThemeTerminal Theme = "terminal"
+	// ThemeLight selects "light".
+	ThemeLight Theme = "light"
+	// ThemeDark selects "dark".
+	ThemeDark Theme = "dark"
+)
+
+// String returns the exact tmux spelling of v.
+func (v Theme) String() string { return string(v) }
+
+// Valid reports whether v belongs to the supported tmux-version union.
+func (v Theme) Valid() bool {
+	switch v {
+	case ThemeDetect, ThemeTerminal, ThemeLight, ThemeDark:
 		return true
 	default:
 		return false
@@ -981,12 +1018,12 @@ type generatedControlNotificationDefinition struct {
 
 const (
 	generatedOptionSpecSchema = 2
-	generatedOptionSourceTag  = "3.7b"
+	generatedOptionSourceTag  = "3.8"
 )
 
 var generatedOptionFeatureFloor = Version{raw: "3.3a", major: 3, minor: 3, patch: 0}
 
-var generatedOptionFeatureCeiling = Version{raw: "3.7", major: 3, minor: 7, patch: 0}
+var generatedOptionFeatureCeiling = Version{raw: "3.8", major: 3, minor: 8, patch: 0}
 
 var generatedOptionAliases = [...]generatedOptionAlias{
 	{name: "clock-mode-color", canonical: "clock-mode-colour"},
@@ -994,6 +1031,7 @@ var generatedOptionAliases = [...]generatedOptionAlias{
 	{name: "display-panes-active-color", canonical: "display-panes-active-colour"},
 	{name: "display-panes-color", canonical: "display-panes-colour"},
 	{name: "pane-colors", canonical: "pane-colours"},
+	{name: "prompt-command-cursor-color", canonical: "prompt-command-cursor-colour"},
 	{name: "prompt-cursor-color", canonical: "prompt-cursor-colour"},
 }
 
@@ -1038,8 +1076,12 @@ var generatedOptionDefinitions = [...]generatedOptionDefinition{
 	{name: "buffer-limit", goName: "BufferLimit", valueKind: generatedOptionValueKindInt64, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindNumber, scopes: generatedOptionScopeServer, choices: []string{}},
 	}},
+	{name: "clear-on-attach", goName: "ClearOnAttach", valueKind: generatedOptionValueKindBool, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindFlag, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
 	{name: "clock-mode-colour", goName: "ClockModeColour", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindColour, scopes: generatedOptionScopeWindow, choices: []string{}},
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow, choices: []string{}},
 	}},
 	{name: "clock-mode-style", goName: "ClockModeStyle", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeWindow, choices: []string{"12", "24"}},
@@ -1056,6 +1098,9 @@ var generatedOptionDefinitions = [...]generatedOptionDefinition{
 	}},
 	{name: "copy-mode-current-line-number-style", goName: "CopyModeCurrentLineNumberStyle", valueKind: generatedOptionValueKindString, array: false, style: true, variants: []generatedOptionVariant{
 		{minimum: Version{raw: "3.7", major: 3, minor: 7, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow, choices: []string{}},
+	}},
+	{name: "copy-mode-current-line-style", goName: "CopyModeCurrentLineStyle", valueKind: generatedOptionValueKindString, array: false, style: true, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow, choices: []string{}},
 	}},
 	{name: "copy-mode-current-match-style", goName: "CopyModeCurrentMatchStyle", valueKind: generatedOptionValueKindString, array: false, style: true, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow, choices: []string{}},
@@ -1083,9 +1128,40 @@ var generatedOptionDefinitions = [...]generatedOptionDefinition{
 	}},
 	{name: "cursor-colour", goName: "CursorColour", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindColour, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
 	}},
 	{name: "cursor-style", goName: "CursorStyle", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{"default", "blinking-block", "block", "blinking-underline", "underline", "blinking-bar", "bar"}},
+	}},
+	{name: "dark-theme-black", goName: "DarkThemeBlack", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "dark-theme-blue", goName: "DarkThemeBlue", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "dark-theme-cyan", goName: "DarkThemeCyan", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "dark-theme-dark-grey", goName: "DarkThemeDarkGrey", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "dark-theme-green", goName: "DarkThemeGreen", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "dark-theme-light-grey", goName: "DarkThemeLightGrey", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "dark-theme-magenta", goName: "DarkThemeMagenta", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "dark-theme-red", goName: "DarkThemeRed", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "dark-theme-white", goName: "DarkThemeWhite", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "dark-theme-yellow", goName: "DarkThemeYellow", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
 	}},
 	{name: "default-client-command", goName: "DefaultClientCommand", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{raw: "3.6", major: 3, minor: 6, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeServer, choices: []string{}},
@@ -1112,12 +1188,21 @@ var generatedOptionDefinitions = [...]generatedOptionDefinition{
 	}},
 	{name: "display-panes-active-colour", goName: "DisplayPanesActiveColour", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindColour, scopes: generatedOptionScopeSession, choices: []string{}},
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow, choices: []string{}},
+	}},
+	{name: "display-panes-border-style", goName: "DisplayPanesBorderStyle", valueKind: generatedOptionValueKindString, array: false, style: true, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow, choices: []string{}},
 	}},
 	{name: "display-panes-colour", goName: "DisplayPanesColour", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindColour, scopes: generatedOptionScopeSession, choices: []string{}},
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow, choices: []string{}},
+	}},
+	{name: "display-panes-format", goName: "DisplayPanesFormat", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow, choices: []string{}},
 	}},
 	{name: "display-panes-time", goName: "DisplayPanesTime", valueKind: generatedOptionValueKindInt64, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindNumber, scopes: generatedOptionScopeSession, choices: []string{}},
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindNumber, scopes: generatedOptionScopeWindow, choices: []string{}},
 	}},
 	{name: "display-time", goName: "DisplayTime", valueKind: generatedOptionValueKindInt64, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindNumber, scopes: generatedOptionScopeSession, choices: []string{}},
@@ -1166,6 +1251,36 @@ var generatedOptionDefinitions = [...]generatedOptionDefinition{
 	}},
 	{name: "key-table", goName: "KeyTable", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindString, scopes: generatedOptionScopeSession, choices: []string{}},
+	}},
+	{name: "light-theme-black", goName: "LightThemeBlack", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "light-theme-blue", goName: "LightThemeBlue", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "light-theme-cyan", goName: "LightThemeCyan", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "light-theme-dark-grey", goName: "LightThemeDarkGrey", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "light-theme-green", goName: "LightThemeGreen", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "light-theme-light-grey", goName: "LightThemeLightGrey", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "light-theme-magenta", goName: "LightThemeMagenta", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "light-theme-red", goName: "LightThemeRed", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "light-theme-white", goName: "LightThemeWhite", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
+	}},
+	{name: "light-theme-yellow", goName: "LightThemeYellow", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
 	}},
 	{name: "lock-after-time", goName: "LockAfterTime", valueKind: generatedOptionValueKindInt64, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindNumber, scopes: generatedOptionScopeSession, choices: []string{}},
@@ -1246,9 +1361,11 @@ var generatedOptionDefinitions = [...]generatedOptionDefinition{
 	{name: "pane-border-lines", goName: "PaneBorderLines", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeWindow, choices: []string{"single", "double", "heavy", "simple", "number"}},
 		{minimum: Version{raw: "3.6", major: 3, minor: 6, patch: 0}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeWindow, choices: []string{"single", "double", "heavy", "simple", "number", "spaces"}},
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{"single", "double", "heavy", "simple", "number", "spaces", "none"}},
 	}},
 	{name: "pane-border-status", goName: "PaneBorderStatus", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeWindow, choices: []string{"off", "top", "bottom"}},
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{"off", "top", "bottom", "top-floating", "bottom-floating"}},
 	}},
 	{name: "pane-border-style", goName: "PaneBorderStyle", valueKind: generatedOptionValueKindString, array: false, style: true, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow, choices: []string{}},
@@ -1259,12 +1376,16 @@ var generatedOptionDefinitions = [...]generatedOptionDefinition{
 	}},
 	{name: "pane-scrollbars", goName: "PaneScrollbars", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{raw: "3.6", major: 3, minor: 6, patch: 0}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeWindow, choices: []string{"off", "modal", "on"}},
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeWindow, choices: []string{"off", "modal", "on", "auto-hide"}},
 	}},
 	{name: "pane-scrollbars-position", goName: "PaneScrollbarsPosition", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{raw: "3.6", major: 3, minor: 6, patch: 0}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeWindow, choices: []string{"right", "left"}},
 	}},
 	{name: "pane-scrollbars-style", goName: "PaneScrollbarsStyle", valueKind: generatedOptionValueKindString, array: false, style: true, variants: []generatedOptionVariant{
 		{minimum: Version{raw: "3.6", major: 3, minor: 6, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
+	{name: "pane-scrollbars-timeout", goName: "PaneScrollbarsTimeout", valueKind: generatedOptionValueKindInt64, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindNumber, scopes: generatedOptionScopeWindow, choices: []string{}},
 	}},
 	{name: "pane-status-current-style", goName: "PaneStatusCurrentStyle", valueKind: generatedOptionValueKindString, array: false, style: true, variants: []generatedOptionVariant{
 		{minimum: Version{raw: "3.6", major: 3, minor: 6, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow, choices: []string{}},
@@ -1290,11 +1411,15 @@ var generatedOptionDefinitions = [...]generatedOptionDefinition{
 	{name: "prefix2", goName: "Prefix2", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindKey, scopes: generatedOptionScopeSession, choices: []string{}},
 	}},
+	{name: "prompt-command-cursor-colour", goName: "PromptCommandCursorColour", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeSession, choices: []string{}},
+	}},
 	{name: "prompt-command-cursor-style", goName: "PromptCommandCursorStyle", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{raw: "3.7", major: 3, minor: 7, patch: 0}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeSession, choices: []string{"default", "blinking-block", "block", "blinking-underline", "underline", "blinking-bar", "bar"}},
 	}},
 	{name: "prompt-cursor-colour", goName: "PromptCursorColour", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{raw: "3.6", major: 3, minor: 6, patch: 0}, kind: generatedOptionKindColour, scopes: generatedOptionScopeSession, choices: []string{}},
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeSession, choices: []string{}},
 	}},
 	{name: "prompt-cursor-style", goName: "PromptCursorStyle", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{raw: "3.6", major: 3, minor: 6, patch: 0}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeSession, choices: []string{"default", "blinking-block", "block", "blinking-underline", "underline", "blinking-bar", "bar"}},
@@ -1305,6 +1430,7 @@ var generatedOptionDefinitions = [...]generatedOptionDefinition{
 	{name: "remain-on-exit", goName: "RemainOnExit", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{"off", "on", "failed"}},
 		{minimum: Version{raw: "3.7", major: 3, minor: 7, patch: 0}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{"off", "on", "failed", "key"}},
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{"off", "on", "failed", "key", "failed-key"}},
 	}},
 	{name: "remain-on-exit-format", goName: "RemainOnExitFormat", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
@@ -1381,6 +1507,9 @@ var generatedOptionDefinitions = [...]generatedOptionDefinition{
 	{name: "status-style", goName: "StatusStyle", valueKind: generatedOptionValueKindString, array: false, style: true, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindString, scopes: generatedOptionScopeSession, choices: []string{}},
 	}},
+	{name: "switch-mode-match-style", goName: "SwitchModeMatchStyle", valueKind: generatedOptionValueKindString, array: false, style: true, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
 	{name: "synchronize-panes", goName: "SynchronizePanes", valueKind: generatedOptionValueKindBool, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindFlag, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
 	}},
@@ -1390,14 +1519,23 @@ var generatedOptionDefinitions = [...]generatedOptionDefinition{
 	{name: "terminal-overrides", goName: "TerminalOverrides", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindString, scopes: generatedOptionScopeServer, choices: []string{}},
 	}},
+	{name: "theme", goName: "Theme", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindChoice, scopes: generatedOptionScopeServer, choices: []string{"detect", "terminal", "light", "dark"}},
+	}},
 	{name: "tiled-layout-max-columns", goName: "TiledLayoutMaxColumns", valueKind: generatedOptionValueKindInt64, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{raw: "3.6", major: 3, minor: 6, patch: 0}, kind: generatedOptionKindNumber, scopes: generatedOptionScopeWindow, choices: []string{}},
+	}},
+	{name: "tree-mode-border-style", goName: "TreeModeBorderStyle", valueKind: generatedOptionValueKindString, array: false, style: true, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow, choices: []string{}},
 	}},
 	{name: "tree-mode-preview-format", goName: "TreeModePreviewFormat", valueKind: generatedOptionValueKindString, array: false, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{raw: "3.7", major: 3, minor: 7, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
 	}},
 	{name: "tree-mode-preview-style", goName: "TreeModePreviewStyle", valueKind: generatedOptionValueKindString, array: false, style: true, variants: []generatedOptionVariant{
 		{minimum: Version{raw: "3.7", major: 3, minor: 7, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow, choices: []string{}},
+	}},
+	{name: "tree-mode-selection-style", goName: "TreeModeSelectionStyle", valueKind: generatedOptionValueKindString, array: false, style: true, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindString, scopes: generatedOptionScopeWindow, choices: []string{}},
 	}},
 	{name: "update-environment", goName: "UpdateEnvironment", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindString, scopes: generatedOptionScopeSession, choices: []string{}},
@@ -1524,6 +1662,7 @@ var generatedHookDefinitions = [...]generatedOptionDefinition{
 	}},
 	{name: "after-queue", goName: "AfterQueue", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: 0, choices: []string{}},
 	}},
 	{name: "after-refresh-client", goName: "AfterRefreshClient", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
@@ -1579,6 +1718,9 @@ var generatedHookDefinitions = [...]generatedOptionDefinition{
 	{name: "after-split-window", goName: "AfterSplitWindow", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
 	}},
+	{name: "after-swap-window", goName: "AfterSwapWindow", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
+	}},
 	{name: "after-unbind-key", goName: "AfterUnbindKey", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
 	}},
@@ -1596,6 +1738,12 @@ var generatedHookDefinitions = [...]generatedOptionDefinition{
 	}},
 	{name: "client-attached", goName: "ClientAttached", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
+	}},
+	{name: "client-closed", goName: "ClientClosed", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
+	}},
+	{name: "client-created", goName: "ClientCreated", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
 	}},
 	{name: "client-dark-theme", goName: "ClientDarkTheme", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{raw: "3.6", major: 3, minor: 6, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
@@ -1621,6 +1769,24 @@ var generatedHookDefinitions = [...]generatedOptionDefinition{
 	{name: "command-error", goName: "CommandError", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{raw: "3.5", major: 3, minor: 5, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
 	}},
+	{name: "marked-pane-changed", goName: "MarkedPaneChanged", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
+	}},
+	{name: "pane-activity", goName: "PaneActivity", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
+	{name: "pane-bell", goName: "PaneBell", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
+	{name: "pane-command-finished", goName: "PaneCommandFinished", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
+	{name: "pane-command-started", goName: "PaneCommandStarted", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
+	{name: "pane-created", goName: "PaneCreated", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
 	{name: "pane-died", goName: "PaneDied", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
 	}},
@@ -1636,11 +1802,35 @@ var generatedHookDefinitions = [...]generatedOptionDefinition{
 	{name: "pane-mode-changed", goName: "PaneModeChanged", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
 	}},
+	{name: "pane-mode-entered", goName: "PaneModeEntered", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
+	{name: "pane-mode-exited", goName: "PaneModeExited", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
+	{name: "pane-moved", goName: "PaneMoved", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
+	{name: "pane-prompt-closed", goName: "PanePromptClosed", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
+	{name: "pane-prompt-opened", goName: "PanePromptOpened", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
+	{name: "pane-resized", goName: "PaneResized", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
 	{name: "pane-set-clipboard", goName: "PaneSetClipboard", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
 	}},
+	{name: "pane-shell-prompt", goName: "PaneShellPrompt", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
 	{name: "pane-title-changed", goName: "PaneTitleChanged", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow | generatedOptionScopePane, choices: []string{}},
+	}},
+	{name: "session-added-to-group", goName: "SessionAddedToGroup", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
 	}},
 	{name: "session-closed", goName: "SessionClosed", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
@@ -1648,11 +1838,20 @@ var generatedHookDefinitions = [...]generatedOptionDefinition{
 	{name: "session-created", goName: "SessionCreated", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
 	}},
+	{name: "session-removed-from-group", goName: "SessionRemovedFromGroup", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
+	}},
 	{name: "session-renamed", goName: "SessionRenamed", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
 	}},
 	{name: "session-window-changed", goName: "SessionWindowChanged", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
+	}},
+	{name: "window-closed", goName: "WindowClosed", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow, choices: []string{}},
+	}},
+	{name: "window-created", goName: "WindowCreated", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow, choices: []string{}},
 	}},
 	{name: "window-layout-changed", goName: "WindowLayoutChanged", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow, choices: []string{}},
@@ -1671,6 +1870,12 @@ var generatedHookDefinitions = [...]generatedOptionDefinition{
 	}},
 	{name: "window-unlinked", goName: "WindowUnlinked", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
 		{minimum: Version{}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeSession, choices: []string{}},
+	}},
+	{name: "window-unzoomed", goName: "WindowUnzoomed", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow, choices: []string{}},
+	}},
+	{name: "window-zoomed", goName: "WindowZoomed", valueKind: generatedOptionValueKindSparseString, array: true, style: false, variants: []generatedOptionVariant{
+		{minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}, kind: generatedOptionKindCommand, scopes: generatedOptionScopeWindow, choices: []string{}},
 	}},
 }
 
@@ -1798,14 +2003,14 @@ func (k ControlNotificationKind) MinimumVersion() (Version, bool) {
 }
 
 const (
-	generatedServerOptionCount  = 25
-	generatedSessionOptionCount = 54
-	generatedWindowOptionCount  = 74
-	generatedPaneOptionCount    = 19
-	generatedServerHookCount    = 57
-	generatedSessionHookCount   = 57
-	generatedWindowHookCount    = 11
-	generatedPaneHookCount      = 7
+	generatedServerOptionCount  = 47
+	generatedSessionOptionCount = 55
+	generatedWindowOptionCount  = 84
+	generatedPaneOptionCount    = 22
+	generatedServerHookCount    = 63
+	generatedSessionHookCount   = 63
+	generatedWindowHookCount    = 27
+	generatedPaneHookCount      = 19
 )
 
 // ServerOptionValues is an immutable materialized view of known server option values; its zero value is empty and it does not refresh.
@@ -1814,9 +2019,20 @@ const (
 type ServerOptionValues struct {
 	backspace                   OptionValue[string]
 	bufferLimit                 OptionValue[int64]
+	clearOnAttach               OptionValue[bool]
 	codepointWidths             OptionValue[SparseArray[string]]
 	commandAlias                OptionValue[SparseArray[string]]
 	copyCommand                 OptionValue[string]
+	darkThemeBlack              OptionValue[string]
+	darkThemeBlue               OptionValue[string]
+	darkThemeCyan               OptionValue[string]
+	darkThemeDarkGrey           OptionValue[string]
+	darkThemeGreen              OptionValue[string]
+	darkThemeLightGrey          OptionValue[string]
+	darkThemeMagenta            OptionValue[string]
+	darkThemeRed                OptionValue[string]
+	darkThemeWhite              OptionValue[string]
+	darkThemeYellow             OptionValue[string]
 	defaultClientCommand        OptionValue[string]
 	defaultTerminal             OptionValue[string]
 	editor                      OptionValue[string]
@@ -1829,12 +2045,23 @@ type ServerOptionValues struct {
 	getClipboard                OptionValue[GetClipboard]
 	historyFile                 OptionValue[string]
 	inputBufferSize             OptionValue[int64]
+	lightThemeBlack             OptionValue[string]
+	lightThemeBlue              OptionValue[string]
+	lightThemeCyan              OptionValue[string]
+	lightThemeDarkGrey          OptionValue[string]
+	lightThemeGreen             OptionValue[string]
+	lightThemeLightGrey         OptionValue[string]
+	lightThemeMagenta           OptionValue[string]
+	lightThemeRed               OptionValue[string]
+	lightThemeWhite             OptionValue[string]
+	lightThemeYellow            OptionValue[string]
 	messageLimit                OptionValue[int64]
 	prefixTimeout               OptionValue[time.Duration]
 	promptHistoryLimit          OptionValue[int64]
 	setClipboard                OptionValue[SetClipboard]
 	terminalFeatures            OptionValue[SparseArray[string]]
 	terminalOverrides           OptionValue[SparseArray[string]]
+	theme                       OptionValue[Theme]
 	userKeys                    OptionValue[SparseArray[string]]
 	variationSelectorAlwaysWide OptionValue[bool]
 }
@@ -1846,6 +2073,10 @@ func (v ServerOptionValues) Backspace() OptionValue[string] { return v.backspace
 // BufferLimit returns materialized "buffer-limit" as [OptionValue] with value type OptionValue[int64] from server option values; it does not query tmux.
 // Available as NUMBER; set it with [Server.SetBufferLimit].
 func (v ServerOptionValues) BufferLimit() OptionValue[int64] { return v.bufferLimit }
+
+// ClearOnAttach returns materialized "clear-on-attach" as [OptionValue] with value type OptionValue[bool] from server option values; it does not query tmux.
+// Available as FLAG since tmux 3.8; set it with [Server.SetClearOnAttach].
+func (v ServerOptionValues) ClearOnAttach() OptionValue[bool] { return v.clearOnAttach }
 
 // CodepointWidths returns materialized "codepoint-widths" as [OptionValue] with value type OptionValue[SparseArray[string]] from server option values; it does not query tmux.
 // Available as STRING since tmux 3.6; set it with [Server.SetCodepointWidths].
@@ -1862,6 +2093,46 @@ func (v ServerOptionValues) CommandAlias() OptionValue[SparseArray[string]] { re
 // CopyCommand returns materialized "copy-command" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
 // Available as STRING; set it with [Server.SetCopyCommand].
 func (v ServerOptionValues) CopyCommand() OptionValue[string] { return v.copyCommand }
+
+// DarkThemeBlack returns materialized "dark-theme-black" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeBlack].
+func (v ServerOptionValues) DarkThemeBlack() OptionValue[string] { return v.darkThemeBlack }
+
+// DarkThemeBlue returns materialized "dark-theme-blue" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeBlue].
+func (v ServerOptionValues) DarkThemeBlue() OptionValue[string] { return v.darkThemeBlue }
+
+// DarkThemeCyan returns materialized "dark-theme-cyan" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeCyan].
+func (v ServerOptionValues) DarkThemeCyan() OptionValue[string] { return v.darkThemeCyan }
+
+// DarkThemeDarkGrey returns materialized "dark-theme-dark-grey" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeDarkGrey].
+func (v ServerOptionValues) DarkThemeDarkGrey() OptionValue[string] { return v.darkThemeDarkGrey }
+
+// DarkThemeGreen returns materialized "dark-theme-green" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeGreen].
+func (v ServerOptionValues) DarkThemeGreen() OptionValue[string] { return v.darkThemeGreen }
+
+// DarkThemeLightGrey returns materialized "dark-theme-light-grey" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeLightGrey].
+func (v ServerOptionValues) DarkThemeLightGrey() OptionValue[string] { return v.darkThemeLightGrey }
+
+// DarkThemeMagenta returns materialized "dark-theme-magenta" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeMagenta].
+func (v ServerOptionValues) DarkThemeMagenta() OptionValue[string] { return v.darkThemeMagenta }
+
+// DarkThemeRed returns materialized "dark-theme-red" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeRed].
+func (v ServerOptionValues) DarkThemeRed() OptionValue[string] { return v.darkThemeRed }
+
+// DarkThemeWhite returns materialized "dark-theme-white" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeWhite].
+func (v ServerOptionValues) DarkThemeWhite() OptionValue[string] { return v.darkThemeWhite }
+
+// DarkThemeYellow returns materialized "dark-theme-yellow" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeYellow].
+func (v ServerOptionValues) DarkThemeYellow() OptionValue[string] { return v.darkThemeYellow }
 
 // DefaultClientCommand returns materialized "default-client-command" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
 // Available as COMMAND since tmux 3.6; set it with [Server.SetDefaultClientCommand].
@@ -1913,6 +2184,46 @@ func (v ServerOptionValues) HistoryFile() OptionValue[string] { return v.history
 // Available as NUMBER since tmux 3.6; set it with [Server.SetInputBufferSize].
 func (v ServerOptionValues) InputBufferSize() OptionValue[int64] { return v.inputBufferSize }
 
+// LightThemeBlack returns materialized "light-theme-black" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeBlack].
+func (v ServerOptionValues) LightThemeBlack() OptionValue[string] { return v.lightThemeBlack }
+
+// LightThemeBlue returns materialized "light-theme-blue" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeBlue].
+func (v ServerOptionValues) LightThemeBlue() OptionValue[string] { return v.lightThemeBlue }
+
+// LightThemeCyan returns materialized "light-theme-cyan" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeCyan].
+func (v ServerOptionValues) LightThemeCyan() OptionValue[string] { return v.lightThemeCyan }
+
+// LightThemeDarkGrey returns materialized "light-theme-dark-grey" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeDarkGrey].
+func (v ServerOptionValues) LightThemeDarkGrey() OptionValue[string] { return v.lightThemeDarkGrey }
+
+// LightThemeGreen returns materialized "light-theme-green" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeGreen].
+func (v ServerOptionValues) LightThemeGreen() OptionValue[string] { return v.lightThemeGreen }
+
+// LightThemeLightGrey returns materialized "light-theme-light-grey" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeLightGrey].
+func (v ServerOptionValues) LightThemeLightGrey() OptionValue[string] { return v.lightThemeLightGrey }
+
+// LightThemeMagenta returns materialized "light-theme-magenta" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeMagenta].
+func (v ServerOptionValues) LightThemeMagenta() OptionValue[string] { return v.lightThemeMagenta }
+
+// LightThemeRed returns materialized "light-theme-red" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeRed].
+func (v ServerOptionValues) LightThemeRed() OptionValue[string] { return v.lightThemeRed }
+
+// LightThemeWhite returns materialized "light-theme-white" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeWhite].
+func (v ServerOptionValues) LightThemeWhite() OptionValue[string] { return v.lightThemeWhite }
+
+// LightThemeYellow returns materialized "light-theme-yellow" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeYellow].
+func (v ServerOptionValues) LightThemeYellow() OptionValue[string] { return v.lightThemeYellow }
+
 // MessageLimit returns materialized "message-limit" as [OptionValue] with value type OptionValue[int64] from server option values; it does not query tmux.
 // Available as NUMBER; set it with [Server.SetMessageLimit].
 func (v ServerOptionValues) MessageLimit() OptionValue[int64] { return v.messageLimit }
@@ -1943,6 +2254,10 @@ func (v ServerOptionValues) TerminalOverrides() OptionValue[SparseArray[string]]
 	return v.terminalOverrides
 }
 
+// Theme returns materialized "theme" as [OptionValue] with value type OptionValue[Theme] from server option values; it does not query tmux.
+// Available as CHOICE since tmux 3.8 (choices: "detect", "terminal", "light", "dark"); set it with [Server.SetTheme].
+func (v ServerOptionValues) Theme() OptionValue[Theme] { return v.theme }
+
 // UserKeys returns materialized "user-keys" as [OptionValue] with value type OptionValue[SparseArray[string]] from server option values; it does not query tmux.
 // Available as STRING; set it with [Server.SetUserKeys].
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
@@ -1962,12 +2277,34 @@ func newServerOptionValues(values []decodedOptionValue) ServerOptionValues {
 			result.backspace = optionValueFromDecoded(value.stringValue, value.origin)
 		case "buffer-limit":
 			result.bufferLimit = optionValueFromDecoded(value.int64Value, value.origin)
+		case "clear-on-attach":
+			result.clearOnAttach = optionValueFromDecoded(value.boolValue, value.origin)
 		case "codepoint-widths":
 			result.codepointWidths = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "command-alias":
 			result.commandAlias = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "copy-command":
 			result.copyCommand = optionValueFromDecoded(value.stringValue, value.origin)
+		case "dark-theme-black":
+			result.darkThemeBlack = optionValueFromDecoded(value.stringValue, value.origin)
+		case "dark-theme-blue":
+			result.darkThemeBlue = optionValueFromDecoded(value.stringValue, value.origin)
+		case "dark-theme-cyan":
+			result.darkThemeCyan = optionValueFromDecoded(value.stringValue, value.origin)
+		case "dark-theme-dark-grey":
+			result.darkThemeDarkGrey = optionValueFromDecoded(value.stringValue, value.origin)
+		case "dark-theme-green":
+			result.darkThemeGreen = optionValueFromDecoded(value.stringValue, value.origin)
+		case "dark-theme-light-grey":
+			result.darkThemeLightGrey = optionValueFromDecoded(value.stringValue, value.origin)
+		case "dark-theme-magenta":
+			result.darkThemeMagenta = optionValueFromDecoded(value.stringValue, value.origin)
+		case "dark-theme-red":
+			result.darkThemeRed = optionValueFromDecoded(value.stringValue, value.origin)
+		case "dark-theme-white":
+			result.darkThemeWhite = optionValueFromDecoded(value.stringValue, value.origin)
+		case "dark-theme-yellow":
+			result.darkThemeYellow = optionValueFromDecoded(value.stringValue, value.origin)
 		case "default-client-command":
 			result.defaultClientCommand = optionValueFromDecoded(value.stringValue, value.origin)
 		case "default-terminal":
@@ -1992,6 +2329,26 @@ func newServerOptionValues(values []decodedOptionValue) ServerOptionValues {
 			result.historyFile = optionValueFromDecoded(value.stringValue, value.origin)
 		case "input-buffer-size":
 			result.inputBufferSize = optionValueFromDecoded(value.int64Value, value.origin)
+		case "light-theme-black":
+			result.lightThemeBlack = optionValueFromDecoded(value.stringValue, value.origin)
+		case "light-theme-blue":
+			result.lightThemeBlue = optionValueFromDecoded(value.stringValue, value.origin)
+		case "light-theme-cyan":
+			result.lightThemeCyan = optionValueFromDecoded(value.stringValue, value.origin)
+		case "light-theme-dark-grey":
+			result.lightThemeDarkGrey = optionValueFromDecoded(value.stringValue, value.origin)
+		case "light-theme-green":
+			result.lightThemeGreen = optionValueFromDecoded(value.stringValue, value.origin)
+		case "light-theme-light-grey":
+			result.lightThemeLightGrey = optionValueFromDecoded(value.stringValue, value.origin)
+		case "light-theme-magenta":
+			result.lightThemeMagenta = optionValueFromDecoded(value.stringValue, value.origin)
+		case "light-theme-red":
+			result.lightThemeRed = optionValueFromDecoded(value.stringValue, value.origin)
+		case "light-theme-white":
+			result.lightThemeWhite = optionValueFromDecoded(value.stringValue, value.origin)
+		case "light-theme-yellow":
+			result.lightThemeYellow = optionValueFromDecoded(value.stringValue, value.origin)
 		case "message-limit":
 			result.messageLimit = optionValueFromDecoded(value.int64Value, value.origin)
 		case "prefix-timeout":
@@ -2004,6 +2361,8 @@ func newServerOptionValues(values []decodedOptionValue) ServerOptionValues {
 			result.terminalFeatures = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "terminal-overrides":
 			result.terminalOverrides = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "theme":
+			result.theme = optionValueFromDecoded(Theme(value.stringValue), value.origin)
 		case "user-keys":
 			result.userKeys = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "variation-selector-always-wide":
@@ -2017,60 +2376,61 @@ func newServerOptionValues(values []decodedOptionValue) ServerOptionValues {
 // Obtain it with [Session.Options] or [GlobalSessionScope.Options]. [OptionValue.Get] reports presence and [OptionValue.Origin] reports inheritance.
 // Use [Session.RawOption] or [GlobalSessionScope.RawOption] for caller-named or undecoded values.
 type SessionOptionValues struct {
-	activityAction           OptionValue[ActivityAction]
-	assumePasteTime          OptionValue[time.Duration]
-	baseIndex                OptionValue[int64]
-	bellAction               OptionValue[BellAction]
-	defaultCommand           OptionValue[string]
-	defaultShell             OptionValue[string]
-	defaultSize              OptionValue[string]
-	destroyUnattached        OptionValue[DestroyUnattached]
-	detachOnDestroy          OptionValue[DetachOnDestroy]
-	displayPanesActiveColour OptionValue[string]
-	displayPanesColour       OptionValue[string]
-	displayPanesTime         OptionValue[time.Duration]
-	displayTime              OptionValue[time.Duration]
-	focusFollowsMouse        OptionValue[bool]
-	historyLimit             OptionValue[int64]
-	initialRepeatTime        OptionValue[time.Duration]
-	keyTable                 OptionValue[string]
-	lockAfterTime            OptionValue[time.Duration]
-	lockCommand              OptionValue[string]
-	messageCommandStyle      OptionValue[string]
-	messageFormat            OptionValue[string]
-	messageLine              OptionValue[MessageLine]
-	messageStyle             OptionValue[string]
-	mouse                    OptionValue[bool]
-	prefix                   OptionValue[string]
-	prefix2                  OptionValue[string]
-	promptCommandCursorStyle OptionValue[PromptCommandCursorStyle]
-	promptCursorColour       OptionValue[string]
-	promptCursorStyle        OptionValue[PromptCursorStyle]
-	renumberWindows          OptionValue[bool]
-	repeatTime               OptionValue[time.Duration]
-	setTitles                OptionValue[bool]
-	setTitlesString          OptionValue[string]
-	silenceAction            OptionValue[SilenceAction]
-	status                   OptionValue[Status]
-	statusBG                 OptionValue[string]
-	statusFG                 OptionValue[string]
-	statusFormat             OptionValue[SparseArray[string]]
-	statusInterval           OptionValue[time.Duration]
-	statusJustify            OptionValue[StatusJustify]
-	statusKeys               OptionValue[StatusKeys]
-	statusLeft               OptionValue[string]
-	statusLeftLength         OptionValue[int64]
-	statusLeftStyle          OptionValue[string]
-	statusPosition           OptionValue[StatusPosition]
-	statusRight              OptionValue[string]
-	statusRightLength        OptionValue[int64]
-	statusRightStyle         OptionValue[string]
-	statusStyle              OptionValue[string]
-	updateEnvironment        OptionValue[SparseArray[string]]
-	visualActivity           OptionValue[VisualActivity]
-	visualBell               OptionValue[VisualBell]
-	visualSilence            OptionValue[VisualSilence]
-	wordSeparators           OptionValue[string]
+	activityAction            OptionValue[ActivityAction]
+	assumePasteTime           OptionValue[time.Duration]
+	baseIndex                 OptionValue[int64]
+	bellAction                OptionValue[BellAction]
+	defaultCommand            OptionValue[string]
+	defaultShell              OptionValue[string]
+	defaultSize               OptionValue[string]
+	destroyUnattached         OptionValue[DestroyUnattached]
+	detachOnDestroy           OptionValue[DetachOnDestroy]
+	displayPanesActiveColour  OptionValue[string]
+	displayPanesColour        OptionValue[string]
+	displayPanesTime          OptionValue[time.Duration]
+	displayTime               OptionValue[time.Duration]
+	focusFollowsMouse         OptionValue[bool]
+	historyLimit              OptionValue[int64]
+	initialRepeatTime         OptionValue[time.Duration]
+	keyTable                  OptionValue[string]
+	lockAfterTime             OptionValue[time.Duration]
+	lockCommand               OptionValue[string]
+	messageCommandStyle       OptionValue[string]
+	messageFormat             OptionValue[string]
+	messageLine               OptionValue[MessageLine]
+	messageStyle              OptionValue[string]
+	mouse                     OptionValue[bool]
+	prefix                    OptionValue[string]
+	prefix2                   OptionValue[string]
+	promptCommandCursorColour OptionValue[string]
+	promptCommandCursorStyle  OptionValue[PromptCommandCursorStyle]
+	promptCursorColour        OptionValue[string]
+	promptCursorStyle         OptionValue[PromptCursorStyle]
+	renumberWindows           OptionValue[bool]
+	repeatTime                OptionValue[time.Duration]
+	setTitles                 OptionValue[bool]
+	setTitlesString           OptionValue[string]
+	silenceAction             OptionValue[SilenceAction]
+	status                    OptionValue[Status]
+	statusBG                  OptionValue[string]
+	statusFG                  OptionValue[string]
+	statusFormat              OptionValue[SparseArray[string]]
+	statusInterval            OptionValue[time.Duration]
+	statusJustify             OptionValue[StatusJustify]
+	statusKeys                OptionValue[StatusKeys]
+	statusLeft                OptionValue[string]
+	statusLeftLength          OptionValue[int64]
+	statusLeftStyle           OptionValue[string]
+	statusPosition            OptionValue[StatusPosition]
+	statusRight               OptionValue[string]
+	statusRightLength         OptionValue[int64]
+	statusRightStyle          OptionValue[string]
+	statusStyle               OptionValue[string]
+	updateEnvironment         OptionValue[SparseArray[string]]
+	visualActivity            OptionValue[VisualActivity]
+	visualBell                OptionValue[VisualBell]
+	visualSilence             OptionValue[VisualSilence]
+	wordSeparators            OptionValue[string]
 }
 
 // ActivityAction returns materialized "activity-action" as [OptionValue] with value type OptionValue[ActivityAction] from session option values; it does not query tmux.
@@ -2112,17 +2472,17 @@ func (v SessionOptionValues) DestroyUnattached() OptionValue[DestroyUnattached] 
 func (v SessionOptionValues) DetachOnDestroy() OptionValue[DetachOnDestroy] { return v.detachOnDestroy }
 
 // DisplayPanesActiveColour returns materialized "display-panes-active-colour" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as COLOUR; set it with [Session.SetDisplayPanesActiveColour] or [GlobalSessionScope.SetDisplayPanesActiveColour].
+// Available as COLOUR before tmux 3.8; set it with [Session.SetDisplayPanesActiveColour] or [GlobalSessionScope.SetDisplayPanesActiveColour].
 func (v SessionOptionValues) DisplayPanesActiveColour() OptionValue[string] {
 	return v.displayPanesActiveColour
 }
 
 // DisplayPanesColour returns materialized "display-panes-colour" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as COLOUR; set it with [Session.SetDisplayPanesColour] or [GlobalSessionScope.SetDisplayPanesColour].
+// Available as COLOUR before tmux 3.8; set it with [Session.SetDisplayPanesColour] or [GlobalSessionScope.SetDisplayPanesColour].
 func (v SessionOptionValues) DisplayPanesColour() OptionValue[string] { return v.displayPanesColour }
 
 // DisplayPanesTime returns materialized "display-panes-time" as [OptionValue] with value type OptionValue[time.Duration] from session option values; it does not query tmux.
-// Available as NUMBER; set it with [Session.SetDisplayPanesTime] or [GlobalSessionScope.SetDisplayPanesTime].
+// Available as NUMBER before tmux 3.8; set it with [Session.SetDisplayPanesTime] or [GlobalSessionScope.SetDisplayPanesTime].
 func (v SessionOptionValues) DisplayPanesTime() OptionValue[time.Duration] { return v.displayPanesTime }
 
 // DisplayTime returns materialized "display-time" as [OptionValue] with value type OptionValue[time.Duration] from session option values; it does not query tmux.
@@ -2185,6 +2545,12 @@ func (v SessionOptionValues) Prefix() OptionValue[string] { return v.prefix }
 // Available as KEY; set it with [Session.SetPrefix2] or [GlobalSessionScope.SetPrefix2].
 func (v SessionOptionValues) Prefix2() OptionValue[string] { return v.prefix2 }
 
+// PromptCommandCursorColour returns materialized "prompt-command-cursor-colour" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Session.SetPromptCommandCursorColour] or [GlobalSessionScope.SetPromptCommandCursorColour].
+func (v SessionOptionValues) PromptCommandCursorColour() OptionValue[string] {
+	return v.promptCommandCursorColour
+}
+
 // PromptCommandCursorStyle returns materialized "prompt-command-cursor-style" as [OptionValue] with value type OptionValue[PromptCommandCursorStyle] from session option values; it does not query tmux.
 // Available as CHOICE since tmux 3.7 (choices: "default", "blinking-block", "block", "blinking-underline", "underline", "blinking-bar", "bar"); set it with [Session.SetPromptCommandCursorStyle] or [GlobalSessionScope.SetPromptCommandCursorStyle].
 func (v SessionOptionValues) PromptCommandCursorStyle() OptionValue[PromptCommandCursorStyle] {
@@ -2192,7 +2558,7 @@ func (v SessionOptionValues) PromptCommandCursorStyle() OptionValue[PromptComman
 }
 
 // PromptCursorColour returns materialized "prompt-cursor-colour" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as COLOUR since tmux 3.6; set it with [Session.SetPromptCursorColour] or [GlobalSessionScope.SetPromptCursorColour].
+// Available as COLOUR since tmux 3.6; STRING since tmux 3.8; set it with [Session.SetPromptCursorColour] or [GlobalSessionScope.SetPromptCursorColour].
 func (v SessionOptionValues) PromptCursorColour() OptionValue[string] { return v.promptCursorColour }
 
 // PromptCursorStyle returns materialized "prompt-cursor-style" as [OptionValue] with value type OptionValue[PromptCursorStyle] from session option values; it does not query tmux.
@@ -2364,6 +2730,8 @@ func newSessionOptionValues(values []decodedOptionValue) SessionOptionValues {
 			result.prefix = optionValueFromDecoded(value.stringValue, value.origin)
 		case "prefix2":
 			result.prefix2 = optionValueFromDecoded(value.stringValue, value.origin)
+		case "prompt-command-cursor-colour":
+			result.promptCommandCursorColour = optionValueFromDecoded(value.stringValue, value.origin)
 		case "prompt-command-cursor-style":
 			result.promptCommandCursorStyle = optionValueFromDecoded(PromptCommandCursorStyle(value.stringValue), value.origin)
 		case "prompt-cursor-colour":
@@ -2439,6 +2807,7 @@ type WindowOptionValues struct {
 	clockModeColour                OptionValue[string]
 	clockModeStyle                 OptionValue[ClockModeStyle]
 	copyModeCurrentLineNumberStyle OptionValue[string]
+	copyModeCurrentLineStyle       OptionValue[string]
 	copyModeCurrentMatchStyle      OptionValue[string]
 	copyModeLineNumberStyle        OptionValue[string]
 	copyModeLineNumbers            OptionValue[CopyModeLineNumbers]
@@ -2449,6 +2818,11 @@ type WindowOptionValues struct {
 	copyModeSelectionStyle         OptionValue[string]
 	cursorColour                   OptionValue[string]
 	cursorStyle                    OptionValue[CursorStyle]
+	displayPanesActiveColour       OptionValue[string]
+	displayPanesBorderStyle        OptionValue[string]
+	displayPanesColour             OptionValue[string]
+	displayPanesFormat             OptionValue[string]
+	displayPanesTime               OptionValue[time.Duration]
 	fillCharacter                  OptionValue[string]
 	mainPaneHeight                 OptionValue[string]
 	mainPaneWidth                  OptionValue[string]
@@ -2474,6 +2848,7 @@ type WindowOptionValues struct {
 	paneScrollbars                 OptionValue[PaneScrollbars]
 	paneScrollbarsPosition         OptionValue[PaneScrollbarsPosition]
 	paneScrollbarsStyle            OptionValue[string]
+	paneScrollbarsTimeout          OptionValue[time.Duration]
 	paneStatusCurrentStyle         OptionValue[string]
 	paneStatusStyle                OptionValue[string]
 	popupBorderLines               OptionValue[PopupBorderLines]
@@ -2484,10 +2859,13 @@ type WindowOptionValues struct {
 	scrollOnClear                  OptionValue[bool]
 	sessionStatusCurrentStyle      OptionValue[string]
 	sessionStatusStyle             OptionValue[string]
+	switchModeMatchStyle           OptionValue[string]
 	synchronizePanes               OptionValue[bool]
 	tiledLayoutMaxColumns          OptionValue[int64]
+	treeModeBorderStyle            OptionValue[string]
 	treeModePreviewFormat          OptionValue[string]
 	treeModePreviewStyle           OptionValue[string]
+	treeModeSelectionStyle         OptionValue[string]
 	windowActiveStyle              OptionValue[string]
 	windowPaneCurrentStatusFormat  OptionValue[string]
 	windowPaneStatusFormat         OptionValue[string]
@@ -2538,7 +2916,7 @@ func (v WindowOptionValues) AutomaticRenameFormat() OptionValue[string] {
 }
 
 // ClockModeColour returns materialized "clock-mode-colour" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as COLOUR; set it with [Window.SetClockModeColour] or [GlobalWindowScope.SetClockModeColour].
+// Available as COLOUR; STRING since tmux 3.8; set it with [Window.SetClockModeColour] or [GlobalWindowScope.SetClockModeColour].
 func (v WindowOptionValues) ClockModeColour() OptionValue[string] { return v.clockModeColour }
 
 // ClockModeStyle returns materialized "clock-mode-style" as [OptionValue] with value type OptionValue[ClockModeStyle] from window option values; it does not query tmux.
@@ -2550,6 +2928,13 @@ func (v WindowOptionValues) ClockModeStyle() OptionValue[ClockModeStyle] { retur
 // It is a style option.
 func (v WindowOptionValues) CopyModeCurrentLineNumberStyle() OptionValue[string] {
 	return v.copyModeCurrentLineNumberStyle
+}
+
+// CopyModeCurrentLineStyle returns materialized "copy-mode-current-line-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Window.SetCopyModeCurrentLineStyle] or [GlobalWindowScope.SetCopyModeCurrentLineStyle].
+// It is a style option.
+func (v WindowOptionValues) CopyModeCurrentLineStyle() OptionValue[string] {
+	return v.copyModeCurrentLineStyle
 }
 
 // CopyModeCurrentMatchStyle returns materialized "copy-mode-current-match-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
@@ -2603,12 +2988,37 @@ func (v WindowOptionValues) CopyModeSelectionStyle() OptionValue[string] {
 }
 
 // CursorColour returns materialized "cursor-colour" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as COLOUR; set it with [Window.SetCursorColour] or [GlobalWindowScope.SetCursorColour].
+// Available as COLOUR; STRING since tmux 3.8; set it with [Window.SetCursorColour] or [GlobalWindowScope.SetCursorColour].
 func (v WindowOptionValues) CursorColour() OptionValue[string] { return v.cursorColour }
 
 // CursorStyle returns materialized "cursor-style" as [OptionValue] with value type OptionValue[CursorStyle] from window option values; it does not query tmux.
 // Available as CHOICE (choices: "default", "blinking-block", "block", "blinking-underline", "underline", "blinking-bar", "bar"); set it with [Window.SetCursorStyle] or [GlobalWindowScope.SetCursorStyle].
 func (v WindowOptionValues) CursorStyle() OptionValue[CursorStyle] { return v.cursorStyle }
+
+// DisplayPanesActiveColour returns materialized "display-panes-active-colour" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Window.SetDisplayPanesActiveColour] or [GlobalWindowScope.SetDisplayPanesActiveColour].
+func (v WindowOptionValues) DisplayPanesActiveColour() OptionValue[string] {
+	return v.displayPanesActiveColour
+}
+
+// DisplayPanesBorderStyle returns materialized "display-panes-border-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Window.SetDisplayPanesBorderStyle] or [GlobalWindowScope.SetDisplayPanesBorderStyle].
+// It is a style option.
+func (v WindowOptionValues) DisplayPanesBorderStyle() OptionValue[string] {
+	return v.displayPanesBorderStyle
+}
+
+// DisplayPanesColour returns materialized "display-panes-colour" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Window.SetDisplayPanesColour] or [GlobalWindowScope.SetDisplayPanesColour].
+func (v WindowOptionValues) DisplayPanesColour() OptionValue[string] { return v.displayPanesColour }
+
+// DisplayPanesFormat returns materialized "display-panes-format" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Window.SetDisplayPanesFormat] or [GlobalWindowScope.SetDisplayPanesFormat].
+func (v WindowOptionValues) DisplayPanesFormat() OptionValue[string] { return v.displayPanesFormat }
+
+// DisplayPanesTime returns materialized "display-panes-time" as [OptionValue] with value type OptionValue[time.Duration] from window option values; it does not query tmux.
+// Available as NUMBER since tmux 3.8; set it with [Window.SetDisplayPanesTime] or [GlobalWindowScope.SetDisplayPanesTime].
+func (v WindowOptionValues) DisplayPanesTime() OptionValue[time.Duration] { return v.displayPanesTime }
 
 // FillCharacter returns materialized "fill-character" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
 // Available as STRING; set it with [Window.SetFillCharacter] or [GlobalWindowScope.SetFillCharacter].
@@ -2692,11 +3102,11 @@ func (v WindowOptionValues) PaneBorderIndicators() OptionValue[PaneBorderIndicat
 }
 
 // PaneBorderLines returns materialized "pane-border-lines" as [OptionValue] with value type OptionValue[PaneBorderLines] from window option values; it does not query tmux.
-// Available as CHOICE (choices: "single", "double", "heavy", "simple", "number"); CHOICE since tmux 3.6 (choices: "single", "double", "heavy", "simple", "number", "spaces"); set it with [Window.SetPaneBorderLines] or [GlobalWindowScope.SetPaneBorderLines].
+// Available as CHOICE (choices: "single", "double", "heavy", "simple", "number"); CHOICE since tmux 3.6 (choices: "single", "double", "heavy", "simple", "number", "spaces"); CHOICE since tmux 3.8 (choices: "single", "double", "heavy", "simple", "number", "spaces", "none"); set it with [Window.SetPaneBorderLines] or [GlobalWindowScope.SetPaneBorderLines].
 func (v WindowOptionValues) PaneBorderLines() OptionValue[PaneBorderLines] { return v.paneBorderLines }
 
 // PaneBorderStatus returns materialized "pane-border-status" as [OptionValue] with value type OptionValue[PaneBorderStatus] from window option values; it does not query tmux.
-// Available as CHOICE (choices: "off", "top", "bottom"); set it with [Window.SetPaneBorderStatus] or [GlobalWindowScope.SetPaneBorderStatus].
+// Available as CHOICE (choices: "off", "top", "bottom"); CHOICE since tmux 3.8 (choices: "off", "top", "bottom", "top-floating", "bottom-floating"); set it with [Window.SetPaneBorderStatus] or [GlobalWindowScope.SetPaneBorderStatus].
 func (v WindowOptionValues) PaneBorderStatus() OptionValue[PaneBorderStatus] {
 	return v.paneBorderStatus
 }
@@ -2712,7 +3122,7 @@ func (v WindowOptionValues) PaneBorderStyle() OptionValue[string] { return v.pan
 func (v WindowOptionValues) PaneColours() OptionValue[SparseArray[string]] { return v.paneColours }
 
 // PaneScrollbars returns materialized "pane-scrollbars" as [OptionValue] with value type OptionValue[PaneScrollbars] from window option values; it does not query tmux.
-// Available as CHOICE since tmux 3.6 (choices: "off", "modal", "on"); set it with [Window.SetPaneScrollbars] or [GlobalWindowScope.SetPaneScrollbars].
+// Available as CHOICE since tmux 3.6 (choices: "off", "modal", "on"); CHOICE since tmux 3.8 (choices: "off", "modal", "on", "auto-hide"); set it with [Window.SetPaneScrollbars] or [GlobalWindowScope.SetPaneScrollbars].
 func (v WindowOptionValues) PaneScrollbars() OptionValue[PaneScrollbars] { return v.paneScrollbars }
 
 // PaneScrollbarsPosition returns materialized "pane-scrollbars-position" as [OptionValue] with value type OptionValue[PaneScrollbarsPosition] from window option values; it does not query tmux.
@@ -2725,6 +3135,12 @@ func (v WindowOptionValues) PaneScrollbarsPosition() OptionValue[PaneScrollbarsP
 // Available as STRING since tmux 3.6; set it with [Window.SetPaneScrollbarsStyle] or [GlobalWindowScope.SetPaneScrollbarsStyle].
 // It is a style option.
 func (v WindowOptionValues) PaneScrollbarsStyle() OptionValue[string] { return v.paneScrollbarsStyle }
+
+// PaneScrollbarsTimeout returns materialized "pane-scrollbars-timeout" as [OptionValue] with value type OptionValue[time.Duration] from window option values; it does not query tmux.
+// Available as NUMBER since tmux 3.8; set it with [Window.SetPaneScrollbarsTimeout] or [GlobalWindowScope.SetPaneScrollbarsTimeout].
+func (v WindowOptionValues) PaneScrollbarsTimeout() OptionValue[time.Duration] {
+	return v.paneScrollbarsTimeout
+}
 
 // PaneStatusCurrentStyle returns materialized "pane-status-current-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
 // Available as STRING since tmux 3.6; set it with [Window.SetPaneStatusCurrentStyle] or [GlobalWindowScope.SetPaneStatusCurrentStyle].
@@ -2755,7 +3171,7 @@ func (v WindowOptionValues) PopupBorderStyle() OptionValue[string] { return v.po
 func (v WindowOptionValues) PopupStyle() OptionValue[string] { return v.popupStyle }
 
 // RemainOnExit returns materialized "remain-on-exit" as [OptionValue] with value type OptionValue[RemainOnExit] from window option values; it does not query tmux.
-// Available as CHOICE (choices: "off", "on", "failed"); CHOICE since tmux 3.7 (choices: "off", "on", "failed", "key"); set it with [Window.SetRemainOnExit] or [GlobalWindowScope.SetRemainOnExit].
+// Available as CHOICE (choices: "off", "on", "failed"); CHOICE since tmux 3.7 (choices: "off", "on", "failed", "key"); CHOICE since tmux 3.8 (choices: "off", "on", "failed", "key", "failed-key"); set it with [Window.SetRemainOnExit] or [GlobalWindowScope.SetRemainOnExit].
 func (v WindowOptionValues) RemainOnExit() OptionValue[RemainOnExit] { return v.remainOnExit }
 
 // RemainOnExitFormat returns materialized "remain-on-exit-format" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
@@ -2778,6 +3194,11 @@ func (v WindowOptionValues) SessionStatusCurrentStyle() OptionValue[string] {
 // It is a style option.
 func (v WindowOptionValues) SessionStatusStyle() OptionValue[string] { return v.sessionStatusStyle }
 
+// SwitchModeMatchStyle returns materialized "switch-mode-match-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Window.SetSwitchModeMatchStyle] or [GlobalWindowScope.SetSwitchModeMatchStyle].
+// It is a style option.
+func (v WindowOptionValues) SwitchModeMatchStyle() OptionValue[string] { return v.switchModeMatchStyle }
+
 // SynchronizePanes returns materialized "synchronize-panes" as [OptionValue] with value type OptionValue[bool] from window option values; it does not query tmux.
 // Available as FLAG; set it with [Window.SetSynchronizePanes] or [GlobalWindowScope.SetSynchronizePanes].
 func (v WindowOptionValues) SynchronizePanes() OptionValue[bool] { return v.synchronizePanes }
@@ -2787,6 +3208,11 @@ func (v WindowOptionValues) SynchronizePanes() OptionValue[bool] { return v.sync
 func (v WindowOptionValues) TiledLayoutMaxColumns() OptionValue[int64] {
 	return v.tiledLayoutMaxColumns
 }
+
+// TreeModeBorderStyle returns materialized "tree-mode-border-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Window.SetTreeModeBorderStyle] or [GlobalWindowScope.SetTreeModeBorderStyle].
+// It is a style option.
+func (v WindowOptionValues) TreeModeBorderStyle() OptionValue[string] { return v.treeModeBorderStyle }
 
 // TreeModePreviewFormat returns materialized "tree-mode-preview-format" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
 // Available as STRING since tmux 3.7; set it with [Window.SetTreeModePreviewFormat] or [GlobalWindowScope.SetTreeModePreviewFormat].
@@ -2798,6 +3224,13 @@ func (v WindowOptionValues) TreeModePreviewFormat() OptionValue[string] {
 // Available as STRING since tmux 3.7; set it with [Window.SetTreeModePreviewStyle] or [GlobalWindowScope.SetTreeModePreviewStyle].
 // It is a style option.
 func (v WindowOptionValues) TreeModePreviewStyle() OptionValue[string] { return v.treeModePreviewStyle }
+
+// TreeModeSelectionStyle returns materialized "tree-mode-selection-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Window.SetTreeModeSelectionStyle] or [GlobalWindowScope.SetTreeModeSelectionStyle].
+// It is a style option.
+func (v WindowOptionValues) TreeModeSelectionStyle() OptionValue[string] {
+	return v.treeModeSelectionStyle
+}
 
 // WindowActiveStyle returns materialized "window-active-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
 // Available as STRING; set it with [Window.SetWindowActiveStyle] or [GlobalWindowScope.SetWindowActiveStyle].
@@ -2906,6 +3339,8 @@ func newWindowOptionValues(values []decodedOptionValue) WindowOptionValues {
 			result.clockModeStyle = optionValueFromDecoded(ClockModeStyle(value.stringValue), value.origin)
 		case "copy-mode-current-line-number-style":
 			result.copyModeCurrentLineNumberStyle = optionValueFromDecoded(value.stringValue, value.origin)
+		case "copy-mode-current-line-style":
+			result.copyModeCurrentLineStyle = optionValueFromDecoded(value.stringValue, value.origin)
 		case "copy-mode-current-match-style":
 			result.copyModeCurrentMatchStyle = optionValueFromDecoded(value.stringValue, value.origin)
 		case "copy-mode-line-number-style":
@@ -2926,6 +3361,16 @@ func newWindowOptionValues(values []decodedOptionValue) WindowOptionValues {
 			result.cursorColour = optionValueFromDecoded(value.stringValue, value.origin)
 		case "cursor-style":
 			result.cursorStyle = optionValueFromDecoded(CursorStyle(value.stringValue), value.origin)
+		case "display-panes-active-colour":
+			result.displayPanesActiveColour = optionValueFromDecoded(value.stringValue, value.origin)
+		case "display-panes-border-style":
+			result.displayPanesBorderStyle = optionValueFromDecoded(value.stringValue, value.origin)
+		case "display-panes-colour":
+			result.displayPanesColour = optionValueFromDecoded(value.stringValue, value.origin)
+		case "display-panes-format":
+			result.displayPanesFormat = optionValueFromDecoded(value.stringValue, value.origin)
+		case "display-panes-time":
+			result.displayPanesTime = optionValueFromDecoded(time.Duration(value.int64Value)*time.Millisecond, value.origin)
 		case "fill-character":
 			result.fillCharacter = optionValueFromDecoded(value.stringValue, value.origin)
 		case "main-pane-height":
@@ -2976,6 +3421,8 @@ func newWindowOptionValues(values []decodedOptionValue) WindowOptionValues {
 			result.paneScrollbarsPosition = optionValueFromDecoded(PaneScrollbarsPosition(value.stringValue), value.origin)
 		case "pane-scrollbars-style":
 			result.paneScrollbarsStyle = optionValueFromDecoded(value.stringValue, value.origin)
+		case "pane-scrollbars-timeout":
+			result.paneScrollbarsTimeout = optionValueFromDecoded(time.Duration(value.int64Value)*time.Millisecond, value.origin)
 		case "pane-status-current-style":
 			result.paneStatusCurrentStyle = optionValueFromDecoded(value.stringValue, value.origin)
 		case "pane-status-style":
@@ -2996,14 +3443,20 @@ func newWindowOptionValues(values []decodedOptionValue) WindowOptionValues {
 			result.sessionStatusCurrentStyle = optionValueFromDecoded(value.stringValue, value.origin)
 		case "session-status-style":
 			result.sessionStatusStyle = optionValueFromDecoded(value.stringValue, value.origin)
+		case "switch-mode-match-style":
+			result.switchModeMatchStyle = optionValueFromDecoded(value.stringValue, value.origin)
 		case "synchronize-panes":
 			result.synchronizePanes = optionValueFromDecoded(value.boolValue, value.origin)
 		case "tiled-layout-max-columns":
 			result.tiledLayoutMaxColumns = optionValueFromDecoded(value.int64Value, value.origin)
+		case "tree-mode-border-style":
+			result.treeModeBorderStyle = optionValueFromDecoded(value.stringValue, value.origin)
 		case "tree-mode-preview-format":
 			result.treeModePreviewFormat = optionValueFromDecoded(value.stringValue, value.origin)
 		case "tree-mode-preview-style":
 			result.treeModePreviewStyle = optionValueFromDecoded(value.stringValue, value.origin)
+		case "tree-mode-selection-style":
+			result.treeModeSelectionStyle = optionValueFromDecoded(value.stringValue, value.origin)
 		case "window-active-style":
 			result.windowActiveStyle = optionValueFromDecoded(value.stringValue, value.origin)
 		case "window-pane-current-status-format":
@@ -3052,12 +3505,15 @@ type PaneOptionValues struct {
 	cursorStyle            OptionValue[CursorStyle]
 	paneActiveBorderStyle  OptionValue[string]
 	paneBorderFormat       OptionValue[string]
+	paneBorderLines        OptionValue[PaneBorderLines]
+	paneBorderStatus       OptionValue[PaneBorderStatus]
 	paneBorderStyle        OptionValue[string]
 	paneColours            OptionValue[SparseArray[string]]
 	paneScrollbarsStyle    OptionValue[string]
 	remainOnExit           OptionValue[RemainOnExit]
 	remainOnExitFormat     OptionValue[string]
 	scrollOnClear          OptionValue[bool]
+	switchModeMatchStyle   OptionValue[string]
 	synchronizePanes       OptionValue[bool]
 	treeModePreviewFormat  OptionValue[string]
 	windowActiveStyle      OptionValue[string]
@@ -3087,7 +3543,7 @@ func (v PaneOptionValues) CopyModePositionFormat() OptionValue[string] {
 }
 
 // CursorColour returns materialized "cursor-colour" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
-// Available as COLOUR; set it with [Pane.SetCursorColour].
+// Available as COLOUR; STRING since tmux 3.8; set it with [Pane.SetCursorColour].
 func (v PaneOptionValues) CursorColour() OptionValue[string] { return v.cursorColour }
 
 // CursorStyle returns materialized "cursor-style" as [OptionValue] with value type OptionValue[CursorStyle] from pane option values; it does not query tmux.
@@ -3102,6 +3558,14 @@ func (v PaneOptionValues) PaneActiveBorderStyle() OptionValue[string] { return v
 // PaneBorderFormat returns materialized "pane-border-format" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
 // Available as STRING; set it with [Pane.SetPaneBorderFormat].
 func (v PaneOptionValues) PaneBorderFormat() OptionValue[string] { return v.paneBorderFormat }
+
+// PaneBorderLines returns materialized "pane-border-lines" as [OptionValue] with value type OptionValue[PaneBorderLines] from pane option values; it does not query tmux.
+// Available as CHOICE since tmux 3.8 (choices: "single", "double", "heavy", "simple", "number", "spaces", "none"); set it with [Pane.SetPaneBorderLines].
+func (v PaneOptionValues) PaneBorderLines() OptionValue[PaneBorderLines] { return v.paneBorderLines }
+
+// PaneBorderStatus returns materialized "pane-border-status" as [OptionValue] with value type OptionValue[PaneBorderStatus] from pane option values; it does not query tmux.
+// Available as CHOICE since tmux 3.8 (choices: "off", "top", "bottom", "top-floating", "bottom-floating"); set it with [Pane.SetPaneBorderStatus].
+func (v PaneOptionValues) PaneBorderStatus() OptionValue[PaneBorderStatus] { return v.paneBorderStatus }
 
 // PaneBorderStyle returns materialized "pane-border-style" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
 // Available as STRING since tmux 3.7; set it with [Pane.SetPaneBorderStyle].
@@ -3119,7 +3583,7 @@ func (v PaneOptionValues) PaneColours() OptionValue[SparseArray[string]] { retur
 func (v PaneOptionValues) PaneScrollbarsStyle() OptionValue[string] { return v.paneScrollbarsStyle }
 
 // RemainOnExit returns materialized "remain-on-exit" as [OptionValue] with value type OptionValue[RemainOnExit] from pane option values; it does not query tmux.
-// Available as CHOICE (choices: "off", "on", "failed"); CHOICE since tmux 3.7 (choices: "off", "on", "failed", "key"); set it with [Pane.SetRemainOnExit].
+// Available as CHOICE (choices: "off", "on", "failed"); CHOICE since tmux 3.7 (choices: "off", "on", "failed", "key"); CHOICE since tmux 3.8 (choices: "off", "on", "failed", "key", "failed-key"); set it with [Pane.SetRemainOnExit].
 func (v PaneOptionValues) RemainOnExit() OptionValue[RemainOnExit] { return v.remainOnExit }
 
 // RemainOnExitFormat returns materialized "remain-on-exit-format" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
@@ -3129,6 +3593,11 @@ func (v PaneOptionValues) RemainOnExitFormat() OptionValue[string] { return v.re
 // ScrollOnClear returns materialized "scroll-on-clear" as [OptionValue] with value type OptionValue[bool] from pane option values; it does not query tmux.
 // Available as FLAG; set it with [Pane.SetScrollOnClear].
 func (v PaneOptionValues) ScrollOnClear() OptionValue[bool] { return v.scrollOnClear }
+
+// SwitchModeMatchStyle returns materialized "switch-mode-match-style" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
+// Available as STRING since tmux 3.8; set it with [Pane.SetSwitchModeMatchStyle].
+// It is a style option.
+func (v PaneOptionValues) SwitchModeMatchStyle() OptionValue[string] { return v.switchModeMatchStyle }
 
 // SynchronizePanes returns materialized "synchronize-panes" as [OptionValue] with value type OptionValue[bool] from pane option values; it does not query tmux.
 // Available as FLAG; set it with [Pane.SetSynchronizePanes].
@@ -3170,6 +3639,10 @@ func newPaneOptionValues(values []decodedOptionValue) PaneOptionValues {
 			result.paneActiveBorderStyle = optionValueFromDecoded(value.stringValue, value.origin)
 		case "pane-border-format":
 			result.paneBorderFormat = optionValueFromDecoded(value.stringValue, value.origin)
+		case "pane-border-lines":
+			result.paneBorderLines = optionValueFromDecoded(PaneBorderLines(value.stringValue), value.origin)
+		case "pane-border-status":
+			result.paneBorderStatus = optionValueFromDecoded(PaneBorderStatus(value.stringValue), value.origin)
 		case "pane-border-style":
 			result.paneBorderStyle = optionValueFromDecoded(value.stringValue, value.origin)
 		case "pane-colours":
@@ -3182,6 +3655,8 @@ func newPaneOptionValues(values []decodedOptionValue) PaneOptionValues {
 			result.remainOnExitFormat = optionValueFromDecoded(value.stringValue, value.origin)
 		case "scroll-on-clear":
 			result.scrollOnClear = optionValueFromDecoded(value.boolValue, value.origin)
+		case "switch-mode-match-style":
+			result.switchModeMatchStyle = optionValueFromDecoded(value.stringValue, value.origin)
 		case "synchronize-panes":
 			result.synchronizePanes = optionValueFromDecoded(value.boolValue, value.origin)
 		case "tree-mode-preview-format":
@@ -3199,63 +3674,69 @@ func newPaneOptionValues(values []decodedOptionValue) PaneOptionValues {
 // Obtain it with [GlobalSessionScope.Hooks]. [OptionValue.Get] reports presence and [OptionValue.Origin] reports inheritance.
 // Use [GlobalSessionScope.RawHook] for caller-named or undecoded values.
 type ServerHookValues struct {
-	afterBindKey         OptionValue[SparseArray[string]]
-	afterCapturePane     OptionValue[SparseArray[string]]
-	afterCopyMode        OptionValue[SparseArray[string]]
-	afterDisplayMessage  OptionValue[SparseArray[string]]
-	afterDisplayPanes    OptionValue[SparseArray[string]]
-	afterKillPane        OptionValue[SparseArray[string]]
-	afterListBuffers     OptionValue[SparseArray[string]]
-	afterListClients     OptionValue[SparseArray[string]]
-	afterListKeys        OptionValue[SparseArray[string]]
-	afterListPanes       OptionValue[SparseArray[string]]
-	afterListSessions    OptionValue[SparseArray[string]]
-	afterListWindows     OptionValue[SparseArray[string]]
-	afterLoadBuffer      OptionValue[SparseArray[string]]
-	afterLockServer      OptionValue[SparseArray[string]]
-	afterNewSession      OptionValue[SparseArray[string]]
-	afterNewWindow       OptionValue[SparseArray[string]]
-	afterPasteBuffer     OptionValue[SparseArray[string]]
-	afterPipePane        OptionValue[SparseArray[string]]
-	afterQueue           OptionValue[SparseArray[string]]
-	afterRefreshClient   OptionValue[SparseArray[string]]
-	afterRenameSession   OptionValue[SparseArray[string]]
-	afterRenameWindow    OptionValue[SparseArray[string]]
-	afterResizePane      OptionValue[SparseArray[string]]
-	afterResizeWindow    OptionValue[SparseArray[string]]
-	afterSaveBuffer      OptionValue[SparseArray[string]]
-	afterSelectLayout    OptionValue[SparseArray[string]]
-	afterSelectPane      OptionValue[SparseArray[string]]
-	afterSelectWindow    OptionValue[SparseArray[string]]
-	afterSendKeys        OptionValue[SparseArray[string]]
-	afterSetBuffer       OptionValue[SparseArray[string]]
-	afterSetEnvironment  OptionValue[SparseArray[string]]
-	afterSetHook         OptionValue[SparseArray[string]]
-	afterSetOption       OptionValue[SparseArray[string]]
-	afterShowEnvironment OptionValue[SparseArray[string]]
-	afterShowMessages    OptionValue[SparseArray[string]]
-	afterShowOptions     OptionValue[SparseArray[string]]
-	afterSplitWindow     OptionValue[SparseArray[string]]
-	afterUnbindKey       OptionValue[SparseArray[string]]
-	alertActivity        OptionValue[SparseArray[string]]
-	alertBell            OptionValue[SparseArray[string]]
-	alertSilence         OptionValue[SparseArray[string]]
-	clientActive         OptionValue[SparseArray[string]]
-	clientAttached       OptionValue[SparseArray[string]]
-	clientDarkTheme      OptionValue[SparseArray[string]]
-	clientDetached       OptionValue[SparseArray[string]]
-	clientFocusIn        OptionValue[SparseArray[string]]
-	clientFocusOut       OptionValue[SparseArray[string]]
-	clientLightTheme     OptionValue[SparseArray[string]]
-	clientResized        OptionValue[SparseArray[string]]
-	clientSessionChanged OptionValue[SparseArray[string]]
-	commandError         OptionValue[SparseArray[string]]
-	sessionClosed        OptionValue[SparseArray[string]]
-	sessionCreated       OptionValue[SparseArray[string]]
-	sessionRenamed       OptionValue[SparseArray[string]]
-	sessionWindowChanged OptionValue[SparseArray[string]]
-	windowLinked         OptionValue[SparseArray[string]]
-	windowUnlinked       OptionValue[SparseArray[string]]
+	afterBindKey            OptionValue[SparseArray[string]]
+	afterCapturePane        OptionValue[SparseArray[string]]
+	afterCopyMode           OptionValue[SparseArray[string]]
+	afterDisplayMessage     OptionValue[SparseArray[string]]
+	afterDisplayPanes       OptionValue[SparseArray[string]]
+	afterKillPane           OptionValue[SparseArray[string]]
+	afterListBuffers        OptionValue[SparseArray[string]]
+	afterListClients        OptionValue[SparseArray[string]]
+	afterListKeys           OptionValue[SparseArray[string]]
+	afterListPanes          OptionValue[SparseArray[string]]
+	afterListSessions       OptionValue[SparseArray[string]]
+	afterListWindows        OptionValue[SparseArray[string]]
+	afterLoadBuffer         OptionValue[SparseArray[string]]
+	afterLockServer         OptionValue[SparseArray[string]]
+	afterNewSession         OptionValue[SparseArray[string]]
+	afterNewWindow          OptionValue[SparseArray[string]]
+	afterPasteBuffer        OptionValue[SparseArray[string]]
+	afterPipePane           OptionValue[SparseArray[string]]
+	afterQueue              OptionValue[SparseArray[string]]
+	afterRefreshClient      OptionValue[SparseArray[string]]
+	afterRenameSession      OptionValue[SparseArray[string]]
+	afterRenameWindow       OptionValue[SparseArray[string]]
+	afterResizePane         OptionValue[SparseArray[string]]
+	afterResizeWindow       OptionValue[SparseArray[string]]
+	afterSaveBuffer         OptionValue[SparseArray[string]]
+	afterSelectLayout       OptionValue[SparseArray[string]]
+	afterSelectPane         OptionValue[SparseArray[string]]
+	afterSelectWindow       OptionValue[SparseArray[string]]
+	afterSendKeys           OptionValue[SparseArray[string]]
+	afterSetBuffer          OptionValue[SparseArray[string]]
+	afterSetEnvironment     OptionValue[SparseArray[string]]
+	afterSetHook            OptionValue[SparseArray[string]]
+	afterSetOption          OptionValue[SparseArray[string]]
+	afterShowEnvironment    OptionValue[SparseArray[string]]
+	afterShowMessages       OptionValue[SparseArray[string]]
+	afterShowOptions        OptionValue[SparseArray[string]]
+	afterSplitWindow        OptionValue[SparseArray[string]]
+	afterSwapWindow         OptionValue[SparseArray[string]]
+	afterUnbindKey          OptionValue[SparseArray[string]]
+	alertActivity           OptionValue[SparseArray[string]]
+	alertBell               OptionValue[SparseArray[string]]
+	alertSilence            OptionValue[SparseArray[string]]
+	clientActive            OptionValue[SparseArray[string]]
+	clientAttached          OptionValue[SparseArray[string]]
+	clientClosed            OptionValue[SparseArray[string]]
+	clientCreated           OptionValue[SparseArray[string]]
+	clientDarkTheme         OptionValue[SparseArray[string]]
+	clientDetached          OptionValue[SparseArray[string]]
+	clientFocusIn           OptionValue[SparseArray[string]]
+	clientFocusOut          OptionValue[SparseArray[string]]
+	clientLightTheme        OptionValue[SparseArray[string]]
+	clientResized           OptionValue[SparseArray[string]]
+	clientSessionChanged    OptionValue[SparseArray[string]]
+	commandError            OptionValue[SparseArray[string]]
+	markedPaneChanged       OptionValue[SparseArray[string]]
+	sessionAddedToGroup     OptionValue[SparseArray[string]]
+	sessionClosed           OptionValue[SparseArray[string]]
+	sessionCreated          OptionValue[SparseArray[string]]
+	sessionRemovedFromGroup OptionValue[SparseArray[string]]
+	sessionRenamed          OptionValue[SparseArray[string]]
+	sessionWindowChanged    OptionValue[SparseArray[string]]
+	windowLinked            OptionValue[SparseArray[string]]
+	windowUnlinked          OptionValue[SparseArray[string]]
 }
 
 // AfterBindKey returns materialized "after-bind-key" as [OptionValue] with value type OptionValue[SparseArray[string]] from global session-scope hook values; it does not query tmux.
@@ -3371,7 +3852,7 @@ func (v ServerHookValues) AfterPasteBuffer() OptionValue[SparseArray[string]] {
 func (v ServerHookValues) AfterPipePane() OptionValue[SparseArray[string]] { return v.afterPipePane }
 
 // AfterQueue returns materialized "after-queue" as [OptionValue] with value type OptionValue[SparseArray[string]] from global session-scope hook values; it does not query tmux.
-// Available as COMMAND.
+// Available as COMMAND before tmux 3.8.
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v ServerHookValues) AfterQueue() OptionValue[SparseArray[string]] { return v.afterQueue }
 
@@ -3493,6 +3974,13 @@ func (v ServerHookValues) AfterSplitWindow() OptionValue[SparseArray[string]] {
 	return v.afterSplitWindow
 }
 
+// AfterSwapWindow returns materialized "after-swap-window" as [OptionValue] with value type OptionValue[SparseArray[string]] from global session-scope hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v ServerHookValues) AfterSwapWindow() OptionValue[SparseArray[string]] {
+	return v.afterSwapWindow
+}
+
 // AfterUnbindKey returns materialized "after-unbind-key" as [OptionValue] with value type OptionValue[SparseArray[string]] from global session-scope hook values; it does not query tmux.
 // Available as COMMAND.
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
@@ -3522,6 +4010,16 @@ func (v ServerHookValues) ClientActive() OptionValue[SparseArray[string]] { retu
 // Available as COMMAND.
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v ServerHookValues) ClientAttached() OptionValue[SparseArray[string]] { return v.clientAttached }
+
+// ClientClosed returns materialized "client-closed" as [OptionValue] with value type OptionValue[SparseArray[string]] from global session-scope hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v ServerHookValues) ClientClosed() OptionValue[SparseArray[string]] { return v.clientClosed }
+
+// ClientCreated returns materialized "client-created" as [OptionValue] with value type OptionValue[SparseArray[string]] from global session-scope hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v ServerHookValues) ClientCreated() OptionValue[SparseArray[string]] { return v.clientCreated }
 
 // ClientDarkTheme returns materialized "client-dark-theme" as [OptionValue] with value type OptionValue[SparseArray[string]] from global session-scope hook values; it does not query tmux.
 // Available as COMMAND since tmux 3.6.
@@ -3569,6 +4067,20 @@ func (v ServerHookValues) ClientSessionChanged() OptionValue[SparseArray[string]
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v ServerHookValues) CommandError() OptionValue[SparseArray[string]] { return v.commandError }
 
+// MarkedPaneChanged returns materialized "marked-pane-changed" as [OptionValue] with value type OptionValue[SparseArray[string]] from global session-scope hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v ServerHookValues) MarkedPaneChanged() OptionValue[SparseArray[string]] {
+	return v.markedPaneChanged
+}
+
+// SessionAddedToGroup returns materialized "session-added-to-group" as [OptionValue] with value type OptionValue[SparseArray[string]] from global session-scope hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v ServerHookValues) SessionAddedToGroup() OptionValue[SparseArray[string]] {
+	return v.sessionAddedToGroup
+}
+
 // SessionClosed returns materialized "session-closed" as [OptionValue] with value type OptionValue[SparseArray[string]] from global session-scope hook values; it does not query tmux.
 // Available as COMMAND.
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
@@ -3578,6 +4090,13 @@ func (v ServerHookValues) SessionClosed() OptionValue[SparseArray[string]] { ret
 // Available as COMMAND.
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v ServerHookValues) SessionCreated() OptionValue[SparseArray[string]] { return v.sessionCreated }
+
+// SessionRemovedFromGroup returns materialized "session-removed-from-group" as [OptionValue] with value type OptionValue[SparseArray[string]] from global session-scope hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v ServerHookValues) SessionRemovedFromGroup() OptionValue[SparseArray[string]] {
+	return v.sessionRemovedFromGroup
+}
 
 // SessionRenamed returns materialized "session-renamed" as [OptionValue] with value type OptionValue[SparseArray[string]] from global session-scope hook values; it does not query tmux.
 // Available as COMMAND.
@@ -3679,6 +4198,8 @@ func newServerHookValues(values []decodedOptionValue) ServerHookValues {
 			result.afterShowOptions = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "after-split-window":
 			result.afterSplitWindow = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "after-swap-window":
+			result.afterSwapWindow = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "after-unbind-key":
 			result.afterUnbindKey = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "alert-activity":
@@ -3691,6 +4212,10 @@ func newServerHookValues(values []decodedOptionValue) ServerHookValues {
 			result.clientActive = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "client-attached":
 			result.clientAttached = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "client-closed":
+			result.clientClosed = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "client-created":
+			result.clientCreated = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "client-dark-theme":
 			result.clientDarkTheme = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "client-detached":
@@ -3707,10 +4232,16 @@ func newServerHookValues(values []decodedOptionValue) ServerHookValues {
 			result.clientSessionChanged = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "command-error":
 			result.commandError = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "marked-pane-changed":
+			result.markedPaneChanged = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "session-added-to-group":
+			result.sessionAddedToGroup = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "session-closed":
 			result.sessionClosed = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "session-created":
 			result.sessionCreated = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "session-removed-from-group":
+			result.sessionRemovedFromGroup = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "session-renamed":
 			result.sessionRenamed = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "session-window-changed":
@@ -3728,63 +4259,69 @@ func newServerHookValues(values []decodedOptionValue) ServerHookValues {
 // Obtain it with [Session.Hooks]. [OptionValue.Get] reports presence and [OptionValue.Origin] reports inheritance.
 // Use [Session.RawHook] for caller-named or undecoded values.
 type SessionHookValues struct {
-	afterBindKey         OptionValue[SparseArray[string]]
-	afterCapturePane     OptionValue[SparseArray[string]]
-	afterCopyMode        OptionValue[SparseArray[string]]
-	afterDisplayMessage  OptionValue[SparseArray[string]]
-	afterDisplayPanes    OptionValue[SparseArray[string]]
-	afterKillPane        OptionValue[SparseArray[string]]
-	afterListBuffers     OptionValue[SparseArray[string]]
-	afterListClients     OptionValue[SparseArray[string]]
-	afterListKeys        OptionValue[SparseArray[string]]
-	afterListPanes       OptionValue[SparseArray[string]]
-	afterListSessions    OptionValue[SparseArray[string]]
-	afterListWindows     OptionValue[SparseArray[string]]
-	afterLoadBuffer      OptionValue[SparseArray[string]]
-	afterLockServer      OptionValue[SparseArray[string]]
-	afterNewSession      OptionValue[SparseArray[string]]
-	afterNewWindow       OptionValue[SparseArray[string]]
-	afterPasteBuffer     OptionValue[SparseArray[string]]
-	afterPipePane        OptionValue[SparseArray[string]]
-	afterQueue           OptionValue[SparseArray[string]]
-	afterRefreshClient   OptionValue[SparseArray[string]]
-	afterRenameSession   OptionValue[SparseArray[string]]
-	afterRenameWindow    OptionValue[SparseArray[string]]
-	afterResizePane      OptionValue[SparseArray[string]]
-	afterResizeWindow    OptionValue[SparseArray[string]]
-	afterSaveBuffer      OptionValue[SparseArray[string]]
-	afterSelectLayout    OptionValue[SparseArray[string]]
-	afterSelectPane      OptionValue[SparseArray[string]]
-	afterSelectWindow    OptionValue[SparseArray[string]]
-	afterSendKeys        OptionValue[SparseArray[string]]
-	afterSetBuffer       OptionValue[SparseArray[string]]
-	afterSetEnvironment  OptionValue[SparseArray[string]]
-	afterSetHook         OptionValue[SparseArray[string]]
-	afterSetOption       OptionValue[SparseArray[string]]
-	afterShowEnvironment OptionValue[SparseArray[string]]
-	afterShowMessages    OptionValue[SparseArray[string]]
-	afterShowOptions     OptionValue[SparseArray[string]]
-	afterSplitWindow     OptionValue[SparseArray[string]]
-	afterUnbindKey       OptionValue[SparseArray[string]]
-	alertActivity        OptionValue[SparseArray[string]]
-	alertBell            OptionValue[SparseArray[string]]
-	alertSilence         OptionValue[SparseArray[string]]
-	clientActive         OptionValue[SparseArray[string]]
-	clientAttached       OptionValue[SparseArray[string]]
-	clientDarkTheme      OptionValue[SparseArray[string]]
-	clientDetached       OptionValue[SparseArray[string]]
-	clientFocusIn        OptionValue[SparseArray[string]]
-	clientFocusOut       OptionValue[SparseArray[string]]
-	clientLightTheme     OptionValue[SparseArray[string]]
-	clientResized        OptionValue[SparseArray[string]]
-	clientSessionChanged OptionValue[SparseArray[string]]
-	commandError         OptionValue[SparseArray[string]]
-	sessionClosed        OptionValue[SparseArray[string]]
-	sessionCreated       OptionValue[SparseArray[string]]
-	sessionRenamed       OptionValue[SparseArray[string]]
-	sessionWindowChanged OptionValue[SparseArray[string]]
-	windowLinked         OptionValue[SparseArray[string]]
-	windowUnlinked       OptionValue[SparseArray[string]]
+	afterBindKey            OptionValue[SparseArray[string]]
+	afterCapturePane        OptionValue[SparseArray[string]]
+	afterCopyMode           OptionValue[SparseArray[string]]
+	afterDisplayMessage     OptionValue[SparseArray[string]]
+	afterDisplayPanes       OptionValue[SparseArray[string]]
+	afterKillPane           OptionValue[SparseArray[string]]
+	afterListBuffers        OptionValue[SparseArray[string]]
+	afterListClients        OptionValue[SparseArray[string]]
+	afterListKeys           OptionValue[SparseArray[string]]
+	afterListPanes          OptionValue[SparseArray[string]]
+	afterListSessions       OptionValue[SparseArray[string]]
+	afterListWindows        OptionValue[SparseArray[string]]
+	afterLoadBuffer         OptionValue[SparseArray[string]]
+	afterLockServer         OptionValue[SparseArray[string]]
+	afterNewSession         OptionValue[SparseArray[string]]
+	afterNewWindow          OptionValue[SparseArray[string]]
+	afterPasteBuffer        OptionValue[SparseArray[string]]
+	afterPipePane           OptionValue[SparseArray[string]]
+	afterQueue              OptionValue[SparseArray[string]]
+	afterRefreshClient      OptionValue[SparseArray[string]]
+	afterRenameSession      OptionValue[SparseArray[string]]
+	afterRenameWindow       OptionValue[SparseArray[string]]
+	afterResizePane         OptionValue[SparseArray[string]]
+	afterResizeWindow       OptionValue[SparseArray[string]]
+	afterSaveBuffer         OptionValue[SparseArray[string]]
+	afterSelectLayout       OptionValue[SparseArray[string]]
+	afterSelectPane         OptionValue[SparseArray[string]]
+	afterSelectWindow       OptionValue[SparseArray[string]]
+	afterSendKeys           OptionValue[SparseArray[string]]
+	afterSetBuffer          OptionValue[SparseArray[string]]
+	afterSetEnvironment     OptionValue[SparseArray[string]]
+	afterSetHook            OptionValue[SparseArray[string]]
+	afterSetOption          OptionValue[SparseArray[string]]
+	afterShowEnvironment    OptionValue[SparseArray[string]]
+	afterShowMessages       OptionValue[SparseArray[string]]
+	afterShowOptions        OptionValue[SparseArray[string]]
+	afterSplitWindow        OptionValue[SparseArray[string]]
+	afterSwapWindow         OptionValue[SparseArray[string]]
+	afterUnbindKey          OptionValue[SparseArray[string]]
+	alertActivity           OptionValue[SparseArray[string]]
+	alertBell               OptionValue[SparseArray[string]]
+	alertSilence            OptionValue[SparseArray[string]]
+	clientActive            OptionValue[SparseArray[string]]
+	clientAttached          OptionValue[SparseArray[string]]
+	clientClosed            OptionValue[SparseArray[string]]
+	clientCreated           OptionValue[SparseArray[string]]
+	clientDarkTheme         OptionValue[SparseArray[string]]
+	clientDetached          OptionValue[SparseArray[string]]
+	clientFocusIn           OptionValue[SparseArray[string]]
+	clientFocusOut          OptionValue[SparseArray[string]]
+	clientLightTheme        OptionValue[SparseArray[string]]
+	clientResized           OptionValue[SparseArray[string]]
+	clientSessionChanged    OptionValue[SparseArray[string]]
+	commandError            OptionValue[SparseArray[string]]
+	markedPaneChanged       OptionValue[SparseArray[string]]
+	sessionAddedToGroup     OptionValue[SparseArray[string]]
+	sessionClosed           OptionValue[SparseArray[string]]
+	sessionCreated          OptionValue[SparseArray[string]]
+	sessionRemovedFromGroup OptionValue[SparseArray[string]]
+	sessionRenamed          OptionValue[SparseArray[string]]
+	sessionWindowChanged    OptionValue[SparseArray[string]]
+	windowLinked            OptionValue[SparseArray[string]]
+	windowUnlinked          OptionValue[SparseArray[string]]
 }
 
 // AfterBindKey returns materialized "after-bind-key" as [OptionValue] with value type OptionValue[SparseArray[string]] from session hook values; it does not query tmux.
@@ -3900,7 +4437,7 @@ func (v SessionHookValues) AfterPasteBuffer() OptionValue[SparseArray[string]] {
 func (v SessionHookValues) AfterPipePane() OptionValue[SparseArray[string]] { return v.afterPipePane }
 
 // AfterQueue returns materialized "after-queue" as [OptionValue] with value type OptionValue[SparseArray[string]] from session hook values; it does not query tmux.
-// Available as COMMAND.
+// Available as COMMAND before tmux 3.8.
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v SessionHookValues) AfterQueue() OptionValue[SparseArray[string]] { return v.afterQueue }
 
@@ -4022,6 +4559,13 @@ func (v SessionHookValues) AfterSplitWindow() OptionValue[SparseArray[string]] {
 	return v.afterSplitWindow
 }
 
+// AfterSwapWindow returns materialized "after-swap-window" as [OptionValue] with value type OptionValue[SparseArray[string]] from session hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v SessionHookValues) AfterSwapWindow() OptionValue[SparseArray[string]] {
+	return v.afterSwapWindow
+}
+
 // AfterUnbindKey returns materialized "after-unbind-key" as [OptionValue] with value type OptionValue[SparseArray[string]] from session hook values; it does not query tmux.
 // Available as COMMAND.
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
@@ -4051,6 +4595,16 @@ func (v SessionHookValues) ClientActive() OptionValue[SparseArray[string]] { ret
 // Available as COMMAND.
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v SessionHookValues) ClientAttached() OptionValue[SparseArray[string]] { return v.clientAttached }
+
+// ClientClosed returns materialized "client-closed" as [OptionValue] with value type OptionValue[SparseArray[string]] from session hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v SessionHookValues) ClientClosed() OptionValue[SparseArray[string]] { return v.clientClosed }
+
+// ClientCreated returns materialized "client-created" as [OptionValue] with value type OptionValue[SparseArray[string]] from session hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v SessionHookValues) ClientCreated() OptionValue[SparseArray[string]] { return v.clientCreated }
 
 // ClientDarkTheme returns materialized "client-dark-theme" as [OptionValue] with value type OptionValue[SparseArray[string]] from session hook values; it does not query tmux.
 // Available as COMMAND since tmux 3.6.
@@ -4098,6 +4652,20 @@ func (v SessionHookValues) ClientSessionChanged() OptionValue[SparseArray[string
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v SessionHookValues) CommandError() OptionValue[SparseArray[string]] { return v.commandError }
 
+// MarkedPaneChanged returns materialized "marked-pane-changed" as [OptionValue] with value type OptionValue[SparseArray[string]] from session hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v SessionHookValues) MarkedPaneChanged() OptionValue[SparseArray[string]] {
+	return v.markedPaneChanged
+}
+
+// SessionAddedToGroup returns materialized "session-added-to-group" as [OptionValue] with value type OptionValue[SparseArray[string]] from session hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v SessionHookValues) SessionAddedToGroup() OptionValue[SparseArray[string]] {
+	return v.sessionAddedToGroup
+}
+
 // SessionClosed returns materialized "session-closed" as [OptionValue] with value type OptionValue[SparseArray[string]] from session hook values; it does not query tmux.
 // Available as COMMAND.
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
@@ -4107,6 +4675,13 @@ func (v SessionHookValues) SessionClosed() OptionValue[SparseArray[string]] { re
 // Available as COMMAND.
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v SessionHookValues) SessionCreated() OptionValue[SparseArray[string]] { return v.sessionCreated }
+
+// SessionRemovedFromGroup returns materialized "session-removed-from-group" as [OptionValue] with value type OptionValue[SparseArray[string]] from session hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v SessionHookValues) SessionRemovedFromGroup() OptionValue[SparseArray[string]] {
+	return v.sessionRemovedFromGroup
+}
 
 // SessionRenamed returns materialized "session-renamed" as [OptionValue] with value type OptionValue[SparseArray[string]] from session hook values; it does not query tmux.
 // Available as COMMAND.
@@ -4208,6 +4783,8 @@ func newSessionHookValues(values []decodedOptionValue) SessionHookValues {
 			result.afterShowOptions = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "after-split-window":
 			result.afterSplitWindow = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "after-swap-window":
+			result.afterSwapWindow = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "after-unbind-key":
 			result.afterUnbindKey = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "alert-activity":
@@ -4220,6 +4797,10 @@ func newSessionHookValues(values []decodedOptionValue) SessionHookValues {
 			result.clientActive = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "client-attached":
 			result.clientAttached = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "client-closed":
+			result.clientClosed = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "client-created":
+			result.clientCreated = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "client-dark-theme":
 			result.clientDarkTheme = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "client-detached":
@@ -4236,10 +4817,16 @@ func newSessionHookValues(values []decodedOptionValue) SessionHookValues {
 			result.clientSessionChanged = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "command-error":
 			result.commandError = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "marked-pane-changed":
+			result.markedPaneChanged = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "session-added-to-group":
+			result.sessionAddedToGroup = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "session-closed":
 			result.sessionClosed = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "session-created":
 			result.sessionCreated = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "session-removed-from-group":
+			result.sessionRemovedFromGroup = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "session-renamed":
 			result.sessionRenamed = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "session-window-changed":
@@ -4257,18 +4844,63 @@ func newSessionHookValues(values []decodedOptionValue) SessionHookValues {
 // Obtain it with [Window.Hooks] or [GlobalWindowScope.Hooks]. [OptionValue.Get] reports presence and [OptionValue.Origin] reports inheritance.
 // Use [Window.RawHook] or [GlobalWindowScope.RawHook] for caller-named or undecoded values.
 type WindowHookValues struct {
+	paneActivity        OptionValue[SparseArray[string]]
+	paneBell            OptionValue[SparseArray[string]]
+	paneCommandFinished OptionValue[SparseArray[string]]
+	paneCommandStarted  OptionValue[SparseArray[string]]
+	paneCreated         OptionValue[SparseArray[string]]
 	paneDied            OptionValue[SparseArray[string]]
 	paneExited          OptionValue[SparseArray[string]]
 	paneFocusIn         OptionValue[SparseArray[string]]
 	paneFocusOut        OptionValue[SparseArray[string]]
 	paneModeChanged     OptionValue[SparseArray[string]]
+	paneModeEntered     OptionValue[SparseArray[string]]
+	paneModeExited      OptionValue[SparseArray[string]]
+	paneMoved           OptionValue[SparseArray[string]]
+	panePromptClosed    OptionValue[SparseArray[string]]
+	panePromptOpened    OptionValue[SparseArray[string]]
+	paneResized         OptionValue[SparseArray[string]]
 	paneSetClipboard    OptionValue[SparseArray[string]]
+	paneShellPrompt     OptionValue[SparseArray[string]]
 	paneTitleChanged    OptionValue[SparseArray[string]]
+	windowClosed        OptionValue[SparseArray[string]]
+	windowCreated       OptionValue[SparseArray[string]]
 	windowLayoutChanged OptionValue[SparseArray[string]]
 	windowPaneChanged   OptionValue[SparseArray[string]]
 	windowRenamed       OptionValue[SparseArray[string]]
 	windowResized       OptionValue[SparseArray[string]]
+	windowUnzoomed      OptionValue[SparseArray[string]]
+	windowZoomed        OptionValue[SparseArray[string]]
 }
+
+// PaneActivity returns materialized "pane-activity" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) PaneActivity() OptionValue[SparseArray[string]] { return v.paneActivity }
+
+// PaneBell returns materialized "pane-bell" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) PaneBell() OptionValue[SparseArray[string]] { return v.paneBell }
+
+// PaneCommandFinished returns materialized "pane-command-finished" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) PaneCommandFinished() OptionValue[SparseArray[string]] {
+	return v.paneCommandFinished
+}
+
+// PaneCommandStarted returns materialized "pane-command-started" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) PaneCommandStarted() OptionValue[SparseArray[string]] {
+	return v.paneCommandStarted
+}
+
+// PaneCreated returns materialized "pane-created" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) PaneCreated() OptionValue[SparseArray[string]] { return v.paneCreated }
 
 // PaneDied returns materialized "pane-died" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
 // Available as COMMAND.
@@ -4297,11 +4929,54 @@ func (v WindowHookValues) PaneModeChanged() OptionValue[SparseArray[string]] {
 	return v.paneModeChanged
 }
 
+// PaneModeEntered returns materialized "pane-mode-entered" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) PaneModeEntered() OptionValue[SparseArray[string]] {
+	return v.paneModeEntered
+}
+
+// PaneModeExited returns materialized "pane-mode-exited" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) PaneModeExited() OptionValue[SparseArray[string]] { return v.paneModeExited }
+
+// PaneMoved returns materialized "pane-moved" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) PaneMoved() OptionValue[SparseArray[string]] { return v.paneMoved }
+
+// PanePromptClosed returns materialized "pane-prompt-closed" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) PanePromptClosed() OptionValue[SparseArray[string]] {
+	return v.panePromptClosed
+}
+
+// PanePromptOpened returns materialized "pane-prompt-opened" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) PanePromptOpened() OptionValue[SparseArray[string]] {
+	return v.panePromptOpened
+}
+
+// PaneResized returns materialized "pane-resized" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) PaneResized() OptionValue[SparseArray[string]] { return v.paneResized }
+
 // PaneSetClipboard returns materialized "pane-set-clipboard" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
 // Available as COMMAND.
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v WindowHookValues) PaneSetClipboard() OptionValue[SparseArray[string]] {
 	return v.paneSetClipboard
+}
+
+// PaneShellPrompt returns materialized "pane-shell-prompt" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) PaneShellPrompt() OptionValue[SparseArray[string]] {
+	return v.paneShellPrompt
 }
 
 // PaneTitleChanged returns materialized "pane-title-changed" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
@@ -4310,6 +4985,16 @@ func (v WindowHookValues) PaneSetClipboard() OptionValue[SparseArray[string]] {
 func (v WindowHookValues) PaneTitleChanged() OptionValue[SparseArray[string]] {
 	return v.paneTitleChanged
 }
+
+// WindowClosed returns materialized "window-closed" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) WindowClosed() OptionValue[SparseArray[string]] { return v.windowClosed }
+
+// WindowCreated returns materialized "window-created" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) WindowCreated() OptionValue[SparseArray[string]] { return v.windowCreated }
 
 // WindowLayoutChanged returns materialized "window-layout-changed" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
 // Available as COMMAND.
@@ -4335,10 +5020,30 @@ func (v WindowHookValues) WindowRenamed() OptionValue[SparseArray[string]] { ret
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v WindowHookValues) WindowResized() OptionValue[SparseArray[string]] { return v.windowResized }
 
+// WindowUnzoomed returns materialized "window-unzoomed" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) WindowUnzoomed() OptionValue[SparseArray[string]] { return v.windowUnzoomed }
+
+// WindowZoomed returns materialized "window-zoomed" as [OptionValue] with value type OptionValue[SparseArray[string]] from window hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v WindowHookValues) WindowZoomed() OptionValue[SparseArray[string]] { return v.windowZoomed }
+
 func newWindowHookValues(values []decodedOptionValue) WindowHookValues {
 	var result WindowHookValues
 	for _, value := range values {
 		switch value.name {
+		case "pane-activity":
+			result.paneActivity = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-bell":
+			result.paneBell = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-command-finished":
+			result.paneCommandFinished = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-command-started":
+			result.paneCommandStarted = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-created":
+			result.paneCreated = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "pane-died":
 			result.paneDied = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "pane-exited":
@@ -4349,10 +5054,28 @@ func newWindowHookValues(values []decodedOptionValue) WindowHookValues {
 			result.paneFocusOut = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "pane-mode-changed":
 			result.paneModeChanged = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-mode-entered":
+			result.paneModeEntered = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-mode-exited":
+			result.paneModeExited = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-moved":
+			result.paneMoved = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-prompt-closed":
+			result.panePromptClosed = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-prompt-opened":
+			result.panePromptOpened = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-resized":
+			result.paneResized = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "pane-set-clipboard":
 			result.paneSetClipboard = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-shell-prompt":
+			result.paneShellPrompt = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "pane-title-changed":
 			result.paneTitleChanged = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "window-closed":
+			result.windowClosed = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "window-created":
+			result.windowCreated = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "window-layout-changed":
 			result.windowLayoutChanged = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "window-pane-changed":
@@ -4361,6 +5084,10 @@ func newWindowHookValues(values []decodedOptionValue) WindowHookValues {
 			result.windowRenamed = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "window-resized":
 			result.windowResized = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "window-unzoomed":
+			result.windowUnzoomed = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "window-zoomed":
+			result.windowZoomed = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		}
 	}
 	return result
@@ -4370,14 +5097,55 @@ func newWindowHookValues(values []decodedOptionValue) WindowHookValues {
 // Obtain it with [Pane.Hooks]. [OptionValue.Get] reports presence and [OptionValue.Origin] reports inheritance.
 // Use [Pane.RawHook] for caller-named or undecoded values.
 type PaneHookValues struct {
-	paneDied         OptionValue[SparseArray[string]]
-	paneExited       OptionValue[SparseArray[string]]
-	paneFocusIn      OptionValue[SparseArray[string]]
-	paneFocusOut     OptionValue[SparseArray[string]]
-	paneModeChanged  OptionValue[SparseArray[string]]
-	paneSetClipboard OptionValue[SparseArray[string]]
-	paneTitleChanged OptionValue[SparseArray[string]]
+	paneActivity        OptionValue[SparseArray[string]]
+	paneBell            OptionValue[SparseArray[string]]
+	paneCommandFinished OptionValue[SparseArray[string]]
+	paneCommandStarted  OptionValue[SparseArray[string]]
+	paneCreated         OptionValue[SparseArray[string]]
+	paneDied            OptionValue[SparseArray[string]]
+	paneExited          OptionValue[SparseArray[string]]
+	paneFocusIn         OptionValue[SparseArray[string]]
+	paneFocusOut        OptionValue[SparseArray[string]]
+	paneModeChanged     OptionValue[SparseArray[string]]
+	paneModeEntered     OptionValue[SparseArray[string]]
+	paneModeExited      OptionValue[SparseArray[string]]
+	paneMoved           OptionValue[SparseArray[string]]
+	panePromptClosed    OptionValue[SparseArray[string]]
+	panePromptOpened    OptionValue[SparseArray[string]]
+	paneResized         OptionValue[SparseArray[string]]
+	paneSetClipboard    OptionValue[SparseArray[string]]
+	paneShellPrompt     OptionValue[SparseArray[string]]
+	paneTitleChanged    OptionValue[SparseArray[string]]
 }
+
+// PaneActivity returns materialized "pane-activity" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v PaneHookValues) PaneActivity() OptionValue[SparseArray[string]] { return v.paneActivity }
+
+// PaneBell returns materialized "pane-bell" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v PaneHookValues) PaneBell() OptionValue[SparseArray[string]] { return v.paneBell }
+
+// PaneCommandFinished returns materialized "pane-command-finished" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v PaneHookValues) PaneCommandFinished() OptionValue[SparseArray[string]] {
+	return v.paneCommandFinished
+}
+
+// PaneCommandStarted returns materialized "pane-command-started" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v PaneHookValues) PaneCommandStarted() OptionValue[SparseArray[string]] {
+	return v.paneCommandStarted
+}
+
+// PaneCreated returns materialized "pane-created" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v PaneHookValues) PaneCreated() OptionValue[SparseArray[string]] { return v.paneCreated }
 
 // PaneDied returns materialized "pane-died" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
 // Available as COMMAND.
@@ -4404,12 +5172,51 @@ func (v PaneHookValues) PaneFocusOut() OptionValue[SparseArray[string]] { return
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v PaneHookValues) PaneModeChanged() OptionValue[SparseArray[string]] { return v.paneModeChanged }
 
+// PaneModeEntered returns materialized "pane-mode-entered" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v PaneHookValues) PaneModeEntered() OptionValue[SparseArray[string]] { return v.paneModeEntered }
+
+// PaneModeExited returns materialized "pane-mode-exited" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v PaneHookValues) PaneModeExited() OptionValue[SparseArray[string]] { return v.paneModeExited }
+
+// PaneMoved returns materialized "pane-moved" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v PaneHookValues) PaneMoved() OptionValue[SparseArray[string]] { return v.paneMoved }
+
+// PanePromptClosed returns materialized "pane-prompt-closed" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v PaneHookValues) PanePromptClosed() OptionValue[SparseArray[string]] {
+	return v.panePromptClosed
+}
+
+// PanePromptOpened returns materialized "pane-prompt-opened" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v PaneHookValues) PanePromptOpened() OptionValue[SparseArray[string]] {
+	return v.panePromptOpened
+}
+
+// PaneResized returns materialized "pane-resized" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v PaneHookValues) PaneResized() OptionValue[SparseArray[string]] { return v.paneResized }
+
 // PaneSetClipboard returns materialized "pane-set-clipboard" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
 // Available as COMMAND.
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v PaneHookValues) PaneSetClipboard() OptionValue[SparseArray[string]] {
 	return v.paneSetClipboard
 }
+
+// PaneShellPrompt returns materialized "pane-shell-prompt" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
+// Available as COMMAND since tmux 3.8.
+// Its present SparseArray value preserves assigned tmux indexes, including gaps.
+func (v PaneHookValues) PaneShellPrompt() OptionValue[SparseArray[string]] { return v.paneShellPrompt }
 
 // PaneTitleChanged returns materialized "pane-title-changed" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane hook values; it does not query tmux.
 // Available as COMMAND.
@@ -4422,6 +5229,16 @@ func newPaneHookValues(values []decodedOptionValue) PaneHookValues {
 	var result PaneHookValues
 	for _, value := range values {
 		switch value.name {
+		case "pane-activity":
+			result.paneActivity = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-bell":
+			result.paneBell = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-command-finished":
+			result.paneCommandFinished = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-command-started":
+			result.paneCommandStarted = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-created":
+			result.paneCreated = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "pane-died":
 			result.paneDied = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "pane-exited":
@@ -4432,8 +5249,22 @@ func newPaneHookValues(values []decodedOptionValue) PaneHookValues {
 			result.paneFocusOut = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "pane-mode-changed":
 			result.paneModeChanged = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-mode-entered":
+			result.paneModeEntered = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-mode-exited":
+			result.paneModeExited = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-moved":
+			result.paneMoved = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-prompt-closed":
+			result.panePromptClosed = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-prompt-opened":
+			result.panePromptOpened = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-resized":
+			result.paneResized = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "pane-set-clipboard":
 			result.paneSetClipboard = optionValueFromDecoded(value.sparseStringValue, value.origin)
+		case "pane-shell-prompt":
+			result.paneShellPrompt = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		case "pane-title-changed":
 			result.paneTitleChanged = optionValueFromDecoded(value.sparseStringValue, value.origin)
 		}
@@ -4703,6 +5534,14 @@ func (s Server) SetBufferLimit(ctx context.Context, value int64) error {
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "buffer-limit", encodeTypedOptionInt64(value), false)
 }
 
+// SetClearOnAttach stores the "clear-on-attach" server option as bool (tmux 3.8 or later).
+// Read it with [ServerOptionValues.ClearOnAttach] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetClearOnAttach(ctx context.Context, value bool) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "clear-on-attach", encodeTypedOptionBool(value), false)
+}
+
 // SetClockModeColour stores the "clock-mode-colour" window option as string.
 // Read it with [WindowOptionValues.ClockModeColour] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
 func (w Window) SetClockModeColour(ctx context.Context, value string) error {
@@ -4763,6 +5602,24 @@ func (s GlobalWindowScope) SetCopyModeCurrentLineNumberStyle(ctx context.Context
 	server := s.server
 	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-current-line-number-style", value, false)
+}
+
+// SetCopyModeCurrentLineStyle stores the "copy-mode-current-line-style" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.CopyModeCurrentLineStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
+func (w Window) SetCopyModeCurrentLineStyle(ctx context.Context, value string) error {
+	server, scope, err := windowOptionRuntimeScope(w)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-current-line-style", value, false)
+}
+
+// SetCopyModeCurrentLineStyle stores the "copy-mode-current-line-style" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.CopyModeCurrentLineStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (s GlobalWindowScope) SetCopyModeCurrentLineStyle(ctx context.Context, value string) error {
+	server := s.server
+	scope := []string{"-g", "-w"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-current-line-style", value, false)
 }
 
 // SetCopyModeCurrentMatchStyle stores the "copy-mode-current-match-style" window option as string.
@@ -4975,6 +5832,86 @@ func (p Pane) SetCursorStyle(ctx context.Context, value CursorStyle) error {
 	return setTypedOption(ctx, server, scope, generatedOptionScopePane, "cursor-style", value.String(), true)
 }
 
+// SetDarkThemeBlack stores the "dark-theme-black" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.DarkThemeBlack] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetDarkThemeBlack(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-black", value, false)
+}
+
+// SetDarkThemeBlue stores the "dark-theme-blue" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.DarkThemeBlue] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetDarkThemeBlue(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-blue", value, false)
+}
+
+// SetDarkThemeCyan stores the "dark-theme-cyan" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.DarkThemeCyan] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetDarkThemeCyan(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-cyan", value, false)
+}
+
+// SetDarkThemeDarkGrey stores the "dark-theme-dark-grey" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.DarkThemeDarkGrey] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetDarkThemeDarkGrey(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-dark-grey", value, false)
+}
+
+// SetDarkThemeGreen stores the "dark-theme-green" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.DarkThemeGreen] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetDarkThemeGreen(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-green", value, false)
+}
+
+// SetDarkThemeLightGrey stores the "dark-theme-light-grey" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.DarkThemeLightGrey] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetDarkThemeLightGrey(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-light-grey", value, false)
+}
+
+// SetDarkThemeMagenta stores the "dark-theme-magenta" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.DarkThemeMagenta] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetDarkThemeMagenta(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-magenta", value, false)
+}
+
+// SetDarkThemeRed stores the "dark-theme-red" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.DarkThemeRed] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetDarkThemeRed(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-red", value, false)
+}
+
+// SetDarkThemeWhite stores the "dark-theme-white" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.DarkThemeWhite] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetDarkThemeWhite(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-white", value, false)
+}
+
+// SetDarkThemeYellow stores the "dark-theme-yellow" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.DarkThemeYellow] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetDarkThemeYellow(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-yellow", value, false)
+}
+
 // SetDefaultClientCommand stores the "default-client-command" server option as string (tmux 3.6 or later).
 // Read it with [ServerOptionValues.DefaultClientCommand] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
 func (s Server) SetDefaultClientCommand(ctx context.Context, value string) error {
@@ -5081,7 +6018,7 @@ func (s GlobalSessionScope) SetDetachOnDestroy(ctx context.Context, value Detach
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "detach-on-destroy", value.String(), true)
 }
 
-// SetDisplayPanesActiveColour stores the "display-panes-active-colour" session option as string.
+// SetDisplayPanesActiveColour stores the "display-panes-active-colour" session option as string (before tmux 3.8).
 // Read it with [SessionOptionValues.DisplayPanesActiveColour] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
 func (s Session) SetDisplayPanesActiveColour(ctx context.Context, value string) error {
 	server, scope, err := sessionOptionRuntimeScope(s)
@@ -5091,7 +6028,7 @@ func (s Session) SetDisplayPanesActiveColour(ctx context.Context, value string) 
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "display-panes-active-colour", value, false)
 }
 
-// SetDisplayPanesActiveColour stores the "display-panes-active-colour" session option as string.
+// SetDisplayPanesActiveColour stores the "display-panes-active-colour" session option as string (before tmux 3.8).
 // Read it with [SessionOptionValues.DisplayPanesActiveColour] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
 func (s GlobalSessionScope) SetDisplayPanesActiveColour(ctx context.Context, value string) error {
 	server := s.server
@@ -5099,7 +6036,43 @@ func (s GlobalSessionScope) SetDisplayPanesActiveColour(ctx context.Context, val
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "display-panes-active-colour", value, false)
 }
 
-// SetDisplayPanesColour stores the "display-panes-colour" session option as string.
+// SetDisplayPanesActiveColour stores the "display-panes-active-colour" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.DisplayPanesActiveColour] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
+func (w Window) SetDisplayPanesActiveColour(ctx context.Context, value string) error {
+	server, scope, err := windowOptionRuntimeScope(w)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-active-colour", value, false)
+}
+
+// SetDisplayPanesActiveColour stores the "display-panes-active-colour" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.DisplayPanesActiveColour] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (s GlobalWindowScope) SetDisplayPanesActiveColour(ctx context.Context, value string) error {
+	server := s.server
+	scope := []string{"-g", "-w"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-active-colour", value, false)
+}
+
+// SetDisplayPanesBorderStyle stores the "display-panes-border-style" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.DisplayPanesBorderStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
+func (w Window) SetDisplayPanesBorderStyle(ctx context.Context, value string) error {
+	server, scope, err := windowOptionRuntimeScope(w)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-border-style", value, false)
+}
+
+// SetDisplayPanesBorderStyle stores the "display-panes-border-style" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.DisplayPanesBorderStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (s GlobalWindowScope) SetDisplayPanesBorderStyle(ctx context.Context, value string) error {
+	server := s.server
+	scope := []string{"-g", "-w"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-border-style", value, false)
+}
+
+// SetDisplayPanesColour stores the "display-panes-colour" session option as string (before tmux 3.8).
 // Read it with [SessionOptionValues.DisplayPanesColour] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
 func (s Session) SetDisplayPanesColour(ctx context.Context, value string) error {
 	server, scope, err := sessionOptionRuntimeScope(s)
@@ -5109,7 +6082,7 @@ func (s Session) SetDisplayPanesColour(ctx context.Context, value string) error 
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "display-panes-colour", value, false)
 }
 
-// SetDisplayPanesColour stores the "display-panes-colour" session option as string.
+// SetDisplayPanesColour stores the "display-panes-colour" session option as string (before tmux 3.8).
 // Read it with [SessionOptionValues.DisplayPanesColour] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
 func (s GlobalSessionScope) SetDisplayPanesColour(ctx context.Context, value string) error {
 	server := s.server
@@ -5117,7 +6090,43 @@ func (s GlobalSessionScope) SetDisplayPanesColour(ctx context.Context, value str
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "display-panes-colour", value, false)
 }
 
-// SetDisplayPanesTime stores the "display-panes-time" session option as time.Duration.
+// SetDisplayPanesColour stores the "display-panes-colour" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.DisplayPanesColour] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
+func (w Window) SetDisplayPanesColour(ctx context.Context, value string) error {
+	server, scope, err := windowOptionRuntimeScope(w)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-colour", value, false)
+}
+
+// SetDisplayPanesColour stores the "display-panes-colour" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.DisplayPanesColour] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (s GlobalWindowScope) SetDisplayPanesColour(ctx context.Context, value string) error {
+	server := s.server
+	scope := []string{"-g", "-w"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-colour", value, false)
+}
+
+// SetDisplayPanesFormat stores the "display-panes-format" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.DisplayPanesFormat] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
+func (w Window) SetDisplayPanesFormat(ctx context.Context, value string) error {
+	server, scope, err := windowOptionRuntimeScope(w)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-format", value, false)
+}
+
+// SetDisplayPanesFormat stores the "display-panes-format" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.DisplayPanesFormat] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (s GlobalWindowScope) SetDisplayPanesFormat(ctx context.Context, value string) error {
+	server := s.server
+	scope := []string{"-g", "-w"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-format", value, false)
+}
+
+// SetDisplayPanesTime stores the "display-panes-time" session option as time.Duration (before tmux 3.8).
 // Read it with [SessionOptionValues.DisplayPanesTime] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
 func (s Session) SetDisplayPanesTime(ctx context.Context, value time.Duration) error {
 	server, scope, err := sessionOptionRuntimeScope(s)
@@ -5131,7 +6140,7 @@ func (s Session) SetDisplayPanesTime(ctx context.Context, value time.Duration) e
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "display-panes-time", encoded, false)
 }
 
-// SetDisplayPanesTime stores the "display-panes-time" session option as time.Duration.
+// SetDisplayPanesTime stores the "display-panes-time" session option as time.Duration (before tmux 3.8).
 // Read it with [SessionOptionValues.DisplayPanesTime] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
 func (s GlobalSessionScope) SetDisplayPanesTime(ctx context.Context, value time.Duration) error {
 	server := s.server
@@ -5141,6 +6150,32 @@ func (s GlobalSessionScope) SetDisplayPanesTime(ctx context.Context, value time.
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "display-panes-time", encoded, false)
+}
+
+// SetDisplayPanesTime stores the "display-panes-time" window option as time.Duration (tmux 3.8 or later).
+// Read it with [WindowOptionValues.DisplayPanesTime] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
+func (w Window) SetDisplayPanesTime(ctx context.Context, value time.Duration) error {
+	server, scope, err := windowOptionRuntimeScope(w)
+	if err != nil {
+		return err
+	}
+	encoded, err := encodeTypedOptionDuration("display-panes-time", value, time.Millisecond)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-time", encoded, false)
+}
+
+// SetDisplayPanesTime stores the "display-panes-time" window option as time.Duration (tmux 3.8 or later).
+// Read it with [WindowOptionValues.DisplayPanesTime] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (s GlobalWindowScope) SetDisplayPanesTime(ctx context.Context, value time.Duration) error {
+	server := s.server
+	scope := []string{"-g", "-w"}
+	encoded, err := encodeTypedOptionDuration("display-panes-time", value, time.Millisecond)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-time", encoded, false)
 }
 
 // SetDisplayTime stores the "display-time" session option as time.Duration.
@@ -5349,6 +6384,86 @@ func (s GlobalSessionScope) SetKeyTable(ctx context.Context, value string) error
 	server := s.server
 	scope := []string{"-g"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "key-table", value, false)
+}
+
+// SetLightThemeBlack stores the "light-theme-black" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.LightThemeBlack] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetLightThemeBlack(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-black", value, false)
+}
+
+// SetLightThemeBlue stores the "light-theme-blue" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.LightThemeBlue] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetLightThemeBlue(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-blue", value, false)
+}
+
+// SetLightThemeCyan stores the "light-theme-cyan" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.LightThemeCyan] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetLightThemeCyan(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-cyan", value, false)
+}
+
+// SetLightThemeDarkGrey stores the "light-theme-dark-grey" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.LightThemeDarkGrey] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetLightThemeDarkGrey(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-dark-grey", value, false)
+}
+
+// SetLightThemeGreen stores the "light-theme-green" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.LightThemeGreen] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetLightThemeGreen(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-green", value, false)
+}
+
+// SetLightThemeLightGrey stores the "light-theme-light-grey" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.LightThemeLightGrey] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetLightThemeLightGrey(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-light-grey", value, false)
+}
+
+// SetLightThemeMagenta stores the "light-theme-magenta" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.LightThemeMagenta] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetLightThemeMagenta(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-magenta", value, false)
+}
+
+// SetLightThemeRed stores the "light-theme-red" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.LightThemeRed] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetLightThemeRed(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-red", value, false)
+}
+
+// SetLightThemeWhite stores the "light-theme-white" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.LightThemeWhite] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetLightThemeWhite(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-white", value, false)
+}
+
+// SetLightThemeYellow stores the "light-theme-yellow" server option as string (tmux 3.8 or later).
+// Read it with [ServerOptionValues.LightThemeYellow] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetLightThemeYellow(ctx context.Context, value string) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-yellow", value, false)
 }
 
 // SetLockAfterTime stores the "lock-after-time" session option as time.Duration.
@@ -5837,6 +6952,16 @@ func (s GlobalWindowScope) SetPaneBorderLines(ctx context.Context, value PaneBor
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-border-lines", value.String(), true)
 }
 
+// SetPaneBorderLines stores the "pane-border-lines" pane option as PaneBorderLines (tmux 3.8 or later).
+// Read it with [PaneOptionValues.PaneBorderLines] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
+func (p Pane) SetPaneBorderLines(ctx context.Context, value PaneBorderLines) error {
+	server, scope, err := paneOptionRuntimeScope(p)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopePane, "pane-border-lines", value.String(), true)
+}
+
 // SetPaneBorderStatus stores the "pane-border-status" window option as PaneBorderStatus.
 // Read it with [WindowOptionValues.PaneBorderStatus] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
 func (w Window) SetPaneBorderStatus(ctx context.Context, value PaneBorderStatus) error {
@@ -5853,6 +6978,16 @@ func (s GlobalWindowScope) SetPaneBorderStatus(ctx context.Context, value PaneBo
 	server := s.server
 	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-border-status", value.String(), true)
+}
+
+// SetPaneBorderStatus stores the "pane-border-status" pane option as PaneBorderStatus (tmux 3.8 or later).
+// Read it with [PaneOptionValues.PaneBorderStatus] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
+func (p Pane) SetPaneBorderStatus(ctx context.Context, value PaneBorderStatus) error {
+	server, scope, err := paneOptionRuntimeScope(p)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopePane, "pane-border-status", value.String(), true)
 }
 
 // SetPaneBorderStyle stores the "pane-border-style" window option as string.
@@ -5945,6 +7080,32 @@ func (p Pane) SetPaneScrollbarsStyle(ctx context.Context, value string) error {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopePane, "pane-scrollbars-style", value, false)
+}
+
+// SetPaneScrollbarsTimeout stores the "pane-scrollbars-timeout" window option as time.Duration (tmux 3.8 or later).
+// Read it with [WindowOptionValues.PaneScrollbarsTimeout] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
+func (w Window) SetPaneScrollbarsTimeout(ctx context.Context, value time.Duration) error {
+	server, scope, err := windowOptionRuntimeScope(w)
+	if err != nil {
+		return err
+	}
+	encoded, err := encodeTypedOptionDuration("pane-scrollbars-timeout", value, time.Millisecond)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-scrollbars-timeout", encoded, false)
+}
+
+// SetPaneScrollbarsTimeout stores the "pane-scrollbars-timeout" window option as time.Duration (tmux 3.8 or later).
+// Read it with [WindowOptionValues.PaneScrollbarsTimeout] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (s GlobalWindowScope) SetPaneScrollbarsTimeout(ctx context.Context, value time.Duration) error {
+	server := s.server
+	scope := []string{"-g", "-w"}
+	encoded, err := encodeTypedOptionDuration("pane-scrollbars-timeout", value, time.Millisecond)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-scrollbars-timeout", encoded, false)
 }
 
 // SetPaneStatusCurrentStyle stores the "pane-status-current-style" window option as string (tmux 3.6 or later).
@@ -6083,6 +7244,24 @@ func (s GlobalSessionScope) SetPrefix2(ctx context.Context, value string) error 
 	server := s.server
 	scope := []string{"-g"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prefix2", value, false)
+}
+
+// SetPromptCommandCursorColour stores the "prompt-command-cursor-colour" session option as string (tmux 3.8 or later).
+// Read it with [SessionOptionValues.PromptCommandCursorColour] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
+func (s Session) SetPromptCommandCursorColour(ctx context.Context, value string) error {
+	server, scope, err := sessionOptionRuntimeScope(s)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prompt-command-cursor-colour", value, false)
+}
+
+// SetPromptCommandCursorColour stores the "prompt-command-cursor-colour" session option as string (tmux 3.8 or later).
+// Read it with [SessionOptionValues.PromptCommandCursorColour] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (s GlobalSessionScope) SetPromptCommandCursorColour(ctx context.Context, value string) error {
+	server := s.server
+	scope := []string{"-g"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prompt-command-cursor-colour", value, false)
 }
 
 // SetPromptCommandCursorStyle stores the "prompt-command-cursor-style" session option as PromptCommandCursorStyle (tmux 3.7 or later).
@@ -6633,6 +7812,34 @@ func (s GlobalSessionScope) SetStatusStyle(ctx context.Context, value string) er
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-style", value, false)
 }
 
+// SetSwitchModeMatchStyle stores the "switch-mode-match-style" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.SwitchModeMatchStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
+func (w Window) SetSwitchModeMatchStyle(ctx context.Context, value string) error {
+	server, scope, err := windowOptionRuntimeScope(w)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "switch-mode-match-style", value, false)
+}
+
+// SetSwitchModeMatchStyle stores the "switch-mode-match-style" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.SwitchModeMatchStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (s GlobalWindowScope) SetSwitchModeMatchStyle(ctx context.Context, value string) error {
+	server := s.server
+	scope := []string{"-g", "-w"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "switch-mode-match-style", value, false)
+}
+
+// SetSwitchModeMatchStyle stores the "switch-mode-match-style" pane option as string (tmux 3.8 or later).
+// Read it with [PaneOptionValues.SwitchModeMatchStyle] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
+func (p Pane) SetSwitchModeMatchStyle(ctx context.Context, value string) error {
+	server, scope, err := paneOptionRuntimeScope(p)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopePane, "switch-mode-match-style", value, false)
+}
+
 // SetSynchronizePanes stores the "synchronize-panes" window option as bool.
 // Read it with [WindowOptionValues.SynchronizePanes] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
 func (w Window) SetSynchronizePanes(ctx context.Context, value bool) error {
@@ -6661,6 +7868,14 @@ func (p Pane) SetSynchronizePanes(ctx context.Context, value bool) error {
 	return setTypedOption(ctx, server, scope, generatedOptionScopePane, "synchronize-panes", encodeTypedOptionBool(value), false)
 }
 
+// SetTheme stores the "theme" server option as Theme (tmux 3.8 or later).
+// Read it with [ServerOptionValues.Theme] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
+func (s Server) SetTheme(ctx context.Context, value Theme) error {
+	server := s
+	scope := []string{"-s"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "theme", value.String(), true)
+}
+
 // SetTiledLayoutMaxColumns stores the "tiled-layout-max-columns" window option as int64 (tmux 3.6 or later).
 // Read it with [WindowOptionValues.TiledLayoutMaxColumns] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
 func (w Window) SetTiledLayoutMaxColumns(ctx context.Context, value int64) error {
@@ -6677,6 +7892,24 @@ func (s GlobalWindowScope) SetTiledLayoutMaxColumns(ctx context.Context, value i
 	server := s.server
 	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tiled-layout-max-columns", encodeTypedOptionInt64(value), false)
+}
+
+// SetTreeModeBorderStyle stores the "tree-mode-border-style" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.TreeModeBorderStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
+func (w Window) SetTreeModeBorderStyle(ctx context.Context, value string) error {
+	server, scope, err := windowOptionRuntimeScope(w)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tree-mode-border-style", value, false)
+}
+
+// SetTreeModeBorderStyle stores the "tree-mode-border-style" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.TreeModeBorderStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (s GlobalWindowScope) SetTreeModeBorderStyle(ctx context.Context, value string) error {
+	server := s.server
+	scope := []string{"-g", "-w"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tree-mode-border-style", value, false)
 }
 
 // SetTreeModePreviewFormat stores the "tree-mode-preview-format" window option as string (tmux 3.7 or later).
@@ -6723,6 +7956,24 @@ func (s GlobalWindowScope) SetTreeModePreviewStyle(ctx context.Context, value st
 	server := s.server
 	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tree-mode-preview-style", value, false)
+}
+
+// SetTreeModeSelectionStyle stores the "tree-mode-selection-style" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.TreeModeSelectionStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
+func (w Window) SetTreeModeSelectionStyle(ctx context.Context, value string) error {
+	server, scope, err := windowOptionRuntimeScope(w)
+	if err != nil {
+		return err
+	}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tree-mode-selection-style", value, false)
+}
+
+// SetTreeModeSelectionStyle stores the "tree-mode-selection-style" window option as string (tmux 3.8 or later).
+// Read it with [WindowOptionValues.TreeModeSelectionStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (s GlobalWindowScope) SetTreeModeSelectionStyle(ctx context.Context, value string) error {
+	server := s.server
+	scope := []string{"-g", "-w"}
+	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tree-mode-selection-style", value, false)
 }
 
 // SetVariationSelectorAlwaysWide stores the "variation-selector-always-wide" server option as bool (tmux 3.6 or later).
