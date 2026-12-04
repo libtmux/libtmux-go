@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -18,6 +19,27 @@ import (
 
 func TestMain(m *testing.M) {
 	os.Exit(tmuxtest.Main(m))
+}
+
+func TestRunMainRejectsOperandsBeforeResolvingTmux(t *testing.T) {
+	for _, test := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"doctor"}, `unexpected argument "doctor"`},
+		{[]string{"-doctor", "extra"}, `unexpected argument "extra"`},
+	} {
+		t.Run(strings.Join(test.args, " "), func(t *testing.T) {
+			originalFlags, originalArgs := flag.CommandLine, os.Args
+			t.Cleanup(func() { flag.CommandLine, os.Args = originalFlags, originalArgs })
+			flag.CommandLine = flag.NewFlagSet("libtmux-mcp", flag.ContinueOnError)
+			os.Args = append([]string{"libtmux-mcp", "-binary", "missing-test-tmux"}, test.args...)
+			err := runMain()
+			if err == nil || !strings.Contains(err.Error(), test.want) || !strings.Contains(err.Error(), "-doctor") {
+				t.Fatalf("runMain(%q) = %v, want %q and -doctor guidance", test.args, err, test.want)
+			}
+		})
+	}
 }
 
 // How this process exits matters to whatever started it. An agent CLI that
