@@ -87,6 +87,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -340,6 +341,9 @@ func runSuite(run func() int) int {
 	suite.Unlock()
 
 	code := run()
+	if code != 0 && suiteTmux != "" {
+		logSelectedTmuxVersion(suiteTmux)
+	}
 	cleanupErr := cleanupRegisteredServers()
 	surviving := registeredServers()
 	if cleanupErr != nil {
@@ -549,8 +553,7 @@ func registerFailureGuidance(t testing.TB) *failureGuidanceState {
 		state.Lock()
 		cleaned := state.allSocketsCleaned
 		state.Unlock()
-		name := sanitizedTopLevelTestName(t.Name())
-		t.Logf("tmuxtest: reproduce: go test -run '^%s$' .", name)
+		logTestReproduction(t)
 		if cleaned {
 			t.Log("tmuxtest: harness-owned socket cleaned: yes")
 			return
@@ -558,6 +561,30 @@ func registerFailureGuidance(t testing.TB) *failureGuidanceState {
 		t.Log("tmuxtest: harness-owned socket cleaned: no")
 	})
 	return state
+}
+
+func logTestReproduction(t testing.TB) {
+	t.Helper()
+	name := sanitizedTopLevelTestName(t.Name())
+	if info, ok := debug.ReadBuildInfo(); ok {
+		if path, ok := strings.CutSuffix(info.Path, ".test"); ok && path != "" && path != "command-line-arguments" {
+			t.Logf("tmuxtest: reproduce: go test -run '^%s$' %s", name, shellQuote(path))
+			return
+		}
+	}
+	t.Logf("tmuxtest: reproduce from the package directory: go test -run '^%s$' .", name)
+}
+
+func logSelectedTmuxVersion(binary string) {
+	server, err := tmux.NewServer(tmux.ServerOptions{Binary: binary})
+	if err != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), cleanupTimeout)
+	defer cancel()
+	if version, err := server.Version(ctx); err == nil {
+		fmt.Fprintf(os.Stderr, "tmuxtest: selected tmux %s\n", version)
+	}
 }
 
 func recordSocketCleanup(state *failureGuidanceState, cleaned bool) {
