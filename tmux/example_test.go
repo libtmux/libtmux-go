@@ -30,7 +30,7 @@ const exampleWaitBudget = 60 * time.Second
 // killExampleServer uses a fresh context because the example may have timed out.
 // A lent daemon survives cleanup, along with its original sessions.
 func killExampleServer(server tmux.Server) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
 
 	lent, active := arenaLentServer()
@@ -619,7 +619,7 @@ func ExampleServer_OpenControl() {
 		return
 	}
 	defer func() {
-		closeCtx, closeCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		closeCtx, closeCancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 		defer closeCancel()
 		_ = client.CloseContext(closeCtx)
 	}()

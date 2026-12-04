@@ -62,7 +62,7 @@ func run(ctx context.Context) (err error) {
 	}
 	defer func() {
 		cleanup, cancel := context.WithTimeout(
-			context.WithoutCancel(ctx), 5*time.Second,
+			context.WithoutCancel(ctx), 30*time.Second,
 		)
 		defer cancel()
 		stopErr := server.Kill(cleanup)
