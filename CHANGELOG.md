@@ -85,6 +85,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- Enforce the contributor guide's 80-column example limit in CI. The shared
+  checker covers published Go examples, code in Go doc comments, and Markdown
+  code blocks. Private test helpers use gofumpt. (#39)
 - `mcp-swap` checks each byte of an incomplete preflight reply once, so a
   large partial reply reaches the output-size diagnostic without spending its
   timeout rescanning stdout. (#239)
