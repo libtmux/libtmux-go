@@ -188,11 +188,19 @@ func TestDocumentedNDJSONRowsMatchCLI(t *testing.T) {
 	}
 	server := tmuxtest.NewServer(t.Context(), t)
 	dir := t.TempDir()
-	t.Setenv("TMUXP_CONFIGDIR", dir)
+	global := filepath.Join(dir, "templates")
+	for _, path := range []string{global, filepath.Join(dir, ".tmuxp")} {
+		if err := os.Mkdir(path, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("HOME", dir)
+	t.Setenv("TMUXP_CONFIGDIR", global)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(dir, ".config"))
 	t.Setenv("LIBTMUX_TMUX_BIN", server.Executable())
 	t.Setenv("EDITOR", "/bin/true")
 	t.Chdir(dir)
-	config := write(t, dir, "demo.yaml", "session_name: demo\nwindows: [{panes: [blank]}]\n")
+	config := write(t, global, "demo.yaml", "session_name: demo\nwindows: [{panes: [blank]}]\n")
 	teamocil := write(t, dir, "teamocil.yaml", "name: demo\nwindows: [{name: main, panes: [echo demo]}]\n")
 	tmuxinator := write(t, dir, "tmuxinator.yaml", "name: demo\nwindows: [{main: echo demo}]\n")
 	for _, test := range []struct {
@@ -224,7 +232,10 @@ func TestDocumentedNDJSONRowsMatchCLI(t *testing.T) {
 			if code != 0 || diagnostic != "" || out == "" {
 				t.Fatalf("%v: %d %q %q", args, code, out, diagnostic)
 			}
-			first, _, _ := strings.Cut(out, "\n")
+			first, rest, _ := strings.Cut(out, "\n")
+			if label == "debug-info" && rest != "" {
+				t.Errorf("debug-info wrote more than one row: %q", out)
+			}
 			var actual, documented map[string]any
 			if err := json.Unmarshal([]byte(first), &actual); err != nil {
 				t.Fatal(err)
@@ -245,7 +256,7 @@ func TestDocumentedNDJSONRowsMatchCLI(t *testing.T) {
 					t.Errorf("documented field %q has type %T, got %T", key, value, got)
 				}
 			}
-			for _, key := range []string{"command", "event", "schema_version", "sequence"} {
+			for _, key := range []string{"command", "event", "schema_version", "sequence", "global_workspace_dirs"} {
 				if value := documented[key]; !reflect.DeepEqual(value, actual[key]) {
 					t.Errorf("documented %s = %v, got %v", key, value, actual[key])
 				}
