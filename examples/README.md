@@ -1,8 +1,7 @@
 # Examples
 
-Runnable programs, one per topic. Each starts a tmux of its own and removes it
-on the way out. `byte-streams` also writes an archive to your temporary
-directory, and names it.
+Runnable examples, one per topic. `byte-streams` writes a gzip archive in your
+temporary directory and prints its path.
 
 They live in the repository rather than the module you install, so run them
 from a clone:
@@ -70,10 +69,12 @@ dependencies:
 
 ## Which tmux they reach
 
-The standalone programs use empty tmux configurations. A program that creates a
-temporary `SocketPath` owns its server. If the source sets a fixed `SocketName`,
-choose an unused name before running it. The program can change or stop a
-server on that socket.
+The programs use an empty configuration when starting tmux. A temporary
+`SocketPath` gives the example its own server. A fixed `SocketName` can select
+an existing server. For example, `planned-build` creates a session named
+`libtmux-planned` and removes that session on exit. `option-hook-editing` changes the
+global `status` option and `client-attached` hook on the selected server.
+Set `TMUX_TMPDIR` to a fresh directory to isolate a named-socket run.
 
 - `any-slice` needs no tmux, and `testing-a-program` is a test, which runs in a
   server the test harness owns.
