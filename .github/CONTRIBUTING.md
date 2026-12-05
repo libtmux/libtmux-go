@@ -343,6 +343,8 @@ The tests in `tmux/internal/generate/docs` hold a page to its source:
   program under `mcp/` or `workspace/` cannot be built that way without the
   network, so a test beside it runs it and compares its output, and this
   check holds it to being a single file.
+- `TestCompleteAPIExamplesRunAlone` runs each `_complete` API reference
+  example in its own module with `go test -count=1 -v example_test.go`.
 - `TestPublishedRegionsCompileAlone` compiles each region alone with its
   `given:` list as its only bindings. A region under `mcp/` or `workspace/`
   is left to that module's suite instead, because compiling it alone would
