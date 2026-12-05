@@ -15,8 +15,9 @@ operations retain the 3.3a floor.
 $ go -C examples run ./control-mode-subscribe
 ```
 
-It starts a tmux server of its own, on a private socket with an empty
-config, and prints:
+It opens a control connection for its own session on the
+`libtmux-control-mode-subscribe` socket. The session is removed on exit.
+On a fresh server it prints:
 
 <!-- docs:output examples/control-mode-subscribe/output.txt -->
 

@@ -11,8 +11,8 @@ accessors read the captured records without another tmux command.
 $ go -C examples run ./snapshot-browser
 ```
 
-It starts a tmux server of its own, on a private socket with an empty
-config, and prints:
+It creates a session on the `libtmux-snapshot-browser` socket, reads a
+snapshot of the server, and removes its session. On a fresh server it prints:
 
 <!-- docs:output examples/snapshot-browser/output.txt -->
 
@@ -54,7 +54,7 @@ func start() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Choose an unused socket name: cleanup kills the server selected here.
+	// The name may select an existing server. Cleanup removes our session.
 	// The empty config keeps personal settings out of a new server.
 	server, err := tmux.NewServer(tmux.ServerOptions{
 		SocketName: "libtmux-snapshot-browser",
