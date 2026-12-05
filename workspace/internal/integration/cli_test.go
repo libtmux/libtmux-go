@@ -163,6 +163,21 @@ func TestLoadResolvesListedGlobalWorkspaceNames(t *testing.T) {
 			t.Errorf("load local workspace directory: %d %q %q", code, out, diagnostic)
 		}
 	})
+	t.Run("same-name local file", func(t *testing.T) {
+		dir := t.TempDir()
+		t.Chdir(dir)
+		name := "fleet.prod"
+		write(t, dir, name, `{"session_name":"local-file","windows":[{"panes":[null]}]}`)
+		for _, test := range []struct{ input, session string }{
+			{name, "local-file"},
+			{paths[name], "fleet-prod"},
+		} {
+			code, out, diagnostic := run(t, append(load, test.input)...)
+			if code != 0 || diagnostic != "" || !strings.Contains(out, `"session_name":"`+test.session+`"`) {
+				t.Errorf("load %q = %d %q %q, want session %q", test.input, code, out, diagnostic, test.session)
+			}
+		}
+	})
 }
 
 func TestLayoutPreflightLaterInputBeforeScripts(t *testing.T) {
