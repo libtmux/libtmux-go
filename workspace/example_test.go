@@ -13,14 +13,12 @@ import (
 func Example() {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-workspace",
-	})
+	server, err := workspaceExampleServer("libtmux-go-example-workspace")
 	if err != nil {
 		fmt.Println("server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer closeWorkspaceServer(server)
 
 	document := []byte(`
 session_name: review
@@ -43,6 +41,15 @@ windows:
 
 	// docs:workspace-build given:ctx context.Context; server tmux.Server; parsed workspace.Workspace
 	session, err := workspace.Build(ctx, server, parsed)
+	if session.ID() != "" {
+		defer func() {
+			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			defer cancel()
+			if err := session.Kill(cleanup); err != nil {
+				fmt.Println("clean up session:", err)
+			}
+		}()
+	}
 	if err != nil {
 		fmt.Println("build:", err)
 		return
@@ -60,19 +67,17 @@ windows:
 	// Output: review 2
 }
 
-// Create the initial session, prefer a retained connection where tmux supports
-// one, then populate the rest of the workspace through that session.
+// Create the initial session with a retained connection, then populate the
+// workspace through it. This example requires tmux 3.7 or newer.
 func ExampleBuildInto() {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-workspace-continue",
-	})
+	server, err := workspaceExampleServer("libtmux-go-example-workspace-continue")
 	if err != nil {
 		fmt.Println("server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer closeWorkspaceServer(server)
 
 	described := workspace.Workspace{
 		SessionName: "review",
@@ -87,11 +92,20 @@ func ExampleBuildInto() {
 		fmt.Println("request:", err)
 		return
 	}
-	_, connection, err := server.NewSessionConnection(
+	created, connection, err := server.NewSessionConnection(
 		ctx,
 		request,
 		tmux.ConnectionOptions{},
 	)
+	if created.ID() != "" {
+		defer func() {
+			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			defer cancel()
+			if err := created.Kill(cleanup); err != nil {
+				fmt.Println("clean up session:", err)
+			}
+		}()
+	}
 	if err != nil {
 		fmt.Println("create:", err)
 		return
@@ -124,10 +138,23 @@ func ExampleParse_unknownField() {
 	// Output: true
 }
 
-// killExampleServer stops an example's server on a context of its own, since an
-// example's own context may already be spent by the time it returns.
-func killExampleServer(server tmux.Server) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	_ = server.Kill(ctx)
+var workspaceLoan struct {
+	server    *tmux.Server
+	workloads int
+}
+
+func workspaceExampleServer(socketName string) (tmux.Server, error) {
+	if workspaceLoan.server != nil {
+		workspaceLoan.workloads++
+		return *workspaceLoan.server, nil
+	}
+	return tmux.NewServer(tmux.ServerOptions{SocketName: socketName})
+}
+
+func closeWorkspaceServer(server tmux.Server) {
+	if workspaceLoan.server == nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = server.Kill(ctx)
+	}
 }

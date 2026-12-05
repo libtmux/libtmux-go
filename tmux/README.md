@@ -435,10 +435,10 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		ctx,
 		tmux.NewSessionRequest{Name: "libtmux-options"},
 	)
-	if err != nil {
-		return err
-	}
 	defer func() {
+		if session.ID() == "" {
+			return
+		}
 		cleanupCtx, cleanupCancel := context.WithTimeout(
 			context.WithoutCancel(ctx),
 			time.Second,
@@ -446,6 +446,9 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return err
+	}
 
 	if err := session.SetMouse(ctx, true); err != nil {
 		return err
@@ -490,18 +493,17 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		return err
 	}
 
-	global := server.GlobalSessionScope()
-	if err := global.SetStatus(ctx, tmux.StatusOn); err != nil {
+	if err := session.SetStatus(ctx, tmux.StatusOn); err != nil {
 		return err
 	}
-	if err := global.SetHook(
+	if err := session.SetHook(
 		ctx,
 		"client-attached",
 		"display-message 'client attached'",
 	); err != nil {
 		return err
 	}
-	hooks, err := global.Hooks(ctx)
+	hooks, err := session.Hooks(ctx)
 	if err != nil {
 		return err
 	}
