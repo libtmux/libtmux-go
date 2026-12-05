@@ -12,6 +12,40 @@ The releases are the supported entries of
 [`.github/ci-matrix.txt`](../../.github/ci-matrix.txt), each run through
 [`test-module`](../test-module).
 
+## Install two releases with mise
+
+On Linux or macOS, register [mise-tmux](https://github.com/libtmux/mise-tmux)
+under the name `tmux`:
+
+```console
+$ mise plugins install tmux https://github.com/libtmux/mise-tmux#v0.1.0
+```
+
+Install the two releases in mise's default layout. The plugin builds 3.3a
+from source and installs a prebuilt 3.8 binary. Its
+[source build requirements](https://github.com/libtmux/mise-tmux/blob/v0.1.0/README.md#source-build-requirements)
+list the tools needed for 3.3a.
+
+```console
+$ mise install tmux@3.3a tmux@3.8
+```
+
+From the repository root, run the benchmarks module against both binaries:
+
+```console
+$ LIBTMUX_TMUX_MATRIX="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/installs/tmux" \
+    LIBTMUX_MATRIX_REQUIRED=1 LIBTMUX_MATRIX_VERSIONS="3.3a 3.8" \
+    LIBTMUX_MATRIX_MODULES=benchmarks uv run scripts/matrix/matrix.py
+```
+
+The runner checks each binary's version and reports two cells. Mise's
+experimental `install_layout = "identity"` uses hashed directory names.
+The runner expects `<version>/bin/tmux`. To run the full release matrix,
+install every supported entry and follow the [contributor guide](../../.github/CONTRIBUTING.md)
+with the version and module filters unset.
+
+## Run the matrix
+
 | Variable | Effect |
 | --- | --- |
 | `LIBTMUX_MATRIX_REQUIRED=1` | A missing directory or build fails, and every supported release runs |

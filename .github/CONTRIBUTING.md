@@ -244,6 +244,11 @@ $ LIBTMUX_TEST_TMUX=/path/to/3.3a/tmux \
 
 Run the supported releases before anything ships.
 
+To install tmux releases side by side on Linux or macOS, follow the
+[local matrix recipe](../scripts/matrix/README.md#install-two-releases-with-mise).
+It uses the [mise-tmux plugin](https://github.com/libtmux/mise-tmux) and
+runs one module on both 3.3a and 3.8.
+
 `scripts/matrix/matrix.py` runs every compatible module suite against each
 supported release, given a directory of tmux builds with `<version>/bin/tmux`
 inside it, setting `LIBTMUX_TEST_TMUX` for each cell.
@@ -445,15 +450,16 @@ and it connects only the account that started the run.
 
 ### Native tmux in CI
 
-Every job that needs a tmux uses the shared
-[build-tmux action](https://github.com/libtmux/.github/tree/main/actions/build-tmux)
-of `libtmux/.github`, pinned to a full commit SHA, and every `apt-get` call
-uses its [apt-get action](https://github.com/libtmux/.github/tree/main/actions/apt-get).
-Neither lives in this repository. The build-tmux README covers what the action
-does: the checksum pin of each release, how a tag, branch or commit resolves to
-one commit, the cache identity, and how a restored build is validated. A new
-release's checksum, or a change to either action, goes to that repository; then
-move the pins in `.github/workflows/tests.yml` to the new commit.
+The tmux release matrix and rejected-version jobs use
+[libtmux/setup-tmux](https://github.com/libtmux/setup-tmux), pinned to a full
+commit SHA, and every `apt-get` call uses the
+[apt-get action](https://github.com/libtmux/.github/tree/main/actions/apt-get)
+of `libtmux/.github`. Neither lives in this repository. The `setup-tmux` README
+covers what the action does: prebuilt release binaries and source builds,
+checksum pins, how a tag, branch, or commit resolves to one commit, the cache
+identity, and how a restored build is validated. A new release's checksum, or a
+change to either action, goes to its repository; then move the pins in
+`.github/workflows/tests.yml` to the new commit.
 
 A validated installation is saved before the module suites run. GitHub caches
 are immutable: repairing an invalid exact hit fixes the current job but cannot

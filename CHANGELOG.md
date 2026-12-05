@@ -57,6 +57,10 @@ span modules, such as documentation, CI and release tooling, are listed here.
   actions of `libtmux/.github`, pinned by commit. The repository no longer
   carries its own `tmux_build.py`, `tmux-releases.toml` or `scripts/apt-get.sh`;
   a new tmux release's checksum goes to `libtmux/.github`.
+- The release matrix and rejected-version CI jobs use the pinned
+  `libtmux/setup-tmux` action to install tmux. (#233)
+- The contributor guide shows how to install tmux 3.3a and 3.8 with
+  `mise-tmux` and run both versions in the required local matrix. (#233)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 

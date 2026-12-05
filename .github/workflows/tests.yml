@@ -462,11 +462,12 @@ jobs:
           version: '0.12.0'
           enable-cache: false
 
-      - name: Build tmux ${{ matrix.tmux-version }}
+      - name: Setup tmux ${{ matrix.tmux-version }}
         id: tmux
-        uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
+        uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
         with:
-          ref: ${{ matrix.tmux-version }}
+          version: ${{ matrix.tmux-version }}
+          add-to-path: false
 
       - name: Open a tmate session before the tests
         if: ${{ matrix.tmate == 'before-tests' }}
@@ -503,12 +504,13 @@ jobs:
       # without a 3.3a build, and a lane that skips them proves nothing. Lanes
       # with the control client those tests start build 3.3a, name it, and fail
       # if any of the tests does not run and pass.
-      - name: Build tmux 3.3a for the older-daemon tests
+      - name: Setup tmux 3.3a for the older-daemon tests
         id: older
         if: ${{ matrix.control }}
-        uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
+        uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
         with:
-          ref: '3.3a'
+          version: '3.3a'
+          add-to-path: false
 
       - name: Install the libevent that older tmux builds link
         if: ${{ matrix.control }}
@@ -551,24 +553,27 @@ jobs:
         with:
           version: '0.12.0'
           enable-cache: false
-      - name: Build the supported floor tmux
+      - name: Setup the supported floor tmux
         id: floor
-        uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
+        uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
         with:
-          ref: '3.3a'
-      - name: Build the rejected tmux ${{ matrix.rejected-version }}
+          version: '3.3a'
+          add-to-path: false
+      - name: Setup the rejected tmux ${{ matrix.rejected-version }}
         id: rejected
-        uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
+        uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
         with:
-          ref: ${{ matrix.rejected-version }}
+          version: ${{ matrix.rejected-version }}
+          add-to-path: false
       # The unpatched 3.3 lane also needs 3.7c, the newer client the
       # stale-executable test starts beside the 3.3a floor build.
-      - name: Build the newer client tmux 3.7c
+      - name: Setup the newer client tmux 3.7c
         id: newer
         if: ${{ matrix.rejected-version == '3.3' }}
-        uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
+        uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
         with:
-          ref: '3.7c'
+          version: '3.7c'
+          add-to-path: false
       - name: Refuse unsupported daemons before effects
         env:
           REJECTED_VERSION: ${{ matrix.rejected-version }}
