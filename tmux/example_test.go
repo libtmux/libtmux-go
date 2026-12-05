@@ -32,20 +32,21 @@ var exampleLoan struct {
 
 type exampleTestServer struct {
 	tmux.Server
-	borrowed bool
-	sessions []tmux.Session
+	borrowed   bool
+	closeOwned func()
+	sessions   []tmux.Session
 }
 
-func exampleServer(options tmux.ServerOptions) (*exampleTestServer, error) {
+func exampleServer() (*exampleTestServer, error) {
 	if exampleLoan.server != nil {
 		exampleLoan.used = true
 		return &exampleTestServer{Server: *exampleLoan.server, borrowed: true}, nil
 	}
-	server, err := tmux.NewServer(options)
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		return nil, err
 	}
-	return &exampleTestServer{Server: server}, nil
+	return &exampleTestServer{Server: server, closeOwned: cleanup}, nil
 }
 
 func (s *exampleTestServer) NewSession(ctx context.Context, request tmux.NewSessionRequest) (tmux.Session, error) {
@@ -62,7 +63,7 @@ func (s *exampleTestServer) NewSession(ctx context.Context, request tmux.NewSess
 
 func (s *exampleTestServer) close() {
 	if !s.borrowed {
-		killExampleServer(s.Server)
+		s.closeOwned()
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -74,19 +75,42 @@ func (s *exampleTestServer) close() {
 	}
 }
 
-// killExampleServer stops an owned server after the example returns.
-func killExampleServer(server tmux.Server) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	_ = server.Kill(ctx)
+func privateExampleServer(
+	options tmux.ServerOptions,
+) (tmux.Server, func(), error) {
+	directory, err := os.MkdirTemp("", "lt")
+	if err != nil {
+		return tmux.Server{}, nil, err
+	}
+	options.SocketPath = filepath.Join(directory, "s")
+	options.ConfigFile = os.DevNull
+	server, err := tmux.NewServer(options)
+	if err != nil {
+		return tmux.Server{}, nil, errors.Join(err, os.RemoveAll(directory))
+	}
+	cleanup := func() {
+		ctx, cancel := context.WithTimeout(
+			context.Background(), exampleWaitBudget,
+		)
+		defer cancel()
+		stopErr := server.Kill(ctx)
+		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
+			fmt.Printf(
+				"stop tmux server at %q: %v\n", server.SocketPath(), stopErr,
+			)
+			return
+		}
+		if err := os.RemoveAll(directory); err != nil {
+			fmt.Println("remove socket directory:", err)
+		}
+	}
+	return server, cleanup, nil
 }
 
 func Example() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-workflow",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -161,14 +185,12 @@ func ExampleNewPlan() {
 func ExampleServer_CheckAlive() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-check-alive",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 	if _, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "build"}); err != nil {
 		fmt.Println("create session:", err)
 		return
@@ -191,14 +213,12 @@ func ExampleServer_CheckAlive() {
 func ExampleServer_PinDaemon() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-pin-daemon",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 	if _, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "review"}); err != nil {
 		fmt.Println("create session:", err)
 		return
@@ -223,14 +243,12 @@ func ExampleServer_PinDaemon() {
 func ExampleDisplayMessageRequest() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-display-duration",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 	if _, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "build"}); err != nil {
 		fmt.Println("create session:", err)
 		return
@@ -255,9 +273,7 @@ func ExampleDisplayMessageRequest() {
 func ExamplePane_SendKeys() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-send-keys",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -315,9 +331,7 @@ func ExamplePane_SendKeys() {
 func ExamplePane_CaptureBytes() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-capture-bytes",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -352,14 +366,12 @@ func ExamplePane_CaptureBytes() {
 func ExampleServer_Sessions() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-sessions",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	if _, err := server.NewSession(ctx, tmux.NewSessionRequest{
 		Name: "build", WindowName: "editor",
@@ -390,9 +402,7 @@ func ExampleServer_Sessions() {
 func ExampleServer_Cmd() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-cmd",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -427,9 +437,7 @@ func ExampleServer_Cmd() {
 func ExampleServer_OpenControl() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-open-control",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -488,14 +496,12 @@ func ExampleServer_OpenControl() {
 func ExampleServer_ShowBufferBytes() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-show-buffer",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	if _, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "build"}); err != nil {
 		fmt.Println("create session:", err)
@@ -523,14 +529,12 @@ func ExampleServer_ShowBufferBytes() {
 func ExampleServer_Snapshot() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-snapshot",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	if _, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "build"}); err != nil {
 		fmt.Println("create session:", err)
@@ -559,9 +563,7 @@ func ExampleServer_Snapshot() {
 func ExampleSession_ResolveActiveWindow() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-resolve-window",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -591,9 +593,7 @@ func ExampleSession_ResolveActiveWindow() {
 func ExamplePaneFilter_Predicate() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-pane-filter",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -675,14 +675,12 @@ func ExampleSparseArray() {
 func ExampleErrNoServer() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-no-server",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	// Nothing has started a server on this socket yet, which is the state
 	// ErrNoServer reports.
@@ -719,9 +717,7 @@ func ExampleErrNoServer() {
 func ExampleSession_Options() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-session-options",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -764,9 +760,7 @@ func ExampleSession_Options() {
 func ExampleSession_SetMouse() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-set-mouse",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -799,9 +793,7 @@ func ExampleSession_SetMouse() {
 func ExampleSession_SetUpdateEnvironment() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-update-environment",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -836,14 +828,12 @@ func ExampleSession_SetUpdateEnvironment() {
 func ExampleGlobalSessionScope_SetHook() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-global-hook",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	if _, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "build"}); err != nil {
 		fmt.Println("create session:", err)
@@ -877,14 +867,12 @@ func ExampleGlobalSessionScope_SetHook() {
 func ExampleServer_SearchPanes() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-server-search-panes",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	if _, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "build"}); err != nil {
 		fmt.Println("create session:", err)
@@ -1009,9 +997,7 @@ func ExampleServer_SocketSelection() {
 func ExampleServer_NewSession() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-new-session",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1032,9 +1018,7 @@ func ExampleServer_NewSession() {
 func ExampleSession_NewWindow() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-new-window",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1063,9 +1047,7 @@ func ExampleSession_NewWindow() {
 func ExampleWindow_SplitPane() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-split-pane",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1104,9 +1086,7 @@ func ExampleWindow_SplitPane() {
 func ExamplePane_Capture() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-capture",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1173,9 +1153,7 @@ func ExampleServerOptions_Binary() {
 func ExampleServer_Session() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-session-lookup",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1202,9 +1180,7 @@ func ExampleServer_Session() {
 func ExampleServer_Window() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-window-lookup",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1237,9 +1213,7 @@ func ExampleServer_Window() {
 func ExampleServer_Pane() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-pane-lookup",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1269,9 +1243,7 @@ func ExampleServer_Pane() {
 func ExampleServer_Client() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-client-lookup",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1293,9 +1265,7 @@ func ExampleServer_Client() {
 func ExampleWindow_SearchPanes() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-search-panes",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1330,14 +1300,12 @@ func ExampleWindow_SearchPanes() {
 func ExampleWindow_Panes() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-window-panes",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "build"})
 	if err != nil {
@@ -1394,14 +1362,12 @@ func ExampleWindow_Panes() {
 func ExampleServer_SetOption() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-set-option",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	if _, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "build"}); err != nil {
 		fmt.Println("create session:", err)
@@ -1422,9 +1388,7 @@ func ExampleServer_SetOption() {
 func ExampleServer_RawOption() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-raw-option",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1445,9 +1409,7 @@ func ExampleServer_RawOption() {
 func ExampleSession_SetBellAction() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-bell-action",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1479,14 +1441,12 @@ func ExampleSession_SetBellAction() {
 func ExampleControlClient_Call() {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-control-call",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "build"})
 	if err != nil {
@@ -1523,14 +1483,12 @@ func ExampleControlClient_Call() {
 func ExampleServer_WaitFor() {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-wait-for",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	if _, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "build"}); err != nil {
 		fmt.Println("create session:", err)
@@ -1562,13 +1520,12 @@ func ExampleServer_WaitFor() {
 func ExampleServer_WaitFor_paneCompletion() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	socket := "libtmux-go-example-wait-for-pane"
-	server, err := tmux.NewServer(tmux.ServerOptions{SocketName: socket})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "build"})
 	if err != nil {
@@ -1585,8 +1542,13 @@ func ExampleServer_WaitFor_paneCompletion() {
 	// ends rather than when a matching line happens to reach the screen. It
 	// names the server's own binary because a pane's PATH may hold another
 	// tmux, and a client cannot signal a server built from a different release.
-	command := "printf 'building\n'; " +
-		server.Executable() + " -L " + socket + " wait-for -S built"
+	shellWord := func(value string) string {
+		return "'" + strings.ReplaceAll(value, "'", "'\\''") + "'"
+	}
+	command := fmt.Sprintf(
+		"printf 'building\\n'; %s -S %s wait-for -S built",
+		shellWord(server.Executable()), shellWord(server.SocketPath()),
+	)
 	if err := pane.SendKeys(ctx, tmux.SendKeysRequest{Command: &command}); err != nil {
 		fmt.Println("send keys:", err)
 		return
@@ -1602,9 +1564,7 @@ func ExampleServer_WaitFor_paneCompletion() {
 func ExamplePoll() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-poll",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1653,9 +1613,7 @@ func ExamplePoll() {
 func ExampleControlClient_NextNotification() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-output-events",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1709,9 +1667,7 @@ func ExampleControlClient_NextNotification() {
 func ExamplePane_CaptureToFile() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-capture-to-file",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1767,9 +1723,7 @@ func ExamplePane_CaptureToFile() {
 func ExampleSession_OpenControl() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-control-pool",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1801,9 +1755,7 @@ func ExampleSession_OpenControl() {
 func ExamplePane_OpenObservation() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-pane-observation",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1862,9 +1814,7 @@ func ExamplePane_OpenObservation() {
 func ExampleServer_OpenNotifications() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-server-notifications",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1890,9 +1840,7 @@ func ExampleServer_OpenNotifications() {
 func ExampleSession_OpenNotifications() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := exampleServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-session-notifications",
-	})
+	server, err := exampleServer()
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
@@ -1945,14 +1893,12 @@ func ExampleSession_OpenNotifications() {
 func ExamplePane_Writer() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-pane-writer",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	// A plain POSIX shell keeps the pane's startup out of the example.
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "type", Command: "sh"})
@@ -2001,14 +1947,12 @@ func ExamplePane_Writer() {
 func ExamplePaneObservation_WaitFor() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-observation-waitfor",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "wait", Command: "sh"})
 	if err != nil {
@@ -2048,14 +1992,12 @@ func ExamplePaneObservation_WaitFor() {
 func ExamplePaneObservation_Reader() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-observation-reader",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "read", Command: "sh"})
 	if err != nil {
@@ -2090,14 +2032,12 @@ func ExamplePaneObservation_Reader() {
 func ExamplePaneObservation_Notifications() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-observation-range",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "range", Command: "sh"})
 	if err != nil {
@@ -2147,14 +2087,12 @@ func ExamplePaneObservation_Notifications() {
 func ExampleNotificationStream() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-stream-recovery",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "watch"})
 	if err != nil {
@@ -2246,14 +2184,12 @@ func ExampleNotificationStream() {
 func ExampleNotificationStream_Subscribe() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-subscribe",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "watch"})
 	if err != nil {
@@ -2295,14 +2231,12 @@ func ExampleNotificationStream_Subscribe() {
 func ExampleNotificationStream_Unsubscribe() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-unsubscribe",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "watch"})
 	if err != nil {
@@ -2329,14 +2263,12 @@ func ExampleNotificationStream_Unsubscribe() {
 func ExampleSession_Run() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-session-run",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "run"})
 	if err != nil {
@@ -2358,14 +2290,12 @@ func ExampleSession_Run() {
 func ExampleServer_LoadBufferFrom() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-load-buffer-from",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	if _, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "payload"}); err != nil {
 		fmt.Println("create session:", err)
@@ -2397,14 +2327,12 @@ func ExampleServer_LoadBufferFrom() {
 func ExamplePane_CaptureTo() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-capture-to",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "capture"})
 	if err != nil {
@@ -2452,14 +2380,12 @@ func ExamplePane_CaptureTo() {
 func ExampleRunning_StreamTo() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-stream-to",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "stream"})
 	if err != nil {
@@ -2491,14 +2417,12 @@ func ExampleRunning_StreamTo() {
 func ExampleErrNotFound() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-go-example-notfound",
-	})
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
 	if err != nil {
 		fmt.Println("new server:", err)
 		return
 	}
-	defer killExampleServer(server)
+	defer cleanup()
 
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "project"})
 	if err != nil {
@@ -2530,10 +2454,7 @@ func ExampleErrNotFound() {
 
 func ExampleCommandObserver() {
 	var commands []string
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		// A socket of this example's own, so it never reaches a tmux the
-		// reader happens to be running.
-		SocketName: "libtmux-go-example-observer",
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{
 		CommandObserver: func(trace tmux.CommandTrace) {
 			if trace.Subcommand == "list-sessions" {
 				commands = append(commands, trace.Subcommand+" over "+trace.Transport.String())
@@ -2544,6 +2465,7 @@ func ExampleCommandObserver() {
 		fmt.Println("new server:", err)
 		return
 	}
+	defer cleanup()
 	// Observers also see version probes. Select the command of interest;
 	// it is observed whether or not tmux liked it.
 	_, _ = server.Cmd(context.Background(), "list-sessions")
