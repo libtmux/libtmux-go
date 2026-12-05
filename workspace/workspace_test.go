@@ -114,12 +114,79 @@ func TestParseRejectsMisspelledAndIncompleteWorkspaces(t *testing.T) {
 		"unknown window field":    "session_name: s\nwindows: [{nope: 1, panes: [echo hi]}]\n",
 		"unknown pane field":      "session_name: s\nwindows: [{panes: [{nope: 1, shell_command: echo hi}]}]\n",
 		"unknown command field":   "session_name: s\nwindows: [{panes: [{shell_command: [{cmd: hi, nope: 1}]}]}]\n",
+		"saved layout has too few cells": "session_name: s\n" +
+			"windows: [{layout: 'b25d,80x24,0,0,0', panes: [{}, {}]}]\n",
 		"window_index claimed twice": "session_name: s\n" +
 			"windows: [{window_index: 5, panes: [echo hi]}, " +
 			"{window_index: 5, panes: [echo hi]}]\n",
 	} {
 		if _, err := workspace.Parse([]byte(document)); !errors.Is(err, workspace.ErrInvalidWorkspace) {
 			t.Errorf("%s: Parse() error = %v, want ErrInvalidWorkspace", name, err)
+		}
+	}
+}
+
+func TestParseRequiresNonNullWindows(t *testing.T) {
+	for _, test := range []struct{ name, fields string }{
+		{"omitted", ""},
+		{"null", "windows: null\n"},
+		{"empty", "windows: []\n"},
+		{"null item", "windows: [null]\n"},
+		{"mixed items", "windows: [{window_name: parsed}, null]\n"},
+		{"aliased null item", "start_directory: &empty null\nwindows: [{window_name: parsed}, *empty]\n"},
+		{"aliased windows key", "start_directory: &key windows\n*key: [{window_name: parsed}, null]\n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if _, err := workspace.Parse([]byte("session_name: example\n" + test.fields)); !errors.Is(err, workspace.ErrInvalidWorkspace) {
+				t.Errorf("Parse = %v, want invalid workspace", err)
+			}
+		})
+	}
+	for _, panes := range []string{"{}", "{panes: null}", "{panes: []}", "{panes: [null]}"} {
+		parsed, err := workspace.Parse([]byte("session_name: example\nwindows: [" + panes + "]\n"))
+		if err != nil || len(parsed.Windows) != 1 {
+			t.Errorf("Parse(%q) = %+v, %v, want one window", panes, parsed, err)
+		}
+	}
+}
+
+func TestParsePreservesNullPanePositions(t *testing.T) {
+	for _, test := range []struct {
+		name, fields string
+		want         []string
+	}{
+		{"two blank panes", "windows: [{panes: [null, null]}]\n", []string{"", ""}},
+		{"blank before command", "windows: [{panes: [null, echo second]}]\n", []string{"", "echo second"}},
+		{"aliased blank after command", "start_directory: &empty null\nwindows: [{panes: [echo first, *empty]}]\n", []string{"echo first", ""}},
+		{"aliased panes key", "start_directory: &key panes\nwindows: [{*key: [null, echo second]}]\n", []string{"", "echo second"}},
+		{"aliased command field", "start_directory: &key shell_command\nwindows: [{panes: [{*key: echo second}]}]\n", []string{"echo second"}},
+		{"explicit empty mapping", "windows: [{panes: [{}, echo second]}]\n", []string{"", "echo second"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			parsed, err := workspace.Parse([]byte("session_name: example\n" + test.fields))
+			if err != nil || len(parsed.Windows) != 1 {
+				t.Fatalf("Parse = %+v, %v, want one window", parsed, err)
+			}
+			panes := parsed.Windows[0].Panes
+			if len(panes) != len(test.want) {
+				t.Fatalf("parsed %d panes, want %d", len(panes), len(test.want))
+			}
+			for i, command := range test.want {
+				commands := panes[i].Commands
+				if command == "" && len(commands) != 0 || command != "" && (len(commands) != 1 || commands[0].Command != command) {
+					t.Errorf("pane %d commands = %+v, want %q", i, commands, command)
+				}
+			}
+		})
+	}
+}
+
+func TestParseRejectsUnwrappedPaneCommand(t *testing.T) {
+	for _, key := range []string{"cmd", "*key"} {
+		source := "session_name: &key cmd\nwindows: [{panes: [{" + key + ": echo hi}]}]\n"
+		_, err := workspace.Parse([]byte(source))
+		if !errors.Is(err, workspace.ErrInvalidWorkspace) || !strings.Contains(err.Error(), `line 2: unknown field "cmd"`) {
+			t.Errorf("Parse(%q) = %v, want unknown cmd field on line 2", key, err)
 		}
 	}
 }
@@ -1027,11 +1094,14 @@ func TestLayoutPreflightCapacityBeforeBuild(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parsed, err := workspace.Parse([]byte("session_name: too-few-cells\nwindows:\n  - layout: b25d,80x24,0,0,0\n    panes: [blank, blank]\n"))
-	if err != nil {
-		t.Fatal(err)
+	described := workspace.Workspace{
+		SessionName: "too-few-cells",
+		Windows: []workspace.Window{{
+			Layout: "b25d,80x24,0,0,0",
+			Panes:  []workspace.Pane{{}, {}},
+		}},
 	}
-	created, err := workspace.Build(t.Context(), server, parsed)
+	created, err := workspace.Build(t.Context(), server, described)
 	if !errors.Is(err, tmux.ErrInvalidServerCommandRequest) || created.ID() != "" {
 		t.Errorf("Build() = (%s, %v), want preflight refusal without creation", created.ID(), err)
 	}

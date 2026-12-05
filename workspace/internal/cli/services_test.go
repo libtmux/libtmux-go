@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -562,8 +563,16 @@ func TestCommandMetadataAndDocumentation(t *testing.T) {
 			Default string `json:"default"`
 		} `json:"flags"`
 	}
-	if code != 0 || json.Unmarshal([]byte(out), &tree) != nil || len(tree.Children) != 9 || diagnostic != "" {
+	if code != 0 || json.Unmarshal([]byte(out), &tree) != nil || diagnostic != "" {
 		t.Fatalf("metadata %d %s %s", code, out, diagnostic)
+	}
+	var commands []string
+	for _, child := range tree.Children {
+		commands = append(commands, child.Name)
+	}
+	want := []string{"convert", "debug-info", "edit", "freeze", "import", "load", "ls", "search", "shell", "validate"}
+	if !slices.Equal(commands, want) {
+		t.Errorf("root commands = %q, want %q", commands, want)
 	}
 	for _, flag := range tree.Flags {
 		if flag.Name == "json" && flag.Default != "false" {

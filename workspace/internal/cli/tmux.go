@@ -263,28 +263,17 @@ func (r *invocation) load(cmd *cobra.Command, o *options, args []string) error {
 		if err != nil {
 			return err
 		}
-		doc, lines, err := readDocument(path)
+		var override string
+		if index == len(args)-1 {
+			override = o.session
+		}
+		plan, scripted, err := readLoadPlan(path, override)
 		if err != nil {
 			return err
-		}
-		if o.session != "" && index == len(args)-1 {
-			doc["session_name"] = o.session
-		}
-		plan, err := normalizeSource(doc, filepath.Dir(path), lines)
-		if err != nil {
-			// Preserve a *failure's code and exit status; only the message
-			// gains the failing input's path, so the classification a
-			// --json/--ndjson consumer branches on survives the wrap.
-			var specific *failure
-			if errors.As(err, &specific) {
-				return &failure{specific.Code, privatePath(path) + ": " + specific.Message, specific.Exit}
-			}
-			return fmt.Errorf("%s: %w", privatePath(path), err)
 		}
 		if plan.Bridge {
 			needsPython = true
 		}
-		_, scripted := doc["before_script"]
 		inputs = append(inputs, input{path, plan, scripted})
 	}
 	// Prompting needs to know whether the target session already exists, so
