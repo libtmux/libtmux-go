@@ -198,6 +198,8 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
+	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
 )
@@ -209,23 +211,38 @@ func main() {
 }
 
 func run(ctx context.Context) (err error) {
-	// Choose an unused socket name: cleanup kills the server selected here.
-	// The empty config keeps personal settings out of a new server.
+	directory, err := os.MkdirTemp("", "lt-object-")
+	if err != nil {
+		return fmt.Errorf("create socket directory: %w", err)
+	}
+	socket := filepath.Join(directory, "s")
 	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-object-model",
+		SocketPath: socket,
 		ConfigFile: os.DevNull,
 	})
 	if err != nil {
-		return fmt.Errorf("configure tmux: %w", err)
+		return errors.Join(
+			fmt.Errorf("configure tmux server: %w", err), os.RemoveAll(directory),
+		)
 	}
+	defer func() {
+		cleanup, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx), 30*time.Second,
+		)
+		defer cancel()
+		stopErr := server.Kill(cleanup)
+		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
+			err = errors.Join(
+				err, fmt.Errorf("stop tmux on %s: %w", socket, stopErr),
+			)
+			return
+		}
+		err = errors.Join(err, os.RemoveAll(directory))
+	}()
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "old"})
 	if err != nil {
 		return fmt.Errorf("create session: %w", err)
 	}
-	// Cleanup runs even when ctx is the reason the program is leaving.
-	defer func() {
-		err = errors.Join(err, server.Kill(context.WithoutCancel(ctx)))
-	}()
 
 	// Rename hands back the session as tmux now reports it. The record
 	// already in hand keeps the name it had when tmux handed it over.

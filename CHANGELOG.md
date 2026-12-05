@@ -69,6 +69,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
   socket. (#266)
 - Two copies of the `run-to-completion` example can run side by side. Each
   starts and stops its own tmux server. (#234)
+- `queries`, `object-model`, `filter-query`, and `byte-streams` use private
+  sockets for each run. If shutdown fails, the program reports the socket
+  path and keeps its directory. (#234)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
