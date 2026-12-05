@@ -104,8 +104,8 @@ func TestExpandedSessionNameWithPeriodKeepsItsID(t *testing.T) {
 	if !errors.Is(err, tmux.ErrInvalidRequest) {
 		t.Fatalf("Go new-session with a supplied period = %v, want ErrInvalidRequest", err)
 	}
-	native, err := server.Cmd(ctx, "new-session", "-d", "-s", "literal.period")
-	if err != nil || native.ExitCode != 0 {
+	native, err := server.Cmd(ctx, "new-session", "-d", "-P", "-F", "#{session_id}", "-s", "literal:colon")
+	if err != nil || native.ExitCode != 0 || len(native.Stdout) != 1 {
 		t.Fatalf("native new-session = %v, %v", native, err)
 	}
 
@@ -117,11 +117,24 @@ func TestExpandedSessionNameWithPeriodKeepsItsID(t *testing.T) {
 	if !ok || !strings.Contains(name, ".") {
 		t.Fatalf("expanded name = %q, want a period", name)
 	}
-	if _, err := server.SessionByName(ctx, name); !errors.Is(err, tmux.ErrInvalidRequest) {
-		t.Errorf("SessionByName(%q) = %v, want ErrInvalidRequest", name, err)
+	for _, lookup := range []struct {
+		name string
+		id   tmux.SessionID
+	}{
+		{name: name, id: created.ID()},
+		{name: "literal:colon", id: tmux.SessionID(native.Stdout[0])},
+	} {
+		found, err := server.SessionByName(ctx, lookup.name)
+		foundName, _ := found.Name()
+		if err != nil || found.ID() != lookup.id || foundName != lookup.name {
+			t.Errorf("SessionByName(%q) = (%q, %q, %v), want (%q, %q, nil)",
+				lookup.name, found.ID(), foundName, err, lookup.id, lookup.name)
+		}
 	}
-	if _, err := server.HasSession(ctx, tmux.HasSessionRequest{Target: name}); !errors.Is(err, tmux.ErrInvalidRequest) {
-		t.Errorf("HasSession(%q) = %v, want ErrInvalidRequest", name, err)
+	for _, pattern := range []bool{false, true} {
+		if _, err := server.HasSession(ctx, tmux.HasSessionRequest{Target: name, Pattern: pattern}); !errors.Is(err, tmux.ErrInvalidRequest) {
+			t.Errorf("HasSession(%q, Pattern %t) = %v, want ErrInvalidRequest", name, pattern, err)
+		}
 	}
 	found, err := server.Session(ctx, created.ID())
 	foundName, _ := found.Name()

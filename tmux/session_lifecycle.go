@@ -15,7 +15,8 @@ import (
 var ErrSessionExists = errors.New("tmux: session already exists")
 
 // HasSessionRequest selects exact or tmux-pattern session matching on every
-// supported tmux. Its zero value is invalid because Target is required.
+// supported tmux. Both modes apply [ValidateSessionName] to Target. Its zero
+// value is invalid because Target is required.
 type HasSessionRequest struct {
 	// Target is the required session name or tmux session pattern.
 	Target string
@@ -39,8 +40,8 @@ type NewSessionRequest struct {
 	// ASCII control characters. tmux then expands formats and applies its own name
 	// rules. For example, build-#{version} becomes build-3_3a on tmux 3.3a, is
 	// refused on tmux 3.7, and becomes build-3.7c or build-3.8 on those releases.
-	// If the expanded name contains a period or colon, look up the session with
-	// Server.Session and the returned SessionID.
+	// Look up the resulting Session.Name with Server.SessionByName, or use
+	// Server.Session with the returned SessionID.
 	Name string
 	// KillExisting removes an existing session named Name before creation.
 	// The lookup uses the supplied name before tmux expands formats.
@@ -294,32 +295,33 @@ func (s Session) Rename(ctx context.Context, name string) (Session, error) {
 }
 
 func validateLifecycleSessionName(field, name string) error {
-	if name == "" {
-		return invalidLifecycleRequest(field + " must not be empty")
-	}
 	if strings.ContainsAny(name, ".:") {
 		return invalidLifecycleRequest(field + " must not contain periods or colons")
 	}
-	// A control byte is refused for the same reason a delimiter is: to make one
-	// name mean one thing on every supported release. tmux rejects these from
-	// 3.7; before that it accepts them and stores the name visibility-encoded,
-	// so a bell arrives as a backslash and an "a" and the session ends up under
-	// a name nobody asked for.
+	return validateSessionNameText(field, name)
+}
+
+func validateSessionNameText(field, name string) error {
+	if name == "" {
+		return invalidLifecycleRequest(field + " must not be empty")
+	}
 	if !utf8.ValidString(name) {
 		return invalidLifecycleRequest(field + " must be valid UTF-8")
 	}
+	// Older tmux releases store control bytes in visibility-encoded form,
+	// such as a backslash and an "a" for a bell.
 	for _, character := range name {
 		if character < 0x20 || character == 0x7f {
-			return invalidLifecycleRequest(
-				field + " must not contain control characters")
+			return invalidLifecycleRequest(field + " must not contain control characters")
 		}
 	}
 	return nil
 }
 
-// ValidateSessionName reports whether name can be used as a tmux session
-// name. It rejects empty names, the target delimiters '.' and ':', ASCII
-// control characters, and invalid UTF-8.
+// ValidateSessionName reports whether name satisfies the portable rules for
+// creating, renaming, or targeting sessions. It rejects empty names, the
+// target delimiters '.' and ':', ASCII control characters, and invalid UTF-8.
+// [Server.SessionByName] can look up a stored name containing either delimiter.
 func ValidateSessionName(name string) error {
 	return validateLifecycleSessionName("name", name)
 }
