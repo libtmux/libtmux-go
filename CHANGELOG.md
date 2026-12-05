@@ -20,6 +20,12 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux
 
+- `Server.SessionByName` accepts periods and colons in stored session names,
+  including names produced by tmux format expansion. (#257)
+- `NewSessionRequest`, `NewWindowRequest`, `SplitPaneRequest` and
+  `NewPaneRequest` document tmux's format expansion in creation names and
+  directories. The window example shows which directory tmux uses when both
+  the literal and expanded paths exist. (#257)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
