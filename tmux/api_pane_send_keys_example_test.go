@@ -18,6 +18,7 @@ import (
 // not establish that the application has processed the text.
 func ExamplePane_SendKeys_complete() {
 	run := func() (runErr error) {
+		const waitBudget = 60 * time.Second
 		directory, err := os.MkdirTemp("", "libtmux-go-api-")
 		if err != nil {
 			return fmt.Errorf("create socket directory: %w", err)
@@ -34,7 +35,7 @@ func ExamplePane_SendKeys_complete() {
 			// timed out.
 			cleanup, cancel := context.WithTimeout(
 				context.Background(),
-				exampleWaitBudget,
+				waitBudget,
 			)
 			defer cancel()
 			err := server.Kill(cleanup)
@@ -47,7 +48,7 @@ func ExamplePane_SendKeys_complete() {
 		}()
 		ctx, cancel := context.WithTimeout(
 			context.Background(),
-			exampleWaitBudget,
+			waitBudget,
 		)
 		defer cancel()
 		session, err := server.NewSession(ctx, tmux.NewSessionRequest{

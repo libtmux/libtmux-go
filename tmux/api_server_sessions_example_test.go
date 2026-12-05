@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
 )
@@ -16,6 +17,7 @@ import (
 // only to make the example output independent of tmux ordering.
 func ExampleServer_Sessions_complete() {
 	run := func() (runErr error) {
+		const waitBudget = 60 * time.Second
 		directory, err := os.MkdirTemp("", "libtmux-go-api-")
 		if err != nil {
 			return fmt.Errorf("create socket directory: %w", err)
@@ -32,7 +34,7 @@ func ExampleServer_Sessions_complete() {
 			// timed out.
 			cleanup, cancel := context.WithTimeout(
 				context.Background(),
-				exampleWaitBudget,
+				waitBudget,
 			)
 			defer cancel()
 			err := server.Kill(cleanup)
@@ -45,7 +47,7 @@ func ExampleServer_Sessions_complete() {
 		}()
 		ctx, cancel := context.WithTimeout(
 			context.Background(),
-			exampleWaitBudget,
+			waitBudget,
 		)
 		defer cancel()
 		for _, name := range []string{"work", "docs"} {

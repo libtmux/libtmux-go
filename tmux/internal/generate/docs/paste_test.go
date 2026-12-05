@@ -581,6 +581,62 @@ func TestPastedProgramsBuildAndRun(t *testing.T) {
 	}
 }
 
+func TestCompleteAPIExamplesRunAlone(t *testing.T) {
+	root, absRoot := repositoryRoot(t)
+	tmuxBinary, err := resolvePasteTmux()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cache, err := exec.CommandContext(t.Context(), "go", "env", "GOCACHE").Output()
+	if err != nil {
+		t.Fatalf("resolve Go build cache: %v", err)
+	}
+	buildCache := "GOCACHE=" + strings.TrimSpace(string(cache))
+	files, err := filepath.Glob(filepath.Join(root, "tmux", "*_test.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Docs copies the whole file for each example that opts in with _complete.
+	complete := regexp.MustCompile(`\bfunc (Example\w+_complete)\(`)
+	count := 0
+	for _, file := range files {
+		content, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		match := complete.FindSubmatch(content)
+		if match == nil {
+			continue
+		}
+		count++
+		t.Run(filepath.Base(file), func(t *testing.T) {
+			dir := t.TempDir()
+			if err := writeModule(dir, absRoot); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "example_test.go"), content, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
+			defer cancel()
+			run := exec.CommandContext(ctx, "go", "test", "-count=1", "-v", "example_test.go")
+			run.Dir = dir
+			run.Env = append(pastedProgramEnvironment(t, dir, tmuxBinary),
+				buildCache, "GOWORK=off", "GOPROXY=off", "GOFLAGS=-mod=mod")
+			output, err := run.CombinedOutput()
+			if err != nil {
+				t.Fatalf("go test example_test.go: %v\n%s", err, output)
+			}
+			if !bytes.Contains(output, []byte("--- PASS: "+string(match[1])+" (")) {
+				t.Fatalf("copied example %s did not run:\n%s", match[1], output)
+			}
+		})
+	}
+	if count == 0 {
+		t.Fatal("no complete API examples found")
+	}
+}
+
 // programFiles names the Go files a directory compiles into its program.
 func programFiles(t *testing.T, root, directory string) []string {
 	t.Helper()
@@ -625,6 +681,27 @@ func pasteAndRun(t *testing.T, absRoot, tmuxBinary string, program wholeBlock, p
 		t.Fatalf("the pasted file does not build:\n%s", output)
 	}
 
+	var arguments []string
+	if isTest {
+		arguments = []string{"-test.count=1"}
+	}
+	run := exec.CommandContext(ctx, binary, arguments...)
+	run.Dir = dir
+	run.Env = pastedProgramEnvironment(t, dir, tmuxBinary)
+	var stdout, stderr bytes.Buffer
+	run.Stdout, run.Stderr = &stdout, &stderr
+	if err := run.Run(); err != nil {
+		t.Fatalf("the pasted file fails when run: %v\n%s%s", err, stdout.String(), stderr.String())
+	}
+	if !isTest && stdout.String() != printed {
+		t.Errorf("the pasted program printed:\n%s\nthe page says it prints:\n%s",
+			stdout.String(), printed)
+	}
+}
+
+func pastedProgramEnvironment(t *testing.T, dir, tmuxBinary string) []string {
+	t.Helper()
+
 	home := filepath.Join(dir, "home")
 	if err := os.MkdirAll(filepath.Join(home, ".config", "tmux"), 0o755); err != nil {
 		t.Fatal(err)
@@ -656,23 +733,7 @@ func pasteAndRun(t *testing.T, absRoot, tmuxBinary string, program wholeBlock, p
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { killServersAndRemove(sockets, tmuxBinary) })
-
-	var arguments []string
-	if isTest {
-		arguments = []string{"-test.count=1"}
-	}
-	run := exec.CommandContext(ctx, binary, arguments...)
-	run.Dir = dir
-	run.Env = pasteRunEnvironment(os.Environ(), home, sockets, binDir)
-	var stdout, stderr bytes.Buffer
-	run.Stdout, run.Stderr = &stdout, &stderr
-	if err := run.Run(); err != nil {
-		t.Fatalf("the pasted file fails when run: %v\n%s%s", err, stdout.String(), stderr.String())
-	}
-	if !isTest && stdout.String() != printed {
-		t.Errorf("the pasted program printed:\n%s\nthe page says it prints:\n%s",
-			stdout.String(), printed)
-	}
+	return append(pasteRunEnvironment(os.Environ(), home, sockets, binDir), "TMPDIR="+sockets)
 }
 
 // killServersAndRemove ends whatever tmux a pasted program left behind before

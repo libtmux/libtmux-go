@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
 )
@@ -16,6 +17,7 @@ import (
 // lookup or a snapshot when those relations are needed.
 func ExampleServer_NewSession_complete() {
 	run := func() (runErr error) {
+		const waitBudget = 60 * time.Second
 		directory, err := os.MkdirTemp("", "libtmux-go-api-")
 		if err != nil {
 			return fmt.Errorf("create socket directory: %w", err)
@@ -32,7 +34,7 @@ func ExampleServer_NewSession_complete() {
 			// timed out.
 			cleanup, cancel := context.WithTimeout(
 				context.Background(),
-				exampleWaitBudget,
+				waitBudget,
 			)
 			defer cancel()
 			err := server.Kill(cleanup)
@@ -45,7 +47,7 @@ func ExampleServer_NewSession_complete() {
 		}()
 		ctx, cancel := context.WithTimeout(
 			context.Background(),
-			exampleWaitBudget,
+			waitBudget,
 		)
 		defer cancel()
 		session, err := server.NewSession(ctx, tmux.NewSessionRequest{
