@@ -2,7 +2,10 @@ package workspace_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
@@ -13,12 +16,12 @@ import (
 func Example() {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	server, err := workspaceExampleServer("libtmux-go-example-workspace")
+	server, cleanup, err := workspaceExampleServer()
 	if err != nil {
 		fmt.Println("server:", err)
 		return
 	}
-	defer closeWorkspaceServer(server)
+	defer cleanup()
 
 	document := []byte(`
 session_name: review
@@ -72,12 +75,12 @@ windows:
 func ExampleBuildInto() {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	server, err := workspaceExampleServer("libtmux-go-example-workspace-continue")
+	server, cleanup, err := workspaceExampleServer()
 	if err != nil {
 		fmt.Println("server:", err)
 		return
 	}
-	defer closeWorkspaceServer(server)
+	defer cleanup()
 
 	described := workspace.Workspace{
 		SessionName: "review",
@@ -143,18 +146,35 @@ var workspaceLoan struct {
 	workloads int
 }
 
-func workspaceExampleServer(socketName string) (tmux.Server, error) {
+func workspaceExampleServer() (tmux.Server, func(), error) {
 	if workspaceLoan.server != nil {
 		workspaceLoan.workloads++
-		return *workspaceLoan.server, nil
+		return *workspaceLoan.server, func() {}, nil
 	}
-	return tmux.NewServer(tmux.ServerOptions{SocketName: socketName})
-}
-
-func closeWorkspaceServer(server tmux.Server) {
-	if workspaceLoan.server == nil {
+	directory, err := os.MkdirTemp("", "ws")
+	if err != nil {
+		return tmux.Server{}, nil, err
+	}
+	server, err := tmux.NewServer(tmux.ServerOptions{
+		SocketPath: filepath.Join(directory, "s"),
+		ConfigFile: os.DevNull,
+	})
+	if err != nil {
+		return tmux.Server{}, nil, errors.Join(err, os.RemoveAll(directory))
+	}
+	cleanup := func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		_ = server.Kill(ctx)
+		stopErr := server.Kill(ctx)
+		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
+			fmt.Printf(
+				"stop tmux server at %q: %v\n", server.SocketPath(), stopErr,
+			)
+			return
+		}
+		if err := os.RemoveAll(directory); err != nil {
+			fmt.Println("remove socket directory:", err)
+		}
 	}
+	return server, cleanup, nil
 }
