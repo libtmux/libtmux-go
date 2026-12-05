@@ -59,13 +59,14 @@ stated twice, the file listed above is the one that governs.
 
 ## Go typing and error handling
 
-Express contracts with concrete static Go types while matching observable
-`libtmux/central` tmux semantics. Operations that wait for or execute tmux take
-`context.Context` as their first parameter, and types do not store a context
-outside `io.Reader` and `io.Writer` stream adapters. Use typed option/request
-structs and immutable snapshot records; restrict untyped `map[string]any` to
-explicit edge decoders rather than the public object API, and keep `tmuxq`
-generic over slices and `iter.Seq` without importing model packages.
+Express contracts with concrete static Go types while matching the observable
+tmux semantics the ports document at [libtmux.org](https://libtmux.org).
+Operations that wait for or execute tmux take `context.Context` as their first
+parameter, and types do not store a context outside `io.Reader` and `io.Writer`
+stream adapters. Use typed option/request structs and immutable snapshot
+records; restrict untyped `map[string]any` to explicit edge decoders rather
+than the public object API, and keep `tmuxq` generic over slices and `iter.Seq`
+without importing model packages.
 
 Return `(T, error)` or `error` from fallible operations, wrapping each frame in
 lowercase with `%w` and no trailing period so callers branch with `errors.Is`
