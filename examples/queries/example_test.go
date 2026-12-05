@@ -68,18 +68,11 @@ func TestEveryQueryIsLabeledWithItsOwnSource(t *testing.T) {
 		written := string(source[start:end])
 		checked++
 		if canonical(named) != canonical(written) {
-			t.Errorf(
-				"a query is labeled\n\t%s\nbut its filter is\n\t%s",
-				named,
-				written,
-			)
+			t.Errorf("a query is labeled\n\t%s\nbut its filter is\n\t%s", named, written)
 		}
 		return true
 	})
 	if checked < 5 {
-		t.Fatalf(
-			"checked %d labeled queries, want at least 5; the scan is broken",
-			checked,
-		)
+		t.Fatalf("checked %d labeled queries, want at least 5; the scan is broken", checked)
 	}
 }

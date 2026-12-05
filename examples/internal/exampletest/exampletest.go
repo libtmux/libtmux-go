@@ -205,8 +205,7 @@ func privateSockets(t *testing.T) {
 
 	for _, entry := range os.Environ() {
 		name, value, _ := strings.Cut(entry, "=")
-		if name == "TMUX" || name == "TMUX_PANE" ||
-			strings.HasPrefix(name, "LIBTMUX_SOCKET") {
+		if name == "TMUX" || name == "TMUX_PANE" || strings.HasPrefix(name, "LIBTMUX_SOCKET") {
 			t.Setenv(name, value)
 			if err := os.Unsetenv(name); err != nil {
 				t.Fatalf("exampletest: clear %s: %v", name, err)
@@ -228,18 +227,12 @@ func privateSockets(t *testing.T) {
 			if err := os.Mkdir(binDir, 0o700); err != nil {
 				t.Fatalf("exampletest: create bin directory: %v", err)
 			}
-			if err := os.Symlink(
-				abs,
-				filepath.Join(binDir, "tmux"),
-			); err != nil {
+			if err := os.Symlink(abs, filepath.Join(binDir, "tmux")); err != nil {
 				t.Fatalf("exampletest: stage tmux: %v", err)
 			}
 			currentPath := os.Getenv("PATH")
 			if currentPath != "" {
-				t.Setenv(
-					"PATH",
-					binDir+string(os.PathListSeparator)+currentPath,
-				)
+				t.Setenv("PATH", binDir+string(os.PathListSeparator)+currentPath)
 			} else {
 				t.Setenv("PATH", binDir)
 			}
@@ -257,12 +250,8 @@ func privateSockets(t *testing.T) {
 	t.Cleanup(func() {
 		sockets, _ := filepath.Glob(filepath.Join(directory, "tmux-*", "*"))
 		for _, socket := range sockets {
-			ctx, cancel := context.WithTimeout(
-				context.Background(),
-				5*time.Second,
-			)
-			args := []string{"-S", socket, "kill-server"}
-			_ = exec.CommandContext(ctx, tmuxBinary, args...).Run()
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			_ = exec.CommandContext(ctx, tmuxBinary, "-S", socket, "kill-server").Run()
 			cancel()
 		}
 		if err := os.RemoveAll(directory); err != nil {
@@ -338,11 +327,7 @@ func shellConfig(t *testing.T, body string) []byte {
 	t.Helper()
 	script := filepath.Join(t.TempDir(), "shell")
 	//nolint:gosec // tmux runs the fixture, so it has to be executable.
-	if err := os.WriteFile(
-		script,
-		[]byte("#!/bin/sh\n"+body),
-		0o700,
-	); err != nil {
+	if err := os.WriteFile(script, []byte("#!/bin/sh\n"+body), 0o700); err != nil {
 		t.Fatalf("exampletest: write shell fixture: %v", err)
 	}
 	return []byte("set -g default-shell \"" + script + "\"\n")
@@ -358,11 +343,6 @@ func MatchesFile(t *testing.T, printed, path string) {
 		t.Fatalf("exampletest: read expected output: %v", err)
 	}
 	if printed != string(want) {
-		t.Errorf(
-			"printed:\n%s\nwant the contents of %s:\n%s",
-			printed,
-			path,
-			want,
-		)
+		t.Errorf("printed:\n%s\nwant the contents of %s:\n%s", printed, path, want)
 	}
 }

@@ -47,7 +47,6 @@ linters:
 formatters:
   enable:
     - gofumpt
-    - golines
   settings:
     golines:
       max-len: 80

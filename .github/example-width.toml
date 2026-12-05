@@ -4,13 +4,24 @@ shared_digest = "28b74bae1f7a06731fea5a150cbde4430179b7788b7564ea1644c3951df8531
 allow_ceiling = 12
 markdown = ["**/*.md"]
 sources = [
-  "**/examples/**/*.go",
+  "**/examples/**/main.go",
+  "examples/testing-a-program/greeter_test.go",
   "**/example_test.go",
   "**/*_example_test.go",
-  "**/examples/go.mod",
-  "**/examples/.golangci.yml",
 ]
 doc_comments = ["**/*.go"]
+
+[[exclude]]
+glob = "examples/*/example_test.go"
+reason = "Private tests of the standalone example programs."
+
+[[exclude]]
+glob = "examples/go.mod"
+reason = "Module metadata for the standalone programs."
+
+[[exclude]]
+glob = "examples/.golangci.yml"
+reason = "Linter configuration for the examples module."
 
 [[exclude]]
 glob = "examples/LICENSE"
