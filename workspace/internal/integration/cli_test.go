@@ -210,6 +210,7 @@ func TestDocumentedNDJSONRowsMatchCLI(t *testing.T) {
 		{"ls", nil},
 		{"search", []string{"name:demo"}},
 		{"convert", []string{config}},
+		{"validate", []string{config}},
 		{"load", []string{"-S", server.SocketPath(), "-f", server.ConfigFile(), "-d", config}},
 		{"freeze", []string{"-S", server.SocketPath(), "demo"}},
 		{"import teamocil", []string{teamocil}},
@@ -233,8 +234,8 @@ func TestDocumentedNDJSONRowsMatchCLI(t *testing.T) {
 				t.Fatalf("%v: %d %q %q", args, code, out, diagnostic)
 			}
 			first, rest, _ := strings.Cut(out, "\n")
-			if label == "debug-info" && rest != "" {
-				t.Errorf("debug-info wrote more than one row: %q", out)
+			if (label == "debug-info" || label == "validate") && rest != "" {
+				t.Errorf("%s wrote more than one row: %q", label, out)
 			}
 			var actual, documented map[string]any
 			if err := json.Unmarshal([]byte(first), &actual); err != nil {
@@ -244,6 +245,12 @@ func TestDocumentedNDJSONRowsMatchCLI(t *testing.T) {
 			sample, _, _ := strings.Cut(example, "` |")
 			if !found || json.Unmarshal([]byte(sample), &documented) != nil {
 				t.Fatalf("CLI.md needs an NDJSON row for %s with keys from %s", test.command, first)
+			}
+			if label == "validate" {
+				if !reflect.DeepEqual(documented, actual) {
+					t.Errorf("documented validate row = %s, got %s", sample, first)
+				}
+				return
 			}
 			if len(actual) != len(documented) {
 				t.Errorf("documented %d fields, got %d in %s", len(documented), len(actual), first)
