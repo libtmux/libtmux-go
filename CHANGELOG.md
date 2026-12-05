@@ -37,6 +37,7 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
+- The support scripts require ruff 0.17.6 or newer.
 - `scripts/test-module.sh`, `scripts/matrix.sh` and `scripts/ci-plan.sh` are
   now typed Python with tests, run with uv as
   `scripts/test-module/run_tests.py`, `scripts/matrix/matrix.py` and
