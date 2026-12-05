@@ -409,8 +409,8 @@ at a time with `go fix -<analyzer>` does not.
 ## What CI covers
 
 CI runs Linux, including WSL, and compiles and tests executable lookup on
-Windows. It does not run macOS. macOS is supported on a best-effort basis, and
-CI coverage for it is highly limited.
+Windows. macOS is supported on a best-effort basis. The real-tmux suites run
+weekly on macOS and Ubuntu in the [stress workflow](workflows/stress.yml).
 
 A push or pull request tests the oldest and the newest supported tmux. The
 whole table, tmux master and the refused releases run for a `v*` tag and for a

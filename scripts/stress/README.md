@@ -34,5 +34,6 @@ tmux processes visible to it. A PTY held open without a controlling process
 does not appear in the terminal count. `pty_allocation_limit` records the
 system's separate limit on PTY allocations.
 
-The workflow uploads the event log and all three tables. Test failures appear
-in the report, so all repetitions can finish.
+The script finishes every repetition and writes the summary before exiting
+with status 1 if it recorded any failures. The workflow uploads the event log
+and all three tables even when the stress step fails.
