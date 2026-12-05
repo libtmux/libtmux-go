@@ -47,6 +47,9 @@ func runMain() error {
 	tools := flag.Bool("tools", false, "print the tools this server would advertise and exit")
 	doctor := flag.Bool("doctor", false, "report what this server can see and exit")
 	flag.Parse()
+	if flag.NArg() != 0 {
+		return fmt.Errorf("unexpected argument %q (use -doctor for diagnostics or -help for flags)", flag.Arg(0))
+	}
 
 	if *version {
 		fmt.Println("libtmux-mcp", tmuxmcp.Version)
