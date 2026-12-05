@@ -20,6 +20,10 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux
 
+- `Server.PinDaemon` gives a caller a private Unix socket alias for one
+  live daemon. Use the alias for the work that must stay on that daemon,
+  then call the release function to remove the alias. (#8)
+
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
@@ -35,11 +39,12 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Documentation
 
-- The documentation supervisor can lend a tmux daemon to the quickstart,
-  workspace and API example tests and verify the socket and daemon PID.
-  Tests that need an empty daemon use a private server. The standalone
-  `fast-path` program uses a temporary socket and leaves an existing named
-  server running. (#8)
+- `LIBTMUX_ARENA_DESCRIPTOR` identifies a daemon lent to the documentation
+  examples. The tests verify its PID, socket and challenge before running
+  and remove only their own sessions. Examples that change daemon-wide
+  settings use private servers. (#8)
+- `fast-path` and `quickstart` report their temporary socket paths and keep
+  their socket directories if tmux refuses to shut down. (#8)
 
 ### Development
 
@@ -66,6 +71,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
   `libtmux/setup-tmux` action to install tmux. (#233)
 - The contributor guide shows how to install tmux 3.3a and 3.8 with
   `mise-tmux` and run both versions in the required local matrix. (#233)
+
+### Examples
+
+- The public `tmux` Go examples start local daemons on private sockets.
+  If shutdown fails, the example reports its socket path for recovery. (#8)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
