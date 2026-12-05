@@ -17,6 +17,17 @@ documentation, CI and release tooling, are in the core changelog.
 
 ## Unreleased
 
+### mcp
+
+- `libtmux-mcp` reports unexpected positional arguments before starting a
+  server. Use `-doctor` to run diagnostics. (#236)
+
+### Examples
+
+- MCP examples that start tmux use a private socket so existing sessions
+  survive example cleanup. They run with an empty tmux configuration and
+  print the socket path if shutdown fails. (#8)
+
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
 ### mcp
