@@ -21,7 +21,7 @@ documentation, CI and release tooling, are in the core changelog.
 
 - `tmux-workspace convert` preserves exact integers and decimals in JSON
   output and through saved YAML or JSON files. Quoted numeric strings keep
-  their text type. (#244)
+  their text type, as do unquoted strings such as `._123`. (#244, #267)
 - `tmux-workspace ls --full` reports exact document numbers, and native `load`
   preserves numeric option and environment operands. (#244)
 - `tmux-workspace load -d --append` uses detached standalone sessions for
@@ -30,12 +30,14 @@ documentation, CI and release tooling, are in the core changelog.
 - `tmux-workspace load` resolves global names from `ls`, including dotted
   names and uppercase extensions. It tries a literal name or path before
   expanding environment variables. For `workspace_ambiguous`, pass the listed
-  path of the intended file. (#252)
+  path of the intended file. A local file also wins when it has the name
+  of a listed global workspace. (#252, #267)
 - `tmux-workspace load` reports `child_status: null` in script events and
   summaries when startup fails. Consumers should accept a nullable integer.
   Zero denotes a successful child exit. (#256)
 - `tmux-workspace` documents NDJSON row shapes and the emission order of
-  `load` and `shell -c` events. (#256)
+  `load` and `shell -c` events. The table includes the `validate` response
+  and the nested directory records from `debug-info`. (#256, #267)
 - `tmux-workspace convert`, `import` and `freeze` report `output_failed` for
   filesystem save errors. A protected destination, including one created by a
   competing writer, reports `destination_exists`. (#259)
