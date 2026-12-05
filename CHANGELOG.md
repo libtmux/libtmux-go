@@ -20,6 +20,10 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux
 
+- `Server.PinDaemon` gives callers a private socket alias for one live
+  daemon. Release the alias after using the server and its sessions. (#267)
+- `Pane.LastOutputTime` reports the last time a pane wrote output on tmux
+  3.8 and later. A pane with no recorded output time returns false. (#38)
 - `RunResult.Lines` preserves final rows containing printed Unicode spaces
   when it trims terminal padding. (#238)
 - A foreground `Server.RunShell` on a connection with `AsTmuxCommand` set
@@ -92,12 +96,12 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - Root-tag CI checks the Go module pins against the releases available when
   that tag was cut. Ordinary builds still require the newest published
   versions. (#265)
-- The stress workflow repeats the real-tmux suites on macOS and Ubuntu and
-  reports failure rates, peak terminal usage and the slowest tests. The
-  [macOS CI guide](.github/MACOS_CI.md) describes the test constraints. (#38)
-- Enforce the contributor guide's 80-column example limit in CI. The shared
-  checker covers example source, Go doc comments, and Markdown code blocks,
-  with exact exceptions for lines that must stay whole. (#39)
+- The stress workflow keeps completed modules’ failures and timings when a
+  later run is interrupted. On Linux it counts distinct controlling terminals.
+  The [macOS CI guide](.github/MACOS_CI.md) describes the test constraints.
+  (#38, #267)
+- The 80-column check covers published example source, Go doc comments and
+  Markdown code blocks. Private test fixtures use gofumpt. (#39, #267)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - `scripts/test-module.sh`, `scripts/matrix.sh` and `scripts/ci-plan.sh` are
@@ -124,6 +128,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Examples
 
+- The complete Go API examples run as standalone files with
+  `go test -count=1 -v example_test.go`. (#38)
 - Two copies of the `run-to-completion` example can run side by side. Each
   starts and stops its own tmux server. (#234)
 - The standalone Go showcase includes programs that rename a window and verify
@@ -137,11 +143,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 - The README links the per-feature tmux requirements and the JSON capability
   manifest, including which operations require a newer server. (#237)
-- The documentation supervisor can lend a tmux daemon to the quickstart,
-  workspace and API example tests and verify the socket and daemon PID.
-  Tests that need an empty daemon use a private server. The standalone
-  `fast-path` program uses a temporary socket and leaves an existing named
-  server running. (#8)
+- Examples using a daemon lent by the documentation supervisor verify its
+  identity and remove their own sessions by ID. Examples that change
+  daemon-wide settings use private servers. (#8, #267)
+- `fast-path` reports its temporary socket path when tmux refuses to shut
+  down, so the daemon remains reachable. (#267)
 
 ### workspace
 
