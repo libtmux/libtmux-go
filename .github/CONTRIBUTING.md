@@ -5,7 +5,8 @@ are what a change has to pass.
 
 This file is how we work. For how we write — doc comments, `CHANGELOG.md`,
 release notes, commit messages, Markdown, source comments — follow
-[WRITING.md](WRITING.md). For anything under `mcp/`, read
+[WRITING.md](WRITING.md). For layer ownership, boundaries, and review rules,
+read [`REVIEW.md`](../REVIEW.md). For anything under `mcp/`, read
 [`mcp/AGENTS.md`](../mcp/AGENTS.md) as well; testing that server needs a real
 client, which the Go tests do not provide. `scripts/drive-mcp/drive_mcp.py` is
 one: it sends a plan of JSON-RPC calls to the built server over stdio.
@@ -499,4 +500,31 @@ its own commit, and usually in its own pull request.
 
 Commit format is in [WRITING.md](WRITING.md). The constraints every change is
 held to — scope, reuse, and the rule that a new test is paired with a
-deliberate break proving it bites — are in [`AGENTS.md`](../AGENTS.md).
+deliberate break proving it bites — are in [`AGENTS.md`](../AGENTS.md) and
+[`REVIEW.md`](../REVIEW.md).
+
+For bug fixes and behavioral changes (against `origin/master`, or
+`<pre_fix_head>` when fixing a defect introduced earlier in the same pull
+request), temporarily restore modified non-test `.go` files and remove newly
+added production `.go` files while keeping `*_test.go` and `tmuxtest/` intact
+(switching directory when the test lives in a consumer module):
+
+```console
+$ mapfile -t mod_go < <( \
+    git diff --name-only -M --diff-filter=MDR origin/master..HEAD \
+      | rg '\.go$' \
+      | rg -v '_test\.go$|(^|/)tmuxtest/' \
+  ) && \
+  mapfile -t add_go < <( \
+    git diff --name-only -M --diff-filter=A origin/master..HEAD \
+      | rg '\.go$' \
+      | rg -v '_test\.go$|(^|/)tmuxtest/' \
+  ) && \
+  test $(( ${#mod_go[@]} + ${#add_go[@]} )) -gt 0 && \
+  { [ "${#mod_go[@]}" -eq 0 ] || \
+    git restore --source=origin/master --worktree -- "${mod_go[@]}"; } && \
+  { [ "${#add_go[@]}" -eq 0 ] || rm -f -- "${add_go[@]}"; } && \
+  ! go test ./... && \
+  git restore --source=HEAD --worktree -- "${mod_go[@]}" "${add_go[@]}" && \
+  go test ./...
+```
