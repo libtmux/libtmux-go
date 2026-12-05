@@ -13,7 +13,6 @@ import (
 	"time"
 
 	tmuxmcp "github.com/libtmux/libtmux-go/mcp"
-	"github.com/libtmux/libtmux-go/mcp/internal/hangguard"
 	"github.com/libtmux/libtmux-go/tmux"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -426,7 +425,7 @@ func newExampleServer() (tmux.Server, func(), error) {
 		return tmux.Server{}, nil, errors.Join(err, os.Remove(directory))
 	}
 	return target, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		if err := target.Kill(ctx); err != nil {
 			fmt.Fprintf(

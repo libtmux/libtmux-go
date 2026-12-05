@@ -10,7 +10,6 @@ import (
 
 	"github.com/libtmux/libtmux-go/tmux"
 	"github.com/libtmux/libtmux-go/workspace"
-	"github.com/libtmux/libtmux-go/workspace/internal/hangguard"
 )
 
 // Load a tmuxp-style document and build the session it describes.
@@ -164,7 +163,7 @@ func workspaceExampleServer() (tmux.Server, func(), error) {
 		return tmux.Server{}, nil, errors.Join(err, os.RemoveAll(directory))
 	}
 	cleanup := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		stopErr := server.Kill(ctx)
 		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
