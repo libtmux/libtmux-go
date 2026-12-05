@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"math/big"
 	"regexp"
 	"strconv"
@@ -16,7 +17,7 @@ var yamlDecimalPattern = regexp.MustCompile(`^([+-]?)([0-9]*)(\.[0-9]*)?([eE][+-
 
 // yamlNumber converts a YAML numeric spelling to a JSON number without
 // rounding its digits or expanding its exponent.
-func yamlNumber(text string) (json.Number, bool) {
+func yamlNumber(text string, resolvedNumber bool) (json.Number, bool) {
 	if text == "" || !strings.ContainsRune("0123456789+-.", rune(text[0])) {
 		return "", false
 	}
@@ -24,9 +25,19 @@ func yamlNumber(text string) (json.Number, bool) {
 		return json.Number(text), true
 	}
 	plain := strings.ReplaceAll(text, "_", "")
+	integerText := text
+	if resolvedNumber {
+		integerText = plain
+	}
 	// Base zero recognizes 0x, 0o, 0b and the legacy octal form used by go-yaml.
-	if integer, ok := new(big.Int).SetString(plain, 0); ok {
+	if integer, ok := new(big.Int).SetString(integerText, 0); ok {
 		return json.Number(integer.String()), true
+	}
+	if !resolvedNumber && text != plain {
+		// Check separator placement before stripping it from an unresolved scalar.
+		if _, err := strconv.ParseFloat(text, 64); err != nil && !errors.Is(err, strconv.ErrRange) {
+			return "", false
+		}
 	}
 	parts := yamlDecimalPattern.FindStringSubmatch(plain)
 	if parts == nil || parts[2] == "" && len(parts[3]) < 2 {
@@ -52,9 +63,10 @@ func restoreYAMLNumbers(node *yaml.Node, value any) (any, error) {
 	switch node.Kind {
 	case yaml.ScalarNode:
 		tag := node.ShortTag()
+		resolvedNumber := tag == "!!int" || tag == "!!float"
 		// go-yaml classifies some out-of-range plain numbers as strings.
-		if tag == "!!int" || tag == "!!float" || tag == "!!str" && node.Style == 0 {
-			if n, ok := yamlNumber(node.Value); ok {
+		if resolvedNumber || tag == "!!str" && node.Style == 0 {
+			if n, ok := yamlNumber(node.Value, resolvedNumber); ok {
 				return n, nil
 			}
 		}
@@ -105,7 +117,7 @@ func yamlNumberValues(value any) any {
 	case json.Number:
 		return yamlScalar{value: v.String()}
 	case string:
-		if _, numeric := yamlNumber(v); numeric {
+		if _, numeric := yamlNumber(v, false); numeric {
 			return yamlScalar{value: v, style: yaml.DoubleQuotedStyle}
 		}
 		return v
