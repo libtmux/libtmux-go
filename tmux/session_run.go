@@ -117,9 +117,10 @@ func (reportedSignal) Signal() {}
 // binary on the command's PATH and returns as the process exits. A command
 // that never exits holds Run until ctx ends. If Run fails after tmux returns
 // the window ID, it attempts to remove that window regardless of
-// [RunOptions.Keep] and returns the original error. Use [Session.Start] and
-// [Running.Wait] separately to retry a failed wait or clean up the window
-// yourself. [Server.RunShell] runs a command with no pane at all.
+// [RunOptions.Keep]. If removal fails, the error names the window ID
+// alongside the original cause. Use [Session.Start] and [Running.Wait] separately
+// to retry a failed wait or clean up the window yourself.
+// [Server.RunShell] runs a command with no pane at all.
 //
 // On a session bound to a [Connection], Run works as it does elsewhere: the
 // wait uses a control client of its own rather than a lane, so one lane is
@@ -130,13 +131,11 @@ func (s Session) Run(ctx context.Context, command string, options RunOptions) (R
 	if err != nil {
 		return RunResult{}, err
 	}
-	result, err := running.Wait(ctx)
-	if err != nil {
-		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
-		defer cancel()
-		_ = running.window.Kill(cleanupCtx)
+	outcome := running.wait(ctx)
+	if !outcome.windowRemoved && (outcome.err != nil || outcome.cleanupErr != nil) {
+		outcome.cleanupErr = removeRunWindow(ctx, running.window)
 	}
-	return result, err
+	return outcome.result, withRunCleanupError(outcome.err, outcome.cleanupErr)
 }
 
 // Start runs command in a new window of this session and returns once it is
@@ -151,9 +150,9 @@ func (s Session) Run(ctx context.Context, command string, options RunOptions) (R
 // outcome is read, whether or not Keep leaves the window itself in place.
 //
 // If startup fails after tmux returns the window ID, Start attempts to
-// remove that window before returning the startup error. After a successful
-// Start, the window stays in place until Wait removes it or the caller
-// removes it.
+// remove that window. A removal failure names the window ID and is joined
+// to the startup error. After a successful Start, the window stays in place
+// until Wait removes it or the caller removes it.
 //
 // A session bound to a [Connection] can Start: [Running.Wait] holds a control
 // client of its own, not a lane, so [Running.Kill] and every other command stay
@@ -178,9 +177,7 @@ func (s Session) Start(
 		if err == nil || window.ID() == "" {
 			return
 		}
-		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
-		defer cancel()
-		_ = window.Kill(cleanupCtx)
+		err = withRunCleanupError(err, removeRunWindow(ctx, window))
 	}()
 	if err != nil {
 		return nil, fmt.Errorf("start window: %w", err)
@@ -254,13 +251,19 @@ type Running struct {
 	settle func(context.Context) time.Duration
 
 	// exited records that some Wait saw the command end; finishing reads the
-	// outcome once after that, and finished closes when result and err hold it.
-	exited    atomic.Bool
-	finishing sync.Once
-	mu        sync.Mutex
-	finished  chan struct{}
-	result    RunResult
-	err       error
+	// outcome once after that, and finished closes when completion holds it.
+	exited     atomic.Bool
+	finishing  sync.Once
+	mu         sync.Mutex
+	finished   chan struct{}
+	completion runOutcome
+}
+
+type runOutcome struct {
+	result        RunResult
+	err           error
+	cleanupErr    error
+	windowRemoved bool
 }
 
 // Pane returns the pane the command runs in, materialized immediately after
@@ -275,7 +278,8 @@ func (r *Running) Pane() Pane {
 // showed. It removes the window Start created unless [RunOptions.Keep] was
 // set. A command whose process tmux never reaps has no outcome to report, and
 // Wait ends with [ErrOutcomeUnrecorded] rather than the zero status that would
-// make a failed command look successful.
+// make a failed command look successful. A window removal failure names the
+// window ID and is joined to any error from reading the outcome.
 //
 // Wait may be called more than once and concurrently; every call observes the
 // same completion. The outcome is read once, as soon as any call sees the
@@ -287,6 +291,11 @@ func (r *Running) Pane() Pane {
 // rather than a lane, and ending it closes that client. Closing the
 // connection ends it with [ErrControlClosed].
 func (r *Running) Wait(ctx context.Context) (RunResult, error) {
+	outcome := r.wait(ctx)
+	return outcome.result, withRunCleanupError(outcome.err, outcome.cleanupErr)
+}
+
+func (r *Running) wait(ctx context.Context) runOutcome {
 	finished := r.finishedSignal()
 	if !r.exited.Load() {
 		if err := r.waitForExit(ctx); err != nil {
@@ -303,10 +312,10 @@ func (r *Running) Wait(ctx context.Context) (RunResult, error) {
 				case <-finished:
 					return r.outcome()
 				case <-ctx.Done():
-					return RunResult{}, fmt.Errorf("wait for command: %w", context.Cause(ctx))
+					return runOutcome{err: fmt.Errorf("wait for command: %w", context.Cause(ctx))}
 				}
 			}
-			return RunResult{}, fmt.Errorf("wait for command: %w", err)
+			return runOutcome{err: fmt.Errorf("wait for command: %w", err)}
 		}
 	}
 	r.finishing.Do(func() {
@@ -314,9 +323,9 @@ func (r *Running) Wait(ctx context.Context) (RunResult, error) {
 		go func() {
 			finishCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishLimit)
 			defer cancel()
-			result, err := r.finish(finishCtx)
+			outcome := r.finish(finishCtx)
 			r.mu.Lock()
-			r.result, r.err = result, err
+			r.completion = outcome
 			r.mu.Unlock()
 			close(finished)
 		}()
@@ -325,7 +334,7 @@ func (r *Running) Wait(ctx context.Context) (RunResult, error) {
 	case <-finished:
 		return r.outcome()
 	case <-ctx.Done():
-		return RunResult{}, fmt.Errorf("wait for command: %w", context.Cause(ctx))
+		return runOutcome{err: fmt.Errorf("wait for command: %w", context.Cause(ctx))}
 	}
 }
 
@@ -344,10 +353,12 @@ func (r *Running) finishedSignal() chan struct{} {
 }
 
 // outcome returns the stored outcome as a copy the caller owns.
-func (r *Running) outcome() (RunResult, error) {
+func (r *Running) outcome() runOutcome {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.result.clone(), r.err
+	outcome := r.completion
+	outcome.result = outcome.result.clone()
+	return outcome
 }
 
 // livenessDelay bounds how long waitForExit trusts tmux's signal before it
@@ -538,7 +549,7 @@ func (r *Running) askForAReap(ctx context.Context) {
 // hook and removes the window unless Keep was set. A Keep'd window that Start
 // piped for compatibility keeps that pipe only until here: its job is done
 // once the outcome is read, and a caller can hold the window indefinitely.
-func (r *Running) finish(ctx context.Context) (result RunResult, err error) {
+func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 	defer func() {
 		if r.keep {
 			// Nothing else ever stops a compatibility pipe on a kept window,
@@ -551,20 +562,16 @@ func (r *Running) finish(ctx context.Context) (result RunResult, err error) {
 			}
 			return
 		}
-		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
-		defer cancel()
-		if killErr := r.window.Kill(cleanupCtx); killErr != nil && err == nil {
-			err = fmt.Errorf("remove window: %w", killErr)
-		}
+		outcome.cleanupErr = removeRunWindow(ctx, r.window)
+		outcome.windowRemoved = outcome.cleanupErr == nil
 	}()
 	finished, err := r.pane.Refresh(ctx)
 	if err != nil {
-		return RunResult{}, err
+		return runOutcome{err: err}
 	}
-	result.Pane = finished.ID()
 	// A signal-killed pane reports pane_dead_signal and no pane_dead_status, so
 	// a missing status is the documented Signal case rather than an error.
-	result.Status = -1
+	result := RunResult{Pane: finished.ID(), Status: -1}
 	if status, ok := finished.DeadStatus(); ok {
 		result.Status = status
 	}
@@ -572,10 +579,30 @@ func (r *Running) finish(ctx context.Context) (result RunResult, err error) {
 	result.Signal = deadSignal(reported)
 	lines, err := captureFinishedScreen(ctx, finished)
 	if err != nil {
-		return RunResult{}, fmt.Errorf("read screen: %w", err)
+		return runOutcome{err: fmt.Errorf("read screen: %w", err)}
 	}
 	result.Lines = trimScreen(lines)
-	return result, nil
+	return runOutcome{result: result}
+}
+
+func removeRunWindow(ctx context.Context, window Window) error {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+	defer cancel()
+
+	if err := window.killForCleanup(cleanupCtx); err != nil {
+		return fmt.Errorf("remove window %s: %w", window.ID(), err)
+	}
+	return nil
+}
+
+func withRunCleanupError(primary, cleanupErr error) error {
+	if cleanupErr == nil {
+		return primary
+	}
+	if primary == nil {
+		return cleanupErr
+	}
+	return errors.Join(primary, cleanupErr)
 }
 
 // captureFinishedScreen reads pane's screen. A connection cannot print a
