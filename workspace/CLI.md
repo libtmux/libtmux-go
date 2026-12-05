@@ -76,14 +76,18 @@ Check a workspace's structure offline with `validate`.
 
 ```console
 $ tmux-workspace validate \
-    --json \
-    ./project.yaml
+    --ndjson \
+    ~/project.yaml
 ```
 
-`validate` applies the Go loader's file and field checks, including classic
-layout capacity for native workspaces. It returns the same diagnostic when
-these checks fail. A valid document produces one result with `status`, `path`
-and `warnings` in JSON or NDJSON. Loading also checks daemon support and runs
+```text
+{"command":"validate","path":"~/project.yaml","schema_version":1,"status":"ok","warnings":null}
+```
+
+`validate` applies the Go loader's file and field checks to the document as
+written, including classic layout capacity for native workspaces. A valid
+document produces one result with `status`, `path` and `warnings` in JSON or
+NDJSON. Loading also checks daemon support and runs
 any requested scripts, plugins or custom builders.
 
 List discovered documents with complete configuration data:
