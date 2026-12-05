@@ -20,6 +20,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux
 
+- `Pane.LastOutputTime` reports the last time a pane wrote output on tmux
+  3.8 and later. A pane with no recorded output time returns false. (#38)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
@@ -61,6 +63,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
   `libtmux/setup-tmux` action to install tmux. (#233)
 - The contributor guide shows how to install tmux 3.3a and 3.8 with
   `mise-tmux` and run both versions in the required local matrix. (#233)
+
+### Examples
+
+- The complete Go API examples run as standalone files with
+  `go test -count=1 -v example_test.go`. (#38)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
