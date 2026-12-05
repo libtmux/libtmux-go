@@ -70,13 +70,11 @@ dependencies:
 
 ## Which tmux they reach
 
-The programs use empty configs and remove their servers on exit.
+The standalone programs use empty tmux configurations. A program that creates a
+temporary `SocketPath` owns its server. If the source sets a fixed `SocketName`,
+choose an unused name before running it. The program can change or stop a
+server on that socket.
 
-- `quickstart` and `run-to-completion` each create a fresh socket directory
-  on every invocation.
-- Other programs use dedicated socket names: choose an unused name before
-  running one, since an existing server on that socket can be modified or
-  killed.
 - `any-slice` needs no tmux, and `testing-a-program` is a test, which runs in a
   server the test harness owns.
 

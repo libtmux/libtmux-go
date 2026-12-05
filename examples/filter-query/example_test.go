@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"os"
 	"testing"
 
@@ -14,4 +15,10 @@ func TestMain(m *testing.M) {
 
 func TestFilterQuery(t *testing.T) {
 	exampletest.Server(t, run)
+}
+
+func TestStandaloneFilterQuery(t *testing.T) {
+	exampletest.ProgramPreservingNamedServer(
+		t, "libtmux-filter-query", func(context.Context) error { return start() },
+	)
 }
