@@ -17,6 +17,12 @@ documentation, CI and release tooling, are in the core changelog.
 
 ## Unreleased
 
+### workspace
+
+- The `workspace` package examples and `build-workspace` start their own
+  tmux daemons on private sockets. If shutdown fails, the example reports
+  its socket path for recovery. (#8)
+
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
 ### workspace
