@@ -293,6 +293,17 @@ func (w Window) Kill(ctx context.Context) error {
 	return requireServerCommandNoStderr("kill-window", result, err)
 }
 
+// killForCleanup requires a successful removal or confirmation that the exact
+// window is already gone. A silent nonzero exit leaves removal unconfirmed.
+func (w Window) killForCleanup(ctx context.Context) error {
+	result, err := w.literalCmd(ctx, "kill-window")
+	if err == nil && commandExactTargetNotFound(result, "window", w.windowID.String()) {
+		return nil
+	}
+	_, err = requireLifecycleSuccess("kill-window", result, err)
+	return err
+}
+
 // KillOthers destroys every other stable window selected through the
 // receiver's exact session and leaves the receiver as that session's current
 // and only window. Links in other sessions are not selected merely because

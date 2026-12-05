@@ -458,7 +458,7 @@ func TestFinishStopsAKeptPipeEvenWhenTheOutcomeIsUnreadable(t *testing.T) {
 		installedPipe: true,
 	}
 
-	if _, err := running.finish(context.Background()); err == nil {
+	if outcome := running.finish(context.Background()); outcome.err == nil {
 		t.Fatal("finish() error = nil, want the pane listing failure")
 	}
 	if got := runner.pipeStops.Load(); got != 1 {
@@ -497,7 +497,7 @@ func (r *claimedWhileWaitingRunner) Run(
 			go func() {
 				<-r.releaseFinish
 				r.running.mu.Lock()
-				r.running.result = RunResult{Status: 42}
+				r.running.completion = runOutcome{result: RunResult{Status: 42}}
 				r.running.mu.Unlock()
 				close(r.running.finishedSignal())
 			}()
