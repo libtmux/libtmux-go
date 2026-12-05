@@ -53,6 +53,8 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
+	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
 	"github.com/libtmux/libtmux-go/workspace"
@@ -89,18 +91,32 @@ func run(ctx context.Context) (err error) {
 		return fmt.Errorf("parse workspace: %w", err)
 	}
 
-	// Choose an unused socket name: cleanup kills the server selected here.
-	// The empty config keeps personal settings out of a new server.
+	directory, err := os.MkdirTemp("", "ws")
+	if err != nil {
+		return fmt.Errorf("create socket directory: %w", err)
+	}
 	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-build-workspace",
+		SocketPath: filepath.Join(directory, "s"),
 		ConfigFile: os.DevNull,
 	})
 	if err != nil {
-		return fmt.Errorf("configure tmux: %w", err)
+		return errors.Join(
+			fmt.Errorf("configure tmux: %w", err), os.RemoveAll(directory),
+		)
 	}
-	// Cleanup runs even when ctx is the reason the program is leaving.
 	defer func() {
-		err = errors.Join(err, server.Kill(context.WithoutCancel(ctx)))
+		cleanup, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx), 30*time.Second,
+		)
+		defer cancel()
+		stopErr := server.Kill(cleanup)
+		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
+			err = errors.Join(err, fmt.Errorf(
+				"stop tmux server at %q: %w", server.SocketPath(), stopErr,
+			))
+			return
+		}
+		err = errors.Join(err, os.RemoveAll(directory))
 	}()
 
 	session, err := workspace.Build(ctx, server, parsed)
