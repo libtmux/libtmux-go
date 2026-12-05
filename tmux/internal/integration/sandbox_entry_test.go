@@ -12,11 +12,16 @@ import (
 	"testing"
 )
 
+const (
+	exampleAdapterPath = "examples/internal/exampletest"
+	tmuxtestImport     = tmuxModulePath + "/tmux/tmuxtest"
+)
+
 // startsTmuxImports are the packages a package imports to reach a tmux
 // server: the client, the harness, and the two programs built on them.
 var startsTmuxImports = []string{
 	tmuxModulePath + "/tmux",
-	tmuxModulePath + "/tmux/tmuxtest",
+	tmuxtestImport,
 	tmuxModulePath + "/mcp",
 	tmuxModulePath + "/workspace",
 }
@@ -39,6 +44,15 @@ func TestTheSandboxEntryScanFlagsAPackageWithoutTheEntry(t *testing.T) {
 	t.Parallel()
 
 	const module = "module example.test/m\n\ngo 1.26\n"
+	adapterFile := exampleAdapterPath + "/exampletest.go"
+	adapter, err := os.ReadFile(filepath.Join(repositoryRoot(t), filepath.FromSlash(adapterFile)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bypass := strings.Replace(string(adapter), "return tmuxtest.Main(m)", "return m.Run()", 1)
+	if bypass == string(adapter) {
+		t.Fatal("the bypass control did not remove the adapter's sandbox call")
+	}
 	const (
 		withEntry    = "package p\n\nimport (\n\t\"os\"\n\t\"testing\"\n\n\t\"github.com/libtmux/libtmux-go/tmux/tmuxtest\"\n)\n\nfunc TestMain(m *testing.M) { os.Exit(tmuxtest.Main(m)) }\n"
 		withoutEntry = "package p\n\nimport \"testing\"\n\nfunc TestX(t *testing.T) {}\n"
@@ -52,6 +66,8 @@ func TestTheSandboxEntryScanFlagsAPackageWithoutTheEntry(t *testing.T) {
 		// The client in a source file and the test in another, as in an example.
 		clientInSource = "package main\n\nimport _ \"github.com/libtmux/libtmux-go/tmux\"\n"
 		plainTest      = "package main\n\nimport \"testing\"\n\nfunc TestX(t *testing.T) {}\n"
+		throughAdapter = "package p\n\nimport (\"os\"; \"testing\"; _ \"github.com/libtmux/libtmux-go/tmux\"; arena \"github.com/libtmux/libtmux-go/examples/internal/exampletest\")\n\n" +
+			"func TestMain(m *testing.M) { os.Exit(arena.Main(m, \"go-probe\")) }\n"
 	)
 	for _, test := range []struct {
 		name  string
@@ -65,6 +81,34 @@ func TestTheSandboxEntryScanFlagsAPackageWithoutTheEntry(t *testing.T) {
 		{"an exec of tmux", map[string]string{"p/p_test.go": execsTmux}, []string{"p"}},
 		{"a TestMain that skips Main", map[string]string{"p/p_test.go": wrongMain}, []string{"p"}},
 		{"Main called outside TestMain", map[string]string{"p/p_test.go": mainElsewhere}, []string{"p"}},
+		{
+			"the aliased example adapter forwards to tmuxtest.Main",
+			map[string]string{"p/p_test.go": throughAdapter, adapterFile: string(adapter)},
+			nil,
+		},
+		{
+			"the example adapter bypasses tmuxtest.Main",
+			map[string]string{"p/p_test.go": throughAdapter, adapterFile: bypass},
+			[]string{"p"},
+		},
+		{
+			"TestMain bypasses the example adapter",
+			map[string]string{
+				"p/p_test.go": strings.Replace(throughAdapter, "os.Exit(arena.Main(m, \"go-probe\"))",
+					"if false { os.Exit(arena.Main(m, \"go-probe\")) }; os.Exit(m.Run())", 1),
+				adapterFile: string(adapter),
+			},
+			[]string{"p"},
+		},
+		{
+			"an unrelated package also named exampletest",
+			map[string]string{
+				"p/p_test.go": strings.Replace(throughAdapter, tmuxModulePath+"/"+exampleAdapterPath,
+					"example.test/m/exampletest", 1),
+				adapterFile: string(adapter),
+			},
+			[]string{"p"},
+		},
 		{
 			"a client in source and a test in another file",
 			map[string]string{"p/main.go": clientInSource, "p/main_test.go": plainTest},
@@ -112,6 +156,7 @@ func TestTheSandboxEntryScanFlagsAPackageWithoutTheEntry(t *testing.T) {
 func sandboxEntryFindings(t *testing.T, root string, moduleDirectories []string) []string {
 	t.Helper()
 
+	adapterForwards := exampleAdapterForwards(t, root)
 	var findings []string
 	for _, module := range moduleDirectories {
 		moduleDirectory := filepath.Join(root, filepath.FromSlash(module))
@@ -141,7 +186,7 @@ func sandboxEntryFindings(t *testing.T, root string, moduleDirectories []string)
 			if relative != "." {
 				packagePath += "/" + filepath.ToSlash(relative)
 			}
-			if reason := entryProblem(t, path, packagePath); reason != "" {
+			if reason := entryProblem(t, path, packagePath, adapterForwards); reason != "" {
 				where, _ := filepath.Rel(root, path)
 				findings = append(findings, filepath.ToSlash(where)+": "+reason)
 			}
@@ -173,7 +218,7 @@ func declaredModule(t *testing.T, directory string) string {
 
 // entryProblem explains why the package in directory, whose import path is
 // packagePath, needs tmuxtest.Main and lacks it, or returns "".
-func entryProblem(t *testing.T, directory, packagePath string) string {
+func entryProblem(t *testing.T, directory, packagePath string, adapterForwards bool) string {
 	t.Helper()
 
 	files, err := filepath.Glob(filepath.Join(directory, "*.go"))
@@ -206,12 +251,73 @@ func entryProblem(t *testing.T, directory, packagePath string) string {
 		if !startsTmux && runsTmux(parsed) {
 			startsTmux, reason = true, "runs tmux"
 		}
-		hasEntry = hasEntry || callsTmuxtestMain(parsed)
+		hasEntry = hasEntry || callsTmuxtestMain(parsed) || (adapterForwards && callsExampleAdapter(parsed))
 	}
 	if !hasTest || !startsTmux || hasEntry {
 		return ""
 	}
 	return reason + ", but no TestMain calls tmuxtest.Main"
+}
+
+// The examples adapter is trusted only while its final return enters the
+// sandbox. An error can return earlier without running tests.
+func exampleAdapterForwards(t *testing.T, root string) bool {
+	t.Helper()
+	path := filepath.Join(root, filepath.FromSlash(exampleAdapterPath), "exampletest.go")
+	file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+	if os.IsNotExist(err) {
+		return false
+	}
+	if err != nil {
+		t.Fatalf("parse %s: %v", path, err)
+	}
+	last, ok := lastFunctionStatement(file, "Main").(*ast.ReturnStmt)
+	return ok && len(last.Results) == 1 && callsPackageFunction(last.Results[0], importedName(file, tmuxtestImport), "Main")
+}
+
+func callsExampleAdapter(file *ast.File) bool {
+	last, ok := lastFunctionStatement(file, "TestMain").(*ast.ExprStmt)
+	if !ok || !callsPackageFunction(last.X, importedName(file, "os"), "Exit") {
+		return false
+	}
+	exit := last.X.(*ast.CallExpr)
+	return len(exit.Args) == 1 &&
+		callsPackageFunction(exit.Args[0], importedName(file, tmuxModulePath+"/"+exampleAdapterPath), "Main")
+}
+
+func lastFunctionStatement(file *ast.File, name string) ast.Stmt {
+	for _, declaration := range file.Decls {
+		function, ok := declaration.(*ast.FuncDecl)
+		if ok && function.Recv == nil && function.Name.Name == name && function.Body != nil && len(function.Body.List) != 0 {
+			return function.Body.List[len(function.Body.List)-1]
+		}
+	}
+	return nil
+}
+
+func callsPackageFunction(expression ast.Expr, alias, function string) bool {
+	call, ok := expression.(*ast.CallExpr)
+	if !ok || alias == "" {
+		return false
+	}
+	selector, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	pkg, ok := selector.X.(*ast.Ident)
+	return ok && pkg.Name == alias && selector.Sel.Name == function
+}
+
+func importedName(file *ast.File, path string) string {
+	for _, imported := range file.Imports {
+		if actual, _ := strconv.Unquote(imported.Path.Value); actual == path {
+			if imported.Name != nil {
+				return imported.Name.Name
+			}
+			return filepath.Base(path)
+		}
+	}
+	return ""
 }
 
 // runsTmux reports whether file runs an executable named tmux: exec.Command or
@@ -254,15 +360,7 @@ func runsTmux(file *ast.File) bool {
 // callsTmuxtestMain reports whether file declares TestMain and that function
 // calls Main on the tmuxtest package, under whatever name file imports it.
 func callsTmuxtestMain(file *ast.File) bool {
-	name := ""
-	for _, imported := range file.Imports {
-		if path, _ := strconv.Unquote(imported.Path.Value); path == tmuxModulePath+"/tmux/tmuxtest" {
-			name = "tmuxtest"
-			if imported.Name != nil {
-				name = imported.Name.Name
-			}
-		}
-	}
+	name := importedName(file, tmuxtestImport)
 	if name == "" {
 		return false
 	}
@@ -273,14 +371,8 @@ func callsTmuxtestMain(file *ast.File) bool {
 			continue
 		}
 		ast.Inspect(function.Body, func(node ast.Node) bool {
-			call, ok := node.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			if selector, ok := call.Fun.(*ast.SelectorExpr); ok && selector.Sel.Name == "Main" {
-				if pkg, ok := selector.X.(*ast.Ident); ok && pkg.Name == name {
-					found = true
-				}
+			if expression, ok := node.(ast.Expr); ok && callsPackageFunction(expression, name, "Main") {
+				found = true
 			}
 			return true
 		})

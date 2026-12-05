@@ -31,35 +31,38 @@ func start() (err error) {
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, os.RemoveAll(directory)) }()
-
 	server, err := tmux.NewServer(tmux.ServerOptions{
 		SocketPath: filepath.Join(directory, "tmux.sock"),
 		ConfigFile: os.DevNull,
 	})
 	if err != nil {
-		return fmt.Errorf("configure tmux server: %w", err)
+		return errors.Join(fmt.Errorf("configure tmux server: %w", err), os.RemoveAll(directory))
 	}
 	defer func() {
 		killCtx, killCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer killCancel()
-		if cleanup := server.Kill(killCtx); !errors.Is(cleanup, tmux.ErrNoServer) {
-			err = errors.Join(err, cleanup)
+		if cleanup := server.Kill(killCtx); cleanup != nil && !errors.Is(cleanup, tmux.ErrNoServer) {
+			err = errors.Join(err, fmt.Errorf("stop tmux server at %q: %w", server.SocketPath(), cleanup))
+			return
 		}
+		err = errors.Join(err, os.RemoveAll(directory))
 	}()
 	return run(ctx, server)
 }
 
 func run(ctx context.Context, server tmux.Server) (err error) {
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "libtmux-fast-path"})
-	if err != nil {
-		return fmt.Errorf("create session: %w", err)
-	}
 	defer func() {
+		if session.ID() == "" {
+			return
+		}
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return fmt.Errorf("create session: %w", err)
+	}
 
 	if err := readWindows(ctx, session, searchesPerPath); err != nil {
 		return err

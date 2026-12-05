@@ -3,6 +3,7 @@ package exampletest
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/libtmux/libtmux-go/internal/arenatest"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
 
@@ -17,135 +19,8 @@ func TestMain(m *testing.M) {
 	os.Exit(tmuxtest.Main(m))
 }
 
-func TestArenaServerLookup(t *testing.T) {
-	t.Parallel()
-	const artifact = "go-example"
-
-	// Not a fixed path: tmux is /usr/bin on the Linux runners and elsewhere on
-	// macOS, and resolving the executable is part of what is under test, so a
-	// path that does not exist fails the complete-contract case for the wrong
-	// reason.
-	tmuxBinary, err := exec.LookPath("tmux")
-	if err != nil {
-		t.Skipf("tmux is not on PATH: %v", err)
-	}
-
-	for _, testCase := range []struct {
-		name        string
-		environment map[string]string
-		wantActive  bool
-		wantErr     bool
-	}{
-		{name: "ordinary"},
-		{
-			name: "aliases alone",
-			environment: map[string]string{
-				arenaSocketVariable: "/tmp/arena.sock",
-				arenaBinaryVariable: tmuxBinary,
-			},
-		},
-		{
-			name: "empty descriptor",
-			environment: map[string]string{
-				arenaDescriptorVariable: "",
-				arenaArtifactVariable:   artifact,
-				arenaSocketVariable:     "/tmp/arena.sock",
-				arenaBinaryVariable:     tmuxBinary,
-			},
-		},
-		{
-			name:        "descriptor only",
-			environment: map[string]string{arenaDescriptorVariable: "arena"},
-			wantErr:     true,
-		},
-		{
-			name: "empty artifact",
-			environment: map[string]string{
-				arenaDescriptorVariable: "arena",
-				arenaArtifactVariable:   "",
-				arenaSocketVariable:     "/tmp/arena.sock",
-				arenaBinaryVariable:     tmuxBinary,
-			},
-			wantErr: true,
-		},
-		{
-			name: "empty socket path",
-			environment: map[string]string{
-				arenaDescriptorVariable: "arena",
-				arenaArtifactVariable:   artifact,
-				arenaSocketVariable:     "",
-				arenaBinaryVariable:     tmuxBinary,
-			},
-			wantErr: true,
-		},
-		{
-			name: "empty binary",
-			environment: map[string]string{
-				arenaDescriptorVariable: "arena",
-				arenaArtifactVariable:   artifact,
-				arenaSocketVariable:     "/tmp/arena.sock",
-				arenaBinaryVariable:     "",
-			},
-			wantErr: true,
-		},
-		{
-			name: "partial endpoint",
-			environment: map[string]string{
-				arenaDescriptorVariable: "arena",
-				arenaArtifactVariable:   artifact,
-				arenaSocketVariable:     "/tmp/arena.sock",
-			},
-			wantErr: true,
-		},
-		{
-			name: "wrong artifact",
-			environment: map[string]string{
-				arenaDescriptorVariable: "arena",
-				arenaArtifactVariable:   "other-artifact",
-				arenaSocketVariable:     "/tmp/arena.sock",
-				arenaBinaryVariable:     tmuxBinary,
-			},
-			wantErr: true,
-		},
-		{
-			name: "complete contract",
-			environment: map[string]string{
-				arenaDescriptorVariable: "arena",
-				arenaArtifactVariable:   artifact,
-				arenaSocketVariable:     "/tmp/arena.sock",
-				arenaBinaryVariable:     tmuxBinary,
-			},
-			wantActive: true,
-		},
-	} {
-		t.Run(testCase.name, func(t *testing.T) {
-			lookup := func(name string) (string, bool) {
-				value, present := testCase.environment[name]
-				return value, present
-			}
-			resolved, err := resolveArenaServer(artifact, lookup)
-			if testCase.wantErr {
-				if err == nil {
-					t.Fatal("resolveArenaServer() error = nil")
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("resolveArenaServer() error = %v", err)
-			}
-			if resolved.active != testCase.wantActive {
-				t.Fatalf("resolveArenaServer() active = %v, want %v", resolved.active, testCase.wantActive)
-			}
-			if testCase.wantActive && resolved.Server.SocketPath() != "/tmp/arena.sock" {
-				t.Fatalf("resolveArenaServer() socket path = %q, want %q",
-					resolved.Server.SocketPath(), "/tmp/arena.sock")
-			}
-		})
-	}
-}
-
 func TestArenaServerWrapperBinary(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	const artifact = "go-example"
@@ -171,24 +46,31 @@ exec "$LIBTMUX_ARENA_REAL_TMUX" "$@"
 	t.Setenv("LIBTMUX_ARENA_BINARY_MARKER", markerPath)
 	t.Setenv("LIBTMUX_ARENA_REAL_TMUX", binary)
 
-	environment := map[string]string{
-		arenaDescriptorVariable: "arena",
-		arenaArtifactVariable:   artifact,
-		arenaSocketVariable:     external.SocketPath(),
-		arenaBinaryVariable:     wrapperPath,
-	}
-	lookup := func(name string) (string, bool) {
-		value, present := environment[name]
-		return value, present
-	}
-
-	resolved, err := resolveArenaServer(artifact, lookup)
+	hold, err := external.SessionByName(ctx, "work")
 	if err != nil {
-		t.Fatalf("resolveArenaServer() error = %v", err)
+		t.Fatal(err)
 	}
-	if !resolved.active {
-		t.Fatal("resolveArenaServer() active = false, want true")
+	pid, _ := hold.Formats().PID()
+	descriptor := filepath.Join(probeDirectory, "descriptor.json")
+	data := fmt.Sprintf(`{"schema":1,"artifact":{"name":%q},"tmux":{"executable":%q,"socket":%q,"pid":%d,"hold_session":"work"}}`,
+		artifact, wrapperPath, external.SocketPath(), pid)
+	if err := os.WriteFile(descriptor, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
 	}
+	t.Setenv("LIBTMUX_ARENA_DESCRIPTOR", descriptor)
+	t.Setenv("LIBTMUX_ARENA_ARTIFACT", artifact)
+	t.Setenv("LIBTMUX_SOCKET_PATH", external.SocketPath())
+	t.Setenv("LIBTMUX_TMUX_BIN", wrapperPath)
+
+	resolved, err := arenatest.Open(ctx, artifact, os.LookupEnv)
+	if err != nil || !resolved.Active() {
+		t.Fatalf("Open() active = %t, error = %v", resolved.Active(), err)
+	}
+	t.Cleanup(func() {
+		if err := resolved.Close(); err != nil {
+			t.Errorf("release loan: %v", err)
+		}
+	})
 
 	if _, err := resolved.Server.Cmd(ctx, "display-message", "-p", "ok"); err != nil {
 		t.Fatalf("dispatch through resolved server: %v", err)
@@ -203,7 +85,7 @@ exec "$LIBTMUX_ARENA_REAL_TMUX" "$@"
 		}
 	}
 
-	printedEvidence := Output(t, func() error { return resolved.emitEvidence(ctx) })
+	printedEvidence := Output(t, func() error { return resolved.Emit(ctx, os.Stdout, "") })
 	const evidencePrefix = "LIBTMUX_ARENA_EVIDENCE="
 	if !strings.HasPrefix(printedEvidence, evidencePrefix) {
 		t.Fatalf("printed evidence %q, want prefix %q", printedEvidence, evidencePrefix)
@@ -224,19 +106,16 @@ exec "$LIBTMUX_ARENA_REAL_TMUX" "$@"
 		got.ServerPID <= 0 || got.SocketPath != external.SocketPath() {
 		t.Fatalf("arena evidence = %#v", got)
 	}
+	if _, err := external.Cmd(ctx, "set-option", "-gu", "@libtmux_arena_challenge"); err != nil {
+		t.Fatal(err)
+	}
+	if err := resolved.Emit(ctx, os.Stdout, ""); err == nil {
+		t.Fatal("Emit accepted a changed challenge")
+	}
+	if _, err := arenatest.Open(ctx, artifact, os.LookupEnv); err == nil {
+		t.Fatal("Open accepted a missing challenge")
+	}
 	if alive, err := external.IsAlive(ctx); err != nil || !alive {
 		t.Fatalf("external server alive = %v, error = %v", alive, err)
-	}
-}
-
-func TestArenaServerRejectsMissingChallenge(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-
-	external := tmuxtest.NewServer(ctx, t)
-	resolved := arenaServer{Server: external, artifact: "go-example", active: true}
-
-	if err := resolved.emitEvidence(ctx); err == nil {
-		t.Fatal("EmitEvidence() error = nil, want a missing challenge")
 	}
 }
