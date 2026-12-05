@@ -20,8 +20,8 @@ documentation, CI and release tooling, are in the core changelog.
 ### workspace
 
 - `tmux-workspace convert` preserves exact integers and decimals in JSON
-  output and through saved YAML or JSON files. Quoted numeric strings keep
-  their text type. (#244)
+  output and through saved YAML or JSON files. Quoted numeric strings and unquoted
+  strings such as `._123` keep their text type. (#244)
 - `tmux-workspace ls --full` reports exact document numbers, and native `load`
   preserves numeric option and environment operands. (#244)
 
