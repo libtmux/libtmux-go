@@ -4,11 +4,13 @@ package tmuxtest
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
@@ -92,7 +94,6 @@ func TestOnlyALiveDaemonKeepsTheSuiteRoot(t *testing.T) {
 }
 
 func TestFailedCleanupPreservesSocketForSuiteRetry(t *testing.T) {
-	shortenDaemonDeathWait(t)
 	realBinary, err := resolveTestTmux()
 	if err != nil {
 		t.Fatal(err)
@@ -111,9 +112,15 @@ func TestFailedCleanupPreservesSocketForSuiteRetry(t *testing.T) {
 	var record *serverRecord
 	t.Run("failed per-test cleanup", func(t *testing.T) {
 		_, record = newServer(context.Background(), t, proxyPath, false, true)
-		if err := cleanupAndUnregister(record); err == nil {
-			t.Fatal("cleanupAndUnregister() error = nil, want injected failure")
-		}
+		synctest.Test(t, func(t *testing.T) {
+			started := time.Now()
+			if err := cleanupAndUnregister(record); !errors.Is(err, tmux.ErrCommand) {
+				t.Fatalf("cleanupAndUnregister() error = %v, want injected command failure", err)
+			}
+			if elapsed := time.Since(started); elapsed > cleanupTimeout {
+				t.Fatalf("cleanup after kill refusal waited %s, want at most %s", elapsed, cleanupTimeout)
+			}
+		})
 	})
 	if record == nil {
 		t.Fatal("server record was not created")
@@ -172,7 +179,6 @@ func TestCleanupDiscoversMissingRecordedPID(t *testing.T) {
 }
 
 func TestCleanupTracksReplacementDaemonOnOwnedSocket(t *testing.T) {
-	shortenDaemonDeathWait(t)
 	realBinary, err := resolveTestTmux()
 	if err != nil {
 		t.Fatal(err)
@@ -349,7 +355,6 @@ func TestRetryCleanupReportsEveryFailureWhenNoneSucceed(t *testing.T) {
 }
 
 func TestCleanupRetriesTransientKillFailure(t *testing.T) {
-	shortenDaemonDeathWait(t)
 	realBinary, err := resolveTestTmux()
 	if err != nil {
 		t.Fatal(err)
@@ -420,13 +425,4 @@ func TestExplicitConfigSuppressesUserConfiguration(t *testing.T) {
 	if result := runCommand(context.Background(), isolated, "show-option", "-gv", "@libtmux_user_config"); slices.Contains(result.Stdout, "loaded") {
 		t.Fatalf("isolated server loaded user config: %#v", result)
 	}
-}
-
-// shortenDaemonDeathWait restores the default when the test ends. A test that
-// makes kill-server fail waits out this bound, so it must not be the hang guard.
-func shortenDaemonDeathWait(t *testing.T) {
-	t.Helper()
-	previous := daemonDeathWait
-	daemonDeathWait = 3 * time.Second
-	t.Cleanup(func() { daemonDeathWait = previous })
 }
