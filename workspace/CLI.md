@@ -59,7 +59,9 @@ Use each command's `--help` for its complete options.
 
 Pass a path or the `name` of a global workspace from `ls` to `load`.
 Names can contain periods, and discovery recognizes file extensions in any
-case. If several global workspaces share a name, use the listed `path`.
+case. A local file takes precedence over a matching dotted name.
+Use the listed `path` to select a global workspace when a local file or
+another global workspace shares its name.
 The loader tries the literal name or path before expanding environment
 variables. It expands `~/` in paths printed with a home prefix.
 
