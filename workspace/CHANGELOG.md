@@ -21,8 +21,10 @@ documentation, CI and release tooling, are in the core changelog.
 
 - `tmux-workspace load` resolves global names from `ls`, including dotted
   names and uppercase extensions. It tries a literal name or path before
-  expanding environment variables. For `workspace_ambiguous`, pass the listed
-  path of the intended file. (#252)
+  expanding environment variables. For a dotted name, a local file or a
+  directory containing a `.tmuxp` workspace takes precedence. Pass the listed
+  global path when a local workspace shadows the name or the command reports
+  `workspace_ambiguous`. (#252)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
