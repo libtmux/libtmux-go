@@ -35,14 +35,15 @@ span modules, such as documentation, CI and release tooling, are listed here.
   `PATH`. An empty or whitespace-only value counts as unset, and
   `ServerOptions.Binary` still overrides the environment. (#190)
 - Harness cleanup retries an explicit `kill-server` failure after waiting up
-  to three seconds for the daemon to exit.
+  to three seconds for the daemon to exit. (#38)
 
 ### Development
 
 - The stress workflow repeats the real-tmux suites on macOS and Ubuntu and
-  reports failure rates, peak terminal usage and the slowest tests. It keeps
-  completed modules’ reports if a run is interrupted and fails the job after
-  all repetitions finish if it recorded a failure. The
+  reports failure rates, the slowest tests, and sampled peak counts of
+  controlling terminals and live tmux processes. It keeps completed modules’
+  reports if a run is interrupted and fails the job after all repetitions
+  finish if it recorded a failure. The
   [macOS CI guide](.github/MACOS_CI.md) describes the test constraints. (#38)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
