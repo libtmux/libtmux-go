@@ -961,17 +961,20 @@ func hasExactRealWindow(
 }
 
 func TestSessionRunReportsStatusAndScreen(t *testing.T) {
-	server := tmuxtest.NewServer(context.Background(), t)
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-	sessions, err := server.Sessions(ctx)
+	server := tmuxtest.NewServer(t.Context(), t)
+	setup, cancelSetup := context.WithTimeout(t.Context(), hangguard.Wait)
+	sessions, err := server.Sessions(setup)
+	cancelSetup()
 	if err != nil || len(sessions) != 1 {
 		t.Fatalf("Sessions() = (%#v, %v), want one session", sessions, err)
 	}
 	session := sessions[0]
 
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
 	started := time.Now()
 	result, err := session.Run(ctx, "printf 'one\\ntwo\\n'; exit 7", tmux.RunOptions{})
+	elapsed := time.Since(started)
 	if err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
@@ -981,8 +984,9 @@ func TestSessionRunReportsStatusAndScreen(t *testing.T) {
 	if want := []string{"one", "two"}; !slices.Equal(result.Lines, want) {
 		t.Errorf("Run() lines = %q, want %q", result.Lines, want)
 	}
-	if elapsed := time.Since(started); elapsed > hangguard.Wait {
-		t.Errorf("Run() took %s, want a push-driven wait", elapsed)
+	const completionBudget = 5 * time.Second
+	if elapsed > completionBudget {
+		t.Errorf("Run() of an immediate command took %s, want at most %s", elapsed, completionBudget)
 	}
 	windows, err := session.Refresh(ctx)
 	if err != nil {
