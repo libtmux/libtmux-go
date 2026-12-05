@@ -119,7 +119,12 @@ $ LIBTMUX_TMUXP_EXAMPLES=/path/to/tmuxp/examples go -C workspace test \
 ```
 
 The test uses `~/work/python/tmuxp/examples` by default and reports that path
-when it skips. An explicitly selected directory must contain YAML examples.
+when it skips. An explicitly selected directory must contain `.yaml` examples.
+Copies of `env-variables.yaml` (a tmuxp script), `pane-shell.yaml` (conflicting
+shell settings), and `plugin-system.yaml` (a Python plugin) that match the
+files in `workspace/testdata/tmuxp` must return their recorded errors. Every
+other `.yaml` file must parse. The test builds examples in native tmux when
+their shells and environment variables are available.
 
 The install gates run the documented version-suffixed commands, so they test
 the latest published MCP server and workspace CLI rather than compiling current

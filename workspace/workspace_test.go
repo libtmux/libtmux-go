@@ -1,6 +1,7 @@
 package workspace_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -558,30 +559,42 @@ func TestBuildRunsEveryTmuxpExampleThatThisModuleSupports(t *testing.T) {
 
 	var parsed, built int
 	for _, path := range examples {
-		document, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		workspaceValue, err := workspace.Parse(document)
-		if err != nil {
-			continue
-		}
-		parsed++
-		if shell, ok := missingShell(workspaceValue); ok {
-			t.Logf("%s: skipped, %s is not installed here", filepath.Base(path), shell)
-			continue
-		}
-		if reference, ok := unsetEnvironmentReference(document); ok {
-			t.Logf("%s: skipped, %s is not set here", filepath.Base(path), reference)
-			continue
-		}
+		name := filepath.Base(path)
+		t.Run(name, func(t *testing.T) {
+			document, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			workspaceValue, err := workspace.Parse(document)
+			if want, known := tmuxpExamplesThisModuleCannotParse[name]; known {
+				pinned, readErr := os.ReadFile(filepath.Join("testdata", "tmuxp", name))
+				if readErr != nil {
+					t.Fatal(readErr)
+				}
+				if bytes.Equal(document, pinned) {
+					if err == nil || err.Error() != want {
+						t.Fatalf("Parse(%s) error = %v, want the known error %q", path, err, want)
+					}
+					t.Skipf("known gap: %v", err)
+				}
+			}
+			if err != nil {
+				t.Fatalf("Parse(%s) error = %v", path, err)
+			}
+			parsed++
+			if shell, ok := missingShell(workspaceValue); ok {
+				t.Skipf("%s is not installed here", shell)
+			}
+			if reference, ok := unsetEnvironmentReference(document); ok {
+				t.Skipf("%s is not set here", reference)
+			}
 
-		server, ctx := testServer(t)
-		if _, err := workspace.Build(ctx, server, workspaceValue); err != nil {
-			t.Errorf("%s: Build() error = %v", filepath.Base(path), err)
-			continue
-		}
-		built++
+			server, ctx := testServer(t)
+			if _, err := workspace.Build(ctx, server, workspaceValue); err != nil {
+				t.Fatalf("Build(%s) error = %v", path, err)
+			}
+			built++
+		})
 	}
 	t.Logf("tmuxp examples: %d parsed, %d built, of %d total", parsed, built, len(examples))
 	if built == 0 {
