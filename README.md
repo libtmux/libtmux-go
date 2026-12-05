@@ -47,7 +47,9 @@ older tmux, a call returns [`tmux.ErrVersionTooLow`][tmux-errversiontoolow]
 instead of sending its command.
 
 tmux [release candidates][tmux-release-candidates] are not supported.
-[The library contracts][contract-requirements] say what each feature needs.
+See [Requirements by feature][contract-requirements] for version checks and
+the limits of raw tmux commands. The [capability manifest](capabilities.json)
+lists the affected commands, APIs and tmux releases in JSON.
 
 A tmux server for AI agents and a tmuxp-style workspace builder ship beside the
 library, under [Packages](#packages).
