@@ -126,46 +126,42 @@ func TestEveryExampleRuns(t *testing.T) {
 	}
 }
 
-// exampleSocketName matches a socket an example names for itself.
-var exampleSocketName = regexp.MustCompile(`SocketName:\s*"(libtmux-go-example-[^"]*)"`)
+var publicExamplePackages = []string{"tmux", "tmuxq", "tmux/tmuxtest", "workspace", "mcp"}
 
-// TestEveryExampleNamesItsOwnSocket gates examples against each other.
-//
-// Examples run one after another, each killing its server as it leaves, so two
-// sharing a socket usually work. What they share is a failure: when the first
-// one's teardown is slow or fails, the second finds a session that already
-// exists, and the example that fails is the one that did nothing wrong.
-func TestEveryExampleNamesItsOwnSocket(t *testing.T) {
+func TestPublishedExamplesUsePrivateSockets(t *testing.T) {
 	t.Parallel()
-
 	root := documentationModuleRoot(t)
-	owners := map[string][]string{}
 	for _, path := range exampleTestFiles(t, root) {
-		content, err := os.ReadFile(path)
+		directory, err := filepath.Rel(root, filepath.Dir(path))
 		if err != nil {
 			t.Fatal(err)
 		}
-		relative, err := filepath.Rel(root, path)
+		if !slices.Contains(publicExamplePackages, filepath.ToSlash(directory)) {
+			continue
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ParseComments)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, match := range exampleSocketName.FindAllStringSubmatch(string(content), -1) {
-			owners[match[1]] = append(owners[match[1]], filepath.ToSlash(relative))
+		for _, example := range doc.Examples(file) {
+			if example.Play == nil {
+				continue
+			}
+			for node := range ast.Preorder(example.Play) {
+				pair, ok := node.(*ast.KeyValueExpr)
+				if !ok {
+					continue
+				}
+				field, fieldOK := pair.Key.(*ast.Ident)
+				value, literal := pair.Value.(*ast.BasicLit)
+				if fieldOK && field.Name == "SocketName" && literal && value.Kind == token.STRING {
+					name, err := strconv.Unquote(value.Value)
+					if err == nil && strings.HasPrefix(name, "libtmux-go-example-") {
+						t.Errorf("%s: Example%s uses shared socket %q", filepath.Base(path), example.Name, name)
+					}
+				}
+			}
 		}
-	}
-
-	if len(owners) == 0 {
-		t.Fatal("no example socket found, so this gate proves nothing")
-	}
-	var shared []string
-	for socket, files := range owners {
-		if len(files) > 1 {
-			shared = append(shared, socket+" in "+strings.Join(files, ", "))
-		}
-	}
-	slices.Sort(shared)
-	if len(shared) != 0 {
-		t.Fatalf("examples share a socket:\n%s", strings.Join(shared, "\n"))
 	}
 }
 
@@ -178,7 +174,7 @@ func TestEveryPublicPackageHasAnExample(t *testing.T) {
 	t.Parallel()
 
 	root := documentationModuleRoot(t)
-	for _, directory := range []string{"tmux", "tmuxq", "tmux/tmuxtest", "workspace", "mcp"} {
+	for _, directory := range publicExamplePackages {
 		t.Run(directory, func(t *testing.T) {
 			t.Parallel()
 
