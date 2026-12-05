@@ -20,6 +20,12 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux
 
+- `Session.Run` and `Session.Start` attempt to remove their window if startup
+  fails after tmux returns its ID, including cancellation with `Keep` set. (#250)
+- `Session.Run`, `Session.Start`, and `Running.Wait` report a failed window
+  removal with the window ID. `Session.Run` retries a failed removal after
+  command completion. A successful retry preserves the command result or
+  any primary error. (#250)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
@@ -35,6 +41,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- The contributor guide explains why each complete reference example needs
+  its own test file. The reference site copies the whole file. (#250)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - The support scripts require ruff 0.17.6 or newer.
@@ -59,6 +67,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
   `libtmux/setup-tmux` action to install tmux. (#233)
 - The contributor guide shows how to install tmux 3.3a and 3.8 with
   `mise-tmux` and run both versions in the required local matrix. (#233)
+
+### Examples
+
+- A `Session.NewWindow` example uses the returned window ID and
+  `Window.Refresh` to recover after cancellation during creation. (#250)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
