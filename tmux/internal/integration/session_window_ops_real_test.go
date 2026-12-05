@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
 
@@ -882,7 +883,7 @@ func TestRecordsSurviveWindowRenumberAgainstRealTmux(t *testing.T) {
 
 func TestSessionLastWindowErrorAgainstRealTmux(t *testing.T) {
 	server := tmuxtest.NewServer(context.Background(), t)
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
 	defer cancel()
 	session := mustRealSnapshot(t, server).Sessions()[0]
 
@@ -960,17 +961,20 @@ func hasExactRealWindow(
 }
 
 func TestSessionRunReportsStatusAndScreen(t *testing.T) {
-	server := tmuxtest.NewServer(context.Background(), t)
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-	sessions, err := server.Sessions(ctx)
+	server := tmuxtest.NewServer(t.Context(), t)
+	setup, cancelSetup := context.WithTimeout(t.Context(), hangguard.Wait)
+	sessions, err := server.Sessions(setup)
+	cancelSetup()
 	if err != nil || len(sessions) != 1 {
 		t.Fatalf("Sessions() = (%#v, %v), want one session", sessions, err)
 	}
 	session := sessions[0]
 
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
 	started := time.Now()
 	result, err := session.Run(ctx, "printf 'one\\ntwo\\n'; exit 7", tmux.RunOptions{})
+	elapsed := time.Since(started)
 	if err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
@@ -980,8 +984,9 @@ func TestSessionRunReportsStatusAndScreen(t *testing.T) {
 	if want := []string{"one", "two"}; !slices.Equal(result.Lines, want) {
 		t.Errorf("Run() lines = %q, want %q", result.Lines, want)
 	}
-	if elapsed := time.Since(started); elapsed > 5*time.Second {
-		t.Errorf("Run() took %s, want a push-driven wait", elapsed)
+	const completionBudget = 5 * time.Second
+	if elapsed > completionBudget {
+		t.Errorf("Run() of an immediate command took %s, want at most %s", elapsed, completionBudget)
 	}
 	windows, err := session.Refresh(ctx)
 	if err != nil {

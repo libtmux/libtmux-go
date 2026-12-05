@@ -1,0 +1,79 @@
+name: stress
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      repeat:
+        description: Repetitions of the real-tmux suites
+        required: true
+        default: '10'
+
+permissions:
+  contents: read
+
+# The macOS pool is shared and small, so a second dispatch on the same ref
+# supersedes the first rather than queueing behind it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TMUX_TMPDIR: /tmp/libtmux-go-stress
+
+jobs:
+  stress:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    env:
+      LIBTMUX_STRESS_REPEAT: ${{ inputs.repeat || '10' }}
+      LIBTMUX_STRESS_LABEL: ${{ matrix.os }}
+      LIBTMUX_STRESS_OUT: ${{ github.workspace }}/stress-out
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache-dependency-path: |
+            go.mod
+            workspace/go.mod
+            mcp/go.mod
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.12.0'
+          enable-cache: false
+
+      - name: Install tmux on macOS
+        if: runner.os == 'macOS'
+        run: brew install tmux
+
+      - name: Install tmux on Ubuntu
+        if: runner.os == 'Linux'
+        uses: libtmux/.github/actions/apt-get@30f81842b1e639ea4e25f93f1f2543504178e228
+        with:
+          update: "true"
+          args: install --yes tmux
+
+      - name: Report the tmux version
+        run: tmux -V
+
+      - name: Repeat the real-tmux suites
+        env:
+          GOTOOLCHAIN: local
+        run: uv run --no-project scripts/stress/stress.py
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: stress-${{ matrix.os }}
+          path: |
+            stress-out/stress-failures.csv
+            stress-out/stress-runs.csv
+            stress-out/stress-durations.csv

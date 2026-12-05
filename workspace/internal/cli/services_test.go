@@ -14,6 +14,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/libtmux/libtmux-go/workspace/internal/hangguard"
 )
 
 func TestPairedFlagsLastOccurrence(t *testing.T) {
@@ -194,19 +196,32 @@ func TestCheckPythonReplacesTracebackWithASentence(t *testing.T) {
 	}
 }
 
-type rejectingWriter struct{}
+type rejectingWriter struct {
+	rejectedAt *time.Time
+}
 
-func (rejectingWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+func (w rejectingWriter) Write([]byte) (int, error) {
+	if w.rejectedAt != nil && w.rejectedAt.IsZero() {
+		*w.rejectedAt = time.Now()
+	}
+	return 0, io.ErrClosedPipe
+}
 
 func TestChildDrainFailureCancelsProcess(t *testing.T) {
-	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
 	defer cancel()
-	r := &invocation{ctx: ctx, out: rejectingWriter{}, err: io.Discard, ndjson: true}
-	start := time.Now()
+	var rejectedAt time.Time
+	r := &invocation{ctx: ctx, out: rejectingWriter{rejectedAt: &rejectedAt}, err: io.Discard, ndjson: true}
 	// Establish the descendant before its parent's output triggers cancellation.
-	result, err := r.process([]string{"/bin/sh", "-c", "sleep 5 & printf output; wait"}, "", nil, true)
-	if err == nil || result.Status == 0 || time.Since(start) > 700*time.Millisecond {
-		t.Fatalf("child did not stop with a failure status: %+v %v (%s)", result, err, time.Since(start))
+	result, err := r.process([]string{"/bin/sh", "-c", "sleep 60 & printf output; wait"}, "", nil, true)
+	returnedAt := time.Now()
+	outputErr, ok := errors.AsType[*failure](err)
+	if !ok || outputErr.Code != "output_failed" || rejectedAt.IsZero() || result.Status == 0 {
+		t.Fatalf("child did not stop on the writer error: %+v %v", result, err)
+	}
+	const cancellationBudget = 700 * time.Millisecond
+	if elapsed := returnedAt.Sub(rejectedAt); elapsed > cancellationBudget {
+		t.Errorf("child took %s to return after writer rejection, want at most %s", elapsed, cancellationBudget)
 	}
 }
 
@@ -357,7 +372,7 @@ func TestLogDestinationsPrecedeBackend(t *testing.T) {
 		var code int
 		select {
 		case code = <-done:
-		case <-time.After(200 * time.Millisecond):
+		case <-time.After(hangguard.Wait):
 			t.Error("log destination remained blocked after cancellation")
 			reader, err := os.OpenFile(fifo, os.O_RDWR, 0)
 			if err != nil {
@@ -365,7 +380,7 @@ func TestLogDestinationsPrecedeBackend(t *testing.T) {
 			}
 			select {
 			case code = <-done:
-			case <-time.After(time.Second):
+			case <-time.After(hangguard.Wait):
 				t.Fatal("owned FIFO opener did not join after reader release")
 			}
 			_ = reader.Close()

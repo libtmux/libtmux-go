@@ -38,6 +38,7 @@ pythonpath = [
   "lane-tests",
   "lib",
   "matrix",
+  "stress",
   "test-module",
 ]
 testpaths = ["."]
@@ -63,6 +64,7 @@ src = [
   "lane-tests",
   "lib",
   "matrix",
+  "stress",
   "test-module",
 ]
 
@@ -79,6 +81,7 @@ extra-paths = [
   "lane-tests",
   "lib",
   "matrix",
+  "stress",
   "test-module",
 ]
 

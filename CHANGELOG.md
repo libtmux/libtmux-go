@@ -20,6 +20,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux
 
+- `Pane.LastOutputTime` reports the last time a pane wrote output on tmux
+  3.8 and later. A pane with no recorded output time returns false. (#38)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
@@ -35,6 +37,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- The stress workflow repeats the real-tmux suites on macOS and Ubuntu and
+  reports failure rates, peak terminal usage and the slowest tests. The
+  [macOS CI guide](.github/MACOS_CI.md) describes the test constraints. (#38)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - `scripts/test-module.sh`, `scripts/matrix.sh` and `scripts/ci-plan.sh` are
@@ -54,6 +59,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
   actions of `libtmux/.github`, pinned by commit. The repository no longer
   carries its own `tmux_build.py`, `tmux-releases.toml` or `scripts/apt-get.sh`;
   a new tmux release's checksum goes to `libtmux/.github`.
+
+### Examples
+
+- The complete Go API examples run as standalone files with
+  `go test -count=1 -v example_test.go`. (#38)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
