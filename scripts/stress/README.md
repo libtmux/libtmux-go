@@ -16,15 +16,23 @@ $ LIBTMUX_TEST_TMUX=/opt/tmux/bin/tmux LIBTMUX_STRESS_REPEAT=3 \
 | `LIBTMUX_STRESS_LABEL` | Operating system |
 | `TMUX_TMPDIR` | `/tmp/libtmux-go-stress` |
 
-Use a separate `TMUX_TMPDIR` for concurrent runs on one machine. The module
-runner skips fixed-output examples whose features are absent on the selected
-tmux release.
+Use separate `TMUX_TMPDIR` and `LIBTMUX_STRESS_OUT` directories for concurrent
+runs on one machine. The module runner skips fixed-output examples whose
+features are absent on the selected tmux release.
 
 The report counts the repetitions in which each test fails. A build failure
 or crash without a failing test counts against its package. A module timeout
 has its own row, including when tests already failed in that repetition.
-The run records the longest time for each of the 25 slowest tests and samples
-PTY and tmux process counts every two seconds. Find the events in
-`stress-events.jsonl` and the tables in `stress-failures.csv`,
-`stress-durations.csv` and `stress-runs.csv`. The workflow uploads the three
-tables. Test failures appear in the report, so all repetitions can finish.
+Each finished module appends to `stress-events.jsonl` and updates
+`stress-failures.csv` and `stress-durations.csv`. The duration table keeps
+the longest time for each of the 25 slowest tests. After interruption,
+`planned_repetitions` still shows the requested repeat count.
+
+`stress-runs.csv` gets one row per finished repetition. The sampler uses
+`ps` every two seconds to count distinct controlling terminals and live
+tmux processes visible to it. A PTY held open without a controlling process
+does not appear in the terminal count. `pty_allocation_limit` records the
+system's separate limit on PTY allocations.
+
+The workflow uploads the event log and all three tables. Test failures appear
+in the report, so all repetitions can finish.
