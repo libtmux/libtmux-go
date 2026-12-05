@@ -46,6 +46,9 @@ documentation, CI and release tooling, are in the core changelog.
   startup commands in an implicit pane, in that order. (#263)
 - `tmux-workspace search --field pane` finds a single `shell_command` mapping
   as well as list-wrapped mappings and bare command lists. (#264)
+- The `workspace` package examples and `build-workspace` start their own
+  tmux daemons on private sockets. If shutdown fails, the example reports
+  its socket path for recovery. (#8)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
