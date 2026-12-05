@@ -114,11 +114,9 @@ func Server(t *testing.T, run func(context.Context, tmux.Server) error) {
 	MatchesFile(t, printed, "output.txt")
 }
 
-// privateSockets gives the rest of the test a tmux socket directory of its
-// own. A program that builds its server itself, rather than taking one from
-// the harness, then reaches neither the developer's tmux nor another test's.
-// Whatever server the program left running is killed before the directory is
-// removed.
+// privateSockets gives named sockets a directory of their own. It leaves the
+// directory to tmuxtest.Main, which can find nested sockets and keep them if
+// a daemon refuses to stop.
 func privateSockets(t *testing.T) {
 	t.Helper()
 
@@ -172,9 +170,6 @@ func privateSockets(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			_ = exec.CommandContext(ctx, tmuxBinary, "-S", socket, "kill-server").Run()
 			cancel()
-		}
-		if err := os.RemoveAll(directory); err != nil {
-			t.Errorf("exampletest: remove socket directory: %v", err)
 		}
 	})
 }
