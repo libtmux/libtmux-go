@@ -41,10 +41,10 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		ctx,
 		tmux.NewSessionRequest{Name: "libtmux-control"},
 	)
-	if err != nil {
-		return fmt.Errorf("create session: %w", err)
-	}
 	defer func() {
+		if session.ID() == "" {
+			return
+		}
 		cleanupCtx, cleanupCancel := context.WithTimeout(
 			context.WithoutCancel(ctx),
 			30*time.Second,
@@ -52,6 +52,9 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return fmt.Errorf("create session: %w", err)
+	}
 
 	// docs:watching given:ctx context.Context; session tmux.Session
 	stream, err := session.OpenNotifications(ctx, tmux.NotificationOptions{})

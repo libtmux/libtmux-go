@@ -73,10 +73,10 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		ctx,
 		tmux.NewSessionRequest{Name: "libtmux-options"},
 	)
-	if err != nil {
-		return err
-	}
 	defer func() {
+		if session.ID() == "" {
+			return
+		}
 		cleanupCtx, cleanupCancel := context.WithTimeout(
 			context.WithoutCancel(ctx),
 			30*time.Second,
@@ -84,6 +84,9 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return err
+	}
 
 	if err := session.SetMouse(ctx, true); err != nil {
 		return err
@@ -128,18 +131,17 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		return err
 	}
 
-	global := server.GlobalSessionScope()
-	if err := global.SetStatus(ctx, tmux.StatusOn); err != nil {
+	if err := session.SetStatus(ctx, tmux.StatusOn); err != nil {
 		return err
 	}
-	if err := global.SetHook(
+	if err := session.SetHook(
 		ctx,
 		"client-attached",
 		"display-message 'client attached'",
 	); err != nil {
 		return err
 	}
-	hooks, err := global.Hooks(ctx)
+	hooks, err := session.Hooks(ctx)
 	if err != nil {
 		return err
 	}
@@ -153,9 +155,9 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 
 ## What to look at
 
-**Scopes are separate objects.** `session.SetMouse` writes to that session;
-`server.GlobalSessionScope()` writes the global value every session inherits.
-Which you hold decides what you changed, so each is a receiver, not a flag.
+**Scope follows the receiver.** `session.SetMouse` and `session.SetHook` write
+to the session created here. To edit defaults for all sessions, use the
+receiver returned by `server.GlobalSessionScope()`.
 
 **A status line is a sparse array.** tmux indexes status format slots, and they
 need not be contiguous — this sets 0 and 2 and leaves 1 alone. `NewSparseArray`

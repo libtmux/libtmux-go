@@ -96,11 +96,12 @@ one the examples use when you run them:
 $ go -C examples test ./...
 ```
 
-The documentation supervisor can run a supported example test on a daemon it
-lends. It runs `go test -v` for one package with `LIBTMUX_ARENA_DESCRIPTOR`,
-`LIBTMUX_ARENA_ARTIFACT`, `LIBTMUX_SOCKET_PATH` and `LIBTMUX_TMUX_BIN`. The test
-runs against the specified socket, prints a `LIBTMUX_ARENA_EVIDENCE=` record
-and leaves the supervisor's daemon running.
+The documentation supervisor builds example test binaries with `go test -c`.
+It supplies `LIBTMUX_ARENA_DESCRIPTOR`, `LIBTMUX_ARENA_ARTIFACT`,
+`LIBTMUX_SOCKET_PATH` and `LIBTMUX_TMUX_BIN` when it runs a selected example.
+The test checks the descriptor and daemon before running, cleans up its own
+session, then verifies the daemon and challenge before printing
+`LIBTMUX_ARENA_EVIDENCE=`.
 
 They are a module of their own, so an example's dependency never reaches the
 library's `go.mod`. [CONTRIBUTING.md](../.github/CONTRIBUTING.md#generated-documentation)

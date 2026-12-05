@@ -26,10 +26,10 @@ func runOnLoan(ctx context.Context, server tmux.Server) (err error) {
 		ctx,
 		tmux.NewSessionRequest{Name: "libtmux-arena-quickstart"},
 	)
-	if err != nil {
-		return err
-	}
 	defer func() {
+		if session.ID() == "" {
+			return
+		}
 		cleanupCtx, cancel := context.WithTimeout(
 			context.WithoutCancel(ctx),
 			time.Second,
@@ -37,5 +37,8 @@ func runOnLoan(ctx context.Context, server tmux.Server) (err error) {
 		defer cancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return err
+	}
 	return showGreeting(ctx, session)
 }
