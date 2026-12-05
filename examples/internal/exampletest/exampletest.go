@@ -4,6 +4,8 @@ package exampletest
 import (
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -49,6 +51,52 @@ func Program(t *testing.T, run func(context.Context) error) {
 	defer cancel()
 	printed := Output(t, func() error { return run(ctx) })
 	MatchesFile(t, printed, "output.txt")
+}
+
+// ProgramPreservingNamedServer runs a standalone example with a server already
+// listening on socketName and checks that its session and buffer survive.
+func ProgramPreservingNamedServer(
+	t *testing.T,
+	socketName string,
+	run func(context.Context) error,
+) {
+	t.Helper()
+	Program(t, func(ctx context.Context) error {
+		t.Setenv("TMPDIR", os.Getenv("TMUX_TMPDIR"))
+		server, err := tmux.NewServer(tmux.ServerOptions{
+			SocketName: socketName,
+			ConfigFile: os.DevNull,
+		})
+		if err != nil {
+			return err
+		}
+		sentinel, err := server.NewSession(ctx, tmux.NewSessionRequest{
+			Name: "sentinel", Command: "cat",
+		})
+		if err != nil {
+			return fmt.Errorf("create existing session: %w", err)
+		}
+		buffer := "payload"
+		const original = "preexisting paste buffer"
+		if err := server.SetBuffer(ctx, tmux.SetBufferRequest{
+			Name: &buffer, Data: original,
+		}); err != nil {
+			return fmt.Errorf("create existing buffer: %w", err)
+		}
+
+		runErr := run(ctx)
+		if _, err := sentinel.Refresh(ctx); err != nil {
+			return errors.Join(runErr, fmt.Errorf("existing session was lost: %w", err))
+		}
+		contents, err := server.ShowBufferBytes(ctx, &buffer)
+		if err != nil {
+			return errors.Join(runErr, fmt.Errorf("existing buffer was lost: %w", err))
+		}
+		if string(contents) != original {
+			return errors.Join(runErr, fmt.Errorf("existing buffer changed to %q", contents))
+		}
+		return runErr
+	})
 }
 
 // Server runs an example that takes its tmux server from its caller, on a
