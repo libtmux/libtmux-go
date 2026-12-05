@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -276,5 +278,48 @@ func TestListingPreservesMultilinePaneCommand(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestPaneFormatsReportLastOutputTime(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	created := mustRealCommand(t, server, "new-session", "-d", "-P", "-F", "#{pane_id}",
+		"--", "sh", "-c", "printf 'pane-ready\\n'; exec sleep 60")
+	if len(created.Stdout) != 1 {
+		t.Fatalf("new-session returned %q, want one pane ID", created.Stdout)
+	}
+	id := created.Stdout[0]
+	pane, err := server.Pane(ctx, tmux.PaneID(id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmuxtest.WaitForScreen(ctx, t, pane, "pane output", func(rows []string) bool {
+		return slices.Contains(rows, "pane-ready")
+	})
+	pane, err = pane.Refresh(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	native := mustRealCommand(t, server, "display-message", "-p", "-t", id, "#{pane_last_output_time}")
+	want := strings.Join(native.Stdout, "")
+	version, err := server.Version(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	threshold, err := tmux.ParseVersion("3.8")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if have := want != ""; have != version.AtLeast(threshold) {
+		t.Fatalf("tmux %s reported last output %q after the pane wrote", version, want)
+	}
+	got, ok := pane.Formats().Raw("pane_last_output_time")
+	if got != want || ok != (want != "") {
+		t.Fatalf("pane_last_output_time = (%q, %t), native tmux returned %q", got, ok, want)
+	}
+	stamp, present := pane.LastOutputTime()
+	if present != ok || (present && strconv.FormatInt(stamp.Unix(), 10) != want) {
+		t.Fatalf("LastOutputTime() = (%v, %t), native tmux returned %q", stamp, present, want)
 	}
 }
