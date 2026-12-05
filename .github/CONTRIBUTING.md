@@ -5,7 +5,8 @@ are what a change has to pass.
 
 This file is how we work. For how we write — doc comments, `CHANGELOG.md`,
 release notes, commit messages, Markdown, source comments — follow
-[WRITING.md](WRITING.md). For anything under `mcp/`, read
+[WRITING.md](WRITING.md). For layer ownership, boundaries, and review rules,
+read [`REVIEW.md`](../REVIEW.md). For anything under `mcp/`, read
 [`mcp/AGENTS.md`](../mcp/AGENTS.md) as well; testing that server needs a real
 client, which the Go tests do not provide. `scripts/drive-mcp/drive_mcp.py` is
 one: it sends a plan of JSON-RPC calls to the built server over stdio.
@@ -499,4 +500,40 @@ its own commit, and usually in its own pull request.
 
 Commit format is in [WRITING.md](WRITING.md). The constraints every change is
 held to — scope, reuse, and the rule that a new test is paired with a
-deliberate break proving it bites — are in [`AGENTS.md`](../AGENTS.md).
+deliberate break proving it bites — are in [`AGENTS.md`](../AGENTS.md) and
+[`REVIEW.md`](../REVIEW.md).
+
+For bug fixes and behavioral changes (against `origin/master`, or
+`<pre_fix_head>` when fixing a defect introduced earlier in the same pull
+request), temporarily restore modified non-test `.go` files and remove newly
+added production `.go` files while keeping `*_test.go` and `tmuxtest/` intact
+(switching directory when the test lives in a consumer module):
+
+```console
+$ : "${BITE_TEST:?set BITE_TEST to the regression test}" && \
+  wt=$(mktemp -d) && \
+  git worktree add --quiet --detach "$wt" HEAD && \
+  ( cd "$wt" && \
+    base=${BITE_BASE:-origin/master} && \
+    git diff --name-only --no-renames "$base" HEAD | \
+    grep -E '\.go$' | \
+    grep -Ev '_test\.go$|(^|/)tmuxtest/' \
+      > bite.files && \
+    git restore --source="$base" --worktree \
+      --pathspec-from-file=bite.files && \
+    { go test -run "$BITE_TEST" ./... 2>&1 | tee bite.log; \
+      grep -E '--- FAIL: ' bite.log | \
+        grep -F -- "$BITE_TEST"; } ); \
+  bite=$?; \
+  git worktree remove --force "$wt"; \
+  test "$bite" -eq 0
+```
+
+This runs in a disposable `git worktree` at `HEAD`, so the checkout and any
+uncommitted edit stay untouched; commit the change first. Set `BITE_TEST` to
+the test function's name, such as `TestSplitWindow`. `BITE_BASE` defaults to
+`origin/master`; set it to the pre-fix commit when the defect was introduced
+earlier in the same pull request. The command succeeds only when the runner
+reports that test as failed, and it prints the failure line. A missing runner,
+a build error or an import error prints no such line, so it is not a bite.
+Check that the printed failure is the assertion that describes the defect.
