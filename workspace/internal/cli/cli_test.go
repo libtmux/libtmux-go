@@ -118,6 +118,21 @@ func TestValidateSharesLoadStructureWithoutExecuting(t *testing.T) {
 	}
 }
 
+func TestValidateNDJSONWithoutTmux(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv("PATH", dir)
+	t.Setenv("LIBTMUX_TMUX_BIN", filepath.Join(dir, "missing-tmux"))
+	if err := os.WriteFile(filepath.Join(dir, "project.yaml"), []byte("session_name: demo\nwindows: [{}]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, out, diagnostic := invoke(t, "validate", "--ndjson", "~/project.yaml")
+	const want = `{"command":"validate","path":"~/project.yaml","schema_version":1,"status":"ok","warnings":null}` + "\n"
+	if code != 0 || out != want || diagnostic != "" {
+		t.Fatalf("validate --ndjson: got %d %q %q, want 0 %q and no diagnostic", code, out, diagnostic, want)
+	}
+}
+
 func TestMachineCompletionEnvelope(t *testing.T) {
 	code, out, diagnostic := invoke(t, "--json", "--generate-completion", "bash")
 	if code != 0 || !json.Valid([]byte(out)) || diagnostic != "" {
