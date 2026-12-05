@@ -373,6 +373,7 @@ and `search` writes one row per match. `ls --full` adds `config` to each row.
 | `ls --ndjson` | `{"format":"yaml","mtime":"2026-01-01T00:00:00Z","name":"demo","path":"~/.tmuxp/demo.yaml","session_name":"demo","size":47,"source":"global"}` |
 | `search --ndjson` | `{"matched_fields":["name"],"matches":{"name":["demo"]},"name":"demo","path":"~/.tmuxp/demo.yaml","session_name":"demo","source":"global"}` |
 | `convert --ndjson` | `{"command":"convert","document":{"session_name":"demo","windows":[{"panes":["blank"]}]},"format":"json","schema_version":1,"status":"ok","warnings":null}` |
+| `validate --ndjson` | `{"command":"validate","path":"~/templates/demo.yaml","schema_version":1,"status":"ok","warnings":null}` |
 | `import teamocil --ndjson` | `{"command":"import teamocil","document":{"session_name":"demo","windows":[{"panes":[{"shell_command":[{"cmd":"echo demo"}]}]}]},"format":"yaml","schema_version":1,"status":"ok","warnings":null}` |
 | `import tmuxinator --ndjson` | `{"command":"import tmuxinator","document":{"session_name":"demo","windows":[{"panes":[{"shell_command":[{"cmd":"echo demo"}]}]}]},"format":"yaml","schema_version":1,"status":"ok","warnings":null}` |
 | `freeze --ndjson` | `{"command":"freeze","schema_version":1,"status":"ok","warnings":["capture cannot recover original commands, process arguments, shell history, plugins or before_script"],"workspace":{"session_name":"demo","windows":[{"panes":[{}]}]}}` |
