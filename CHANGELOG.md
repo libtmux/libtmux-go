@@ -36,8 +36,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 ### Development
 
 - Enforce the contributor guide's 80-column example limit in CI. The shared
-  checker covers published Go examples, Go doc comments, and Markdown code
-  blocks. Private test helpers use the regular Go formatter. (#39)
+  checker covers published Go examples, code in Go doc comments, and Markdown
+  code blocks. Private test helpers use gofumpt. (#39)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - `scripts/test-module.sh`, `scripts/matrix.sh` and `scripts/ci-plan.sh` are
