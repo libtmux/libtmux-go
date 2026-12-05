@@ -69,8 +69,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - `tmux-workspace load` checks the pane forms accepted by the delegated Python
   builder. Use omitted `panes` or `panes: [null]` for a blank pane in the
   default builder. (#241)
-- `tmux-workspace validate` checks a file against the loader’s structural
-  rules offline and reports the same diagnostics for invalid files. (#241)
+- `tmux-workspace validate` applies the loader's structural checks to the
+  document as written, offline. The CLI guide shows its single NDJSON
+  result. (#241)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
