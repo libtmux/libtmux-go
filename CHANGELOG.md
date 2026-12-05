@@ -34,11 +34,15 @@ span modules, such as documentation, CI and release tooling, are listed here.
   executable from `LIBTMUX_TEST_TMUX` before falling back to `LIBTMUX_TMUX` and
   `PATH`. An empty or whitespace-only value counts as unset, and
   `ServerOptions.Binary` still overrides the environment. (#190)
+- Harness cleanup retries an explicit `kill-server` failure after waiting up
+  to three seconds for the daemon to exit.
 
 ### Development
 
 - The stress workflow repeats the real-tmux suites on macOS and Ubuntu and
-  reports failure rates, peak terminal usage and the slowest tests. The
+  reports failure rates, peak terminal usage and the slowest tests. It keeps
+  completed modules’ reports if a run is interrupted and fails the job after
+  all repetitions finish if it recorded a failure. The
   [macOS CI guide](.github/MACOS_CI.md) describes the test constraints. (#38)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
@@ -68,6 +72,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 - The complete Go API examples run as standalone files with
   `go test -count=1 -v example_test.go`. (#38)
+- The `mcp` and `workspace` examples on pkg.go.dev compile in a separate
+  module. (#38)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
