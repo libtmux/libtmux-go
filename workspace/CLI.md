@@ -59,7 +59,9 @@ Use each command's `--help` for its complete options.
 
 Pass a path or the `name` of a global workspace from `ls` to `load`.
 Names can contain periods, and discovery recognizes file extensions in any
-case. If several global workspaces share a name, use the listed `path`.
+case. For a dotted name, a local file or a local directory containing a
+`.tmuxp` workspace takes precedence. Pass the listed global `path` if a local
+workspace shares the name or several global files match.
 The loader tries the literal name or path before expanding environment
 variables. It expands `~/` in paths printed with a home prefix.
 
