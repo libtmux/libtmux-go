@@ -36,9 +36,9 @@ type TestName = tuple[str, str]
 
 
 def process_counts(table: str) -> tuple[int, int]:
-    """Count terminal devices and live tmux processes from a ps report."""
+    """Count distinct controlling terminals and live tmux processes in ps."""
     terminals: set[str] = set()
-    servers = 0
+    processes = 0
     for row in table.splitlines():
         fields = row.split(maxsplit=2)
         if len(fields) != 3:
@@ -48,9 +48,9 @@ def process_counts(table: str) -> tuple[int, int]:
             continue
         if terminal.strip("?-"):
             terminals.add(terminal)
-        if command == "tmux: server" or Path(command).name == "tmux":
-            servers += 1
-    return len(terminals), servers
+        if command in ("tmux: server", "tmux: client") or Path(command).name == "tmux":
+            processes += 1
+    return len(terminals), processes
 
 
 def sample() -> tuple[int, int]:
@@ -66,12 +66,12 @@ def sample() -> tuple[int, int]:
 
 
 def peaks(done: threading.Event, initial: tuple[int, int]) -> tuple[int, int]:
-    peak_terminals, peak_servers = initial
+    peak_terminals, peak_processes = initial
     while not done.wait(SAMPLE_INTERVAL):
-        terminals, servers = sample()
+        terminals, processes = sample()
         peak_terminals = max(peak_terminals, terminals)
-        peak_servers = max(peak_servers, servers)
-    return peak_terminals, peak_servers
+        peak_processes = max(peak_processes, processes)
+    return peak_terminals, peak_processes
 
 
 def pty_limit() -> str:
@@ -163,10 +163,33 @@ def run_module(
 
 
 def write_csv(path: Path, header: Sequence[str], rows: Iterable[Sequence[object]]) -> None:
-    with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(header)
-        writer.writerows(rows)
+    with tempfile.TemporaryDirectory(dir=path.parent) as scratch:
+        staged = Path(scratch) / path.name
+        with staged.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(header)
+            writer.writerows(rows)
+        staged.replace(path)
+
+
+def write_test_reports(
+    directory: Path, label: str, repetitions: int, reports: Reports
+) -> tuple[list[tuple[str, int, int]], list[tuple[str, float]]]:
+    failed = sorted(reports.failures.items(), key=lambda item: (-len(item[1]), item[0]))
+    failures = [(" ".join(name), len(reps), repetitions) for name, reps in failed]
+    durations = sorted(reports.durations.items(), key=lambda item: (-item[1], item[0]))
+    slowest = [(" ".join(name), duration) for name, duration in durations[:25]]
+    write_csv(
+        directory / "stress-failures.csv",
+        ("label", "test", "failed", "planned_repetitions"),
+        ((label, *row) for row in failures),
+    )
+    write_csv(
+        directory / "stress-durations.csv",
+        ("label", "test", "longest_seconds"),
+        ((label, *row) for row in slowest),
+    )
+    return failures, slowest
 
 
 def table(header: Sequence[str], rows: Iterable[Sequence[object]]) -> str:
@@ -199,13 +222,15 @@ def run(
                 "label",
                 "repetition",
                 "seconds",
-                "ptys_in_use",
-                "peak_ptys",
-                "peak_tmux_servers",
-                "tmux_servers",
-                "ptmx_max",
+                "controlling_terminals",
+                "peak_controlling_terminals",
+                "peak_tmux_processes",
+                "tmux_processes",
+                "pty_allocation_limit",
             )
         )
+        runs_file.flush()
+        failures, slowest = write_test_reports(directory, label, repetitions, reports)
         for repetition in range(1, repetitions + 1):
             done = threading.Event()
             started = time.monotonic()
@@ -214,36 +239,23 @@ def run(
                 for module in modules:
                     run_module(module, repetition, environ, reports, events)
                     events.flush()
+                    failures, slowest = write_test_reports(directory, label, repetitions, reports)
             finally:
                 done.set()
-            peak_terminals, peak_servers = peak.result()
-            terminals, servers = sample()
+            peak_terminals, peak_processes = peak.result()
+            terminals, processes = sample()
             row = (
                 repetition,
                 round(time.monotonic() - started, 3),
                 terminals,
                 max(peak_terminals, terminals),
-                max(peak_servers, servers),
-                servers,
+                max(peak_processes, processes),
+                processes,
             )
             runs.append(row)
             runs_writer.writerow((label, *row, limit))
             runs_file.flush()
 
-    failed = sorted(reports.failures.items(), key=lambda item: (-len(item[1]), item[0]))
-    failures = [(" ".join(name), len(reps), repetitions) for name, reps in failed]
-    durations = sorted(reports.durations.items(), key=lambda item: (-item[1], item[0]))
-    slowest = [(" ".join(name), duration) for name, duration in durations[:25]]
-    write_csv(
-        directory / "stress-failures.csv",
-        ("label", "test", "failed", "repetitions"),
-        ((label, *row) for row in failures),
-    )
-    write_csv(
-        directory / "stress-durations.csv",
-        ("label", "test", "longest_seconds"),
-        ((label, *row) for row in slowest),
-    )
     return "\n\n".join(
         (
             f"### Real-tmux suites on {label}, {repetitions} repetitions",
@@ -252,14 +264,14 @@ def run(
                 (
                     "Repetition",
                     "Seconds",
-                    "Peak PTYs",
-                    "Peak tmux servers",
-                    "PTYs left",
-                    "Servers left",
+                    "Peak controlling terminals",
+                    "Peak tmux processes",
+                    "Controlling terminals at end",
+                    "tmux processes at end",
                 ),
                 (
-                    (rep, elapsed, peak_ptys, peak_servers, ptys, servers)
-                    for rep, elapsed, ptys, peak_ptys, peak_servers, servers in runs
+                    (rep, elapsed, peak_terminals, peak_processes, terminals, processes)
+                    for rep, elapsed, terminals, peak_terminals, peak_processes, processes in runs
                 ),
             ),
             table(("Slowest test", "Longest seconds"), slowest[:10]),
