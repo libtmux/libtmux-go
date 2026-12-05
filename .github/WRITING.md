@@ -99,17 +99,12 @@ Change it in all of them together.
 
 ### In this repository
 
-- **Hard limit:** `golines` in `examples/.golangci.yml` (`max-len` and
-  `tab-len`), enabled beside gofumpt in the `examples` module only; the width
-  check counts a tab as 4 columns, as `tab-len` does. `golangci-lint run`
-  fails a file either formatter would change, and
-  `(cd examples && golangci-lint fmt ./...)` applies both; use the version
-  `.github/workflows/tests.yml` pins, since another can format differently.
-  Run the [shared width check](CONTRIBUTING.md#example-width) before pushing.
-- **Not formatted:** gofumpt preserves long lines in the other modules.
-  The width check covers their example tests, MCP and workspace example
-  programs, and code in Markdown and doc comments. Put program output in a
-  `text` fence.
+- **Hard limit:** the [width check](CONTRIBUTING.md#example-width)
+  counts a tab as four columns. To wrap one published program, run
+  `golangci-lint fmt -E golines ./queries/main.go` from `examples/`
+  with the linter version pinned in `.github/workflows/tests.yml`.
+- **Not formatted:** private test fixtures use gofumpt and can keep long
+  lines.
 - **Runs, compiles, exempt:** a Go `Example` with `// Output:` runs under
   `go test`. Any compile-only example needs a reason in
   `examplesWithoutOutput` in `tmux/documentation_test.go`. A Go block

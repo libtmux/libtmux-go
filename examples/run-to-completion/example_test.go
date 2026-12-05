@@ -33,10 +33,6 @@ func TestRunToCompletion(t *testing.T) {
 	}
 	want := string(published)
 	if printed != want {
-		t.Errorf(
-			"printed:\n%s\nwant the contents of output.txt:\n%s",
-			printed,
-			want,
-		)
+		t.Errorf("printed:\n%s\nwant the contents of output.txt:\n%s", printed, want)
 	}
 }

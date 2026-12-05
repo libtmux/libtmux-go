@@ -48,31 +48,16 @@ func TestPaneIOWhenTheShellStartsSlowly(t *testing.T) {
 // has to wait for an answer rather than for its own typing, so here it must
 // run out of time instead of finishing.
 func TestPaneIODoesNotTakeItsEchoForAnAnswer(t *testing.T) {
-	server := tmuxtest.NewServerWithOptions(
-		t.Context(),
-		t,
-		tmuxtest.ServerOptions{
-			Config: exampletest.MuteShell(t),
-		},
-	)
-	tmuxtest.RequireVersion(
-		t.Context(),
-		t,
-		server,
-		tmux.MinimumConnectionVersion,
-	)
+	server := tmuxtest.NewServerWithOptions(t.Context(), t, tmuxtest.ServerOptions{
+		Config: exampletest.MuteShell(t),
+	})
+	tmuxtest.RequireVersion(t.Context(), t, server, tmux.MinimumConnectionVersion)
 	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
 	defer cancel()
 
-	printed, err := exampletest.OutputAndError(
-		t,
-		func() error { return run(ctx, server) },
-	)
+	printed, err := exampletest.OutputAndError(t, func() error { return run(ctx, server) })
 	if !errors.Is(err, context.DeadlineExceeded) || printed != "" {
-		t.Fatalf(
-			"run() printed %q and returned %v, want empty output and timeout",
-			printed,
-			err,
-		)
+		t.Fatalf("run() printed %q and returned %v, want nothing printed and its time run out",
+			printed, err)
 	}
 }
