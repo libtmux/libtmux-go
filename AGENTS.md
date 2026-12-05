@@ -56,22 +56,21 @@ stated twice, the file listed above is the one that governs.
 - A passing gate is evidence only once it has been shown capable of failing.
   Pair a new test with a deliberate break that proves it bites.
 
-## Python typing
+## Go typing and error handling
 
-Give callers the most precise signature that covers supported behavior. Use
-`object` for a parameter only when every value is valid or when the function
-accepts unknown input for validation. Narrow unknown values before using them.
-Reserve `Any` for an inherently dynamic interface where Python cannot express
-the input contract. Explain the reason there and keep unchecked values out of
-the rest of the API.
+Express contracts with concrete static Go types while matching observable
+`libtmux/central` tmux semantics. Operations that wait for or execute tmux take
+`context.Context` as their first parameter, and types do not store a context
+outside `io.Reader` and `io.Writer` stream adapters. Use typed option/request
+structs and immutable snapshot records; restrict untyped `map[string]any` to
+explicit edge decoders rather than the public object API, and keep `tmuxq`
+generic over slices and `iter.Seq` without importing model packages.
 
-Before weakening a type, inspect real callers and try a precise alternative.
-A union can describe known alternatives, a protocol can name the operations a
-caller must provide, and a type parameter can preserve the relationship between
-an input and its result. Try both a supported call and a plausible misuse with
-ty. Check what downstream callers infer, whether the error is understandable,
-and whether existing valid calls still work. Never widen a type, cast a value,
-or suppress a diagnostic solely to make the checker pass.
+Return `(T, error)` or `error` from fallible operations, wrapping each frame in
+lowercase with `%w` and no trailing period so callers branch with `errors.Is`
+and `errors.As`. Do not discard fallible results with `_ =`, widen typed fields
+to `any`, or add `//nolint:` directives to silence `golangci-lint` or `go vet`
+instead of fixing the cause.
 
 ## References
 
