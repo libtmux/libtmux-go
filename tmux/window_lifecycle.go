@@ -20,6 +20,9 @@ import (
 type NewWindowRequest struct {
 	// Name is omitted when nil. A nonnil empty string remains an explicit
 	// -n operand. The value is copied before tmux is called.
+	// tmux expands formats in the name and applies its window name rules.
+	// The 3.7 release refuses an expansion such as editor-3.7. The 3.7c
+	// and 3.8 releases accept periods in the expanded name.
 	Name *string
 	// Attach lets the created or selected winlink become current in the target
 	// session; false preserves its current window.
@@ -29,6 +32,7 @@ type NewWindowRequest struct {
 	Index *int
 	// StartDirectory expands ~ and ~/... for the current user. Named-user
 	// forms such as ~other are rejected; empty inherits tmux's default.
+	// tmux expands formats in the directory, such as cwd-#{version}.
 	// A directory that does not exist is not an error: tmux starts the
 	// process in the home directory instead, or in / without one.
 	StartDirectory string
@@ -78,9 +82,13 @@ const (
 // SelectExisting no-output recovery is available only when Index is nil. It
 // expands Name with tmux's version-specific rules and requires exactly one
 // matching window name in the receiver session. An explicit Index has no such
-// recovery. If tmux reports a WindowID before a transport or refresh failure,
-// the partial result contains that ID and the receiver SessionID with Index -1.
-// Other failures return zero; creation is not rolled back.
+// recovery.
+//
+// If tmux reports a [WindowID] before a transport or refresh failure, the
+// partial result contains that ID and the receiver [SessionID] with Index -1.
+// Call [Window.Refresh] with a fresh context to load the window by its ID.
+// Other failures return a zero Window with an empty ID. NewWindow leaves any
+// created window in place.
 func (s Session) NewWindow(ctx context.Context, request NewWindowRequest) (Window, error) {
 	request = captureNewWindowRequest(request)
 	target := s.sessionID.String()

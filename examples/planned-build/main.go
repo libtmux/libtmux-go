@@ -25,7 +25,7 @@ func start() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Choose an unused socket name: cleanup kills the server selected here.
+	// The name may select an existing server. Cleanup removes our session.
 	// The empty config keeps personal settings out of a new server.
 	server, err := tmux.NewServer(tmux.ServerOptions{
 		SocketName: "libtmux-planned-build",
@@ -43,17 +43,20 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		ctx,
 		tmux.NewSessionRequest{Name: "libtmux-planned"},
 	)
-	if err != nil {
-		return fmt.Errorf("create session: %w", err)
-	}
 	defer func() {
+		if session.ID() == "" {
+			return
+		}
 		cleanupCtx, cleanupCancel := context.WithTimeout(
 			context.WithoutCancel(ctx),
-			time.Second,
+			30*time.Second,
 		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return fmt.Errorf("create session: %w", err)
+	}
 
 	window, err := session.NewWindow(
 		ctx,

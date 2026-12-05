@@ -17,6 +17,7 @@ import (
 // lookup or a snapshot when those relations are needed.
 func ExampleServer_NewSession_complete() {
 	run := func() (runErr error) {
+		const waitBudget = 60 * time.Second
 		directory, err := os.MkdirTemp("", "libtmux-go-api-")
 		if err != nil {
 			return fmt.Errorf("create socket directory: %w", err)
@@ -29,19 +30,32 @@ func ExampleServer_NewSession_complete() {
 			return errors.Join(err, os.RemoveAll(directory))
 		}
 		defer func() {
-			// Cleanup has its own deadline because the operation may have timed out.
-			cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			// Cleanup has its own deadline because the operation may have
+			// timed out.
+			cleanup, cancel := context.WithTimeout(
+				context.Background(),
+				waitBudget,
+			)
 			defer cancel()
-			if err := server.Kill(cleanup); err != nil && !errors.Is(err, tmux.ErrNoServer) {
-				runErr = errors.Join(runErr, fmt.Errorf("stop server at %s: %w", directory, err))
+			err := server.Kill(cleanup)
+			if err != nil && !errors.Is(err, tmux.ErrNoServer) {
+				stopErr := fmt.Errorf("stop server at %s: %w", directory, err)
+				runErr = errors.Join(runErr, stopErr)
 				return
 			}
 			runErr = errors.Join(runErr, os.RemoveAll(directory))
 		}()
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(
+			context.Background(),
+			waitBudget,
+		)
 		defer cancel()
 		session, err := server.NewSession(ctx, tmux.NewSessionRequest{
-			Name: "work", WindowName: "editor", Command: "cat", Width: 100, Height: 30,
+			Name:       "work",
+			WindowName: "editor",
+			Command:    "cat",
+			Width:      100,
+			Height:     30,
 		})
 		if err != nil {
 			return fmt.Errorf("create session: %w", err)
@@ -53,9 +67,15 @@ func ExampleServer_NewSession_complete() {
 		fmt.Println("session:", name)
 		_, relations := session.Windows()
 		fmt.Println("window relations captured:", relations)
-		_, err = server.NewSession(ctx, tmux.NewSessionRequest{Name: "work", Command: "cat"})
+		_, err = server.NewSession(ctx, tmux.NewSessionRequest{
+			Name:    "work",
+			Command: "cat",
+		})
 		if !errors.Is(err, tmux.ErrSessionExists) {
-			return errors.Join(errors.New("expected duplicate session error"), err)
+			return errors.Join(
+				errors.New("expected duplicate session error"),
+				err,
+			)
 		}
 		fmt.Println("duplicate rejected: true")
 		return nil

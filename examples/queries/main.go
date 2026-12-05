@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
 	"github.com/libtmux/libtmux-go/tmuxq"
@@ -20,25 +22,41 @@ func main() {
 }
 
 func run(ctx context.Context) (err error) {
-	// Choose an unused socket name: cleanup kills the server selected here.
-	// The empty config keeps personal settings out of a new server.
+	directory, err := os.MkdirTemp("", "lt-queries-")
+	if err != nil {
+		return fmt.Errorf("create socket directory: %w", err)
+	}
+	socket := filepath.Join(directory, "s")
 	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-queries",
+		SocketPath: socket,
 		ConfigFile: os.DevNull,
 	})
 	if err != nil {
-		return fmt.Errorf("configure tmux: %w", err)
+		return errors.Join(
+			fmt.Errorf("configure tmux server: %w", err),
+			os.RemoveAll(directory),
+		)
 	}
+	defer func() {
+		cleanup, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx), 30*time.Second,
+		)
+		defer cancel()
+		stopErr := server.Kill(cleanup)
+		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
+			err = errors.Join(
+				err, fmt.Errorf("stop tmux on %s: %w", socket, stopErr),
+			)
+			return
+		}
+		err = errors.Join(err, os.RemoveAll(directory))
+	}()
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{
 		Name: "work", WindowName: "editor",
 	})
 	if err != nil {
 		return fmt.Errorf("create session: %w", err)
 	}
-	// Cleanup runs even when ctx is the reason the program is leaving.
-	defer func() {
-		err = errors.Join(err, server.Kill(context.WithoutCancel(ctx)))
-	}()
 
 	// Two windows to tell apart: "editor" holds one pane, and "logs" holds
 	// two, the second of them active.
@@ -71,7 +89,10 @@ func run(ctx context.Context) (err error) {
 	// Every other query is that call with a different filter. Each is printed
 	// under its own source text, which the test holds it to.
 	if err := ask(panes, where, []query[tmux.Pane]{
-		{`tmux.PaneFilter{WindowIndexGTE: new(1)}`, tmux.PaneFilter{WindowIndexGTE: new(1)}},
+		{
+			`tmux.PaneFilter{WindowIndexGTE: new(1)}`,
+			tmux.PaneFilter{WindowIndexGTE: new(1)},
+		},
 		{
 			`tmux.PaneFilter{Active: new(true), WindowIndex: new(1)}`,
 			tmux.PaneFilter{Active: new(true), WindowIndex: new(1)},
@@ -82,7 +103,12 @@ func run(ctx context.Context) (err error) {
 		},
 		{
 			`tmux.PaneFilter{AnyOf: []tmux.PaneFilter{{Index: new(1)}, {WindowIndex: new(0)}}}`,
-			tmux.PaneFilter{AnyOf: []tmux.PaneFilter{{Index: new(1)}, {WindowIndex: new(0)}}},
+			tmux.PaneFilter{
+				AnyOf: []tmux.PaneFilter{
+					{Index: new(1)},
+					{WindowIndex: new(0)},
+				},
+			},
 		},
 		{
 			`tmux.PaneFilter{Not: &tmux.PaneFilter{Active: new(true)}}`,
@@ -94,14 +120,23 @@ func run(ctx context.Context) (err error) {
 		return err
 	}
 	if err := ask(snapshot.Windows(), windowNames, []query[tmux.Window]{
-		{`tmux.WindowFilter{NameRegex: "^log"}`, tmux.WindowFilter{NameRegex: "^log"}},
-		{`tmux.WindowFilter{Active: new(true)}`, tmux.WindowFilter{Active: new(true)}},
+		{
+			`tmux.WindowFilter{NameRegex: "^log"}`,
+			tmux.WindowFilter{NameRegex: "^log"},
+		},
+		{
+			`tmux.WindowFilter{Active: new(true)}`,
+			tmux.WindowFilter{Active: new(true)},
+		},
 		{`tmux.WindowNameIs("editor")`, tmux.WindowNameIs("editor")},
 	}); err != nil {
 		return err
 	}
 	if err := ask(snapshot.Sessions(), sessionNames, []query[tmux.Session]{
-		{`tmux.SessionFilter{NameContains: new("or")}`, tmux.SessionFilter{NameContains: new("or")}},
+		{
+			`tmux.SessionFilter{NameContains: new("or")}`,
+			tmux.SessionFilter{NameContains: new("or")},
+		},
 		{`tmux.SessionNameIs("work")`, tmux.SessionNameIs("work")},
 	}); err != nil {
 		return err

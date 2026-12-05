@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
 
@@ -79,6 +80,8 @@ var examplesWithoutOutput = map[string]string{
 	"mcp/example_test.go: ExampleRun":                     "serves stdio until its client disconnects",
 }
 
+var completeGoExampleName = regexp.MustCompile(`^Example[A-Za-z0-9_]+_complete$`)
+
 // TestEveryExampleRuns gates the difference between an example that is checked
 // and one that is only compiled.
 //
@@ -100,6 +103,22 @@ func TestEveryExampleRuns(t *testing.T) {
 		relative, err := filepath.Rel(root, path)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if filepath.Dir(relative) == "tmux" {
+			// The reference site publishes each complete example as a whole file.
+			var complete bool
+			functions := 0
+			for _, declaration := range file.Decls {
+				function, ok := declaration.(*ast.FuncDecl)
+				if !ok || function.Recv != nil {
+					continue
+				}
+				functions++
+				complete = complete || completeGoExampleName.MatchString(function.Name.Name)
+			}
+			if complete && functions != 1 {
+				t.Errorf("%s has %d functions, want one for a _complete example", relative, functions)
+			}
 		}
 		for _, example := range doc.Examples(file) {
 			name := "Example" + example.Suffix
@@ -126,46 +145,42 @@ func TestEveryExampleRuns(t *testing.T) {
 	}
 }
 
-// exampleSocketName matches a socket an example names for itself.
-var exampleSocketName = regexp.MustCompile(`SocketName:\s*"(libtmux-go-example-[^"]*)"`)
+var publicExamplePackages = []string{"tmux", "tmuxq", "tmux/tmuxtest", "workspace", "mcp"}
 
-// TestEveryExampleNamesItsOwnSocket gates examples against each other.
-//
-// Examples run one after another, each killing its server as it leaves, so two
-// sharing a socket usually work. What they share is a failure: when the first
-// one's teardown is slow or fails, the second finds a session that already
-// exists, and the example that fails is the one that did nothing wrong.
-func TestEveryExampleNamesItsOwnSocket(t *testing.T) {
+func TestPublishedExamplesUsePrivateSockets(t *testing.T) {
 	t.Parallel()
-
 	root := documentationModuleRoot(t)
-	owners := map[string][]string{}
 	for _, path := range exampleTestFiles(t, root) {
-		content, err := os.ReadFile(path)
+		directory, err := filepath.Rel(root, filepath.Dir(path))
 		if err != nil {
 			t.Fatal(err)
 		}
-		relative, err := filepath.Rel(root, path)
+		if !slices.Contains(publicExamplePackages, filepath.ToSlash(directory)) {
+			continue
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ParseComments)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, match := range exampleSocketName.FindAllStringSubmatch(string(content), -1) {
-			owners[match[1]] = append(owners[match[1]], filepath.ToSlash(relative))
+		for _, example := range doc.Examples(file) {
+			if example.Play == nil {
+				continue
+			}
+			for node := range ast.Preorder(example.Play) {
+				pair, ok := node.(*ast.KeyValueExpr)
+				if !ok {
+					continue
+				}
+				field, fieldOK := pair.Key.(*ast.Ident)
+				value, literal := pair.Value.(*ast.BasicLit)
+				if fieldOK && field.Name == "SocketName" && literal && value.Kind == token.STRING {
+					name, err := strconv.Unquote(value.Value)
+					if err == nil && strings.HasPrefix(name, "libtmux-go-example-") {
+						t.Errorf("%s: Example%s uses shared socket %q", filepath.Base(path), example.Name, name)
+					}
+				}
+			}
 		}
-	}
-
-	if len(owners) == 0 {
-		t.Fatal("no example socket found, so this gate proves nothing")
-	}
-	var shared []string
-	for socket, files := range owners {
-		if len(files) > 1 {
-			shared = append(shared, socket+" in "+strings.Join(files, ", "))
-		}
-	}
-	slices.Sort(shared)
-	if len(shared) != 0 {
-		t.Fatalf("examples share a socket:\n%s", strings.Join(shared, "\n"))
 	}
 }
 
@@ -174,11 +189,12 @@ func TestEveryExampleNamesItsOwnSocket(t *testing.T) {
 // A reference page listing types and methods with nothing runnable beside them
 // leaves the question it was opened to answer -- what do I write -- unanswered,
 // and nothing about the page says an example was meant to be there.
+// A standalone example must use imports a reader can access from a new module.
 func TestEveryPublicPackageHasAnExample(t *testing.T) {
 	t.Parallel()
 
 	root := documentationModuleRoot(t)
-	for _, directory := range []string{"tmux", "tmuxq", "tmux/tmuxtest", "workspace", "mcp"} {
+	for _, directory := range publicExamplePackages {
 		t.Run(directory, func(t *testing.T) {
 			t.Parallel()
 
@@ -196,13 +212,37 @@ func TestEveryPublicPackageHasAnExample(t *testing.T) {
 				if err != nil {
 					t.Fatalf("parse %s: %v", path, err)
 				}
-				examples += len(doc.Examples(file))
+				for _, example := range doc.Examples(file) {
+					examples++
+					checkExampleImports(t, entry.Name(), example)
+				}
 			}
 			if examples == 0 {
 				t.Errorf("%s has no example, so its reference page shows no usage", directory)
 			}
 		})
 	}
+}
+
+func checkExampleImports(t *testing.T, file string, example *doc.Example) {
+	t.Helper()
+	if example.Play == nil {
+		return
+	}
+	ast.Inspect(example.Play, func(node ast.Node) bool {
+		spec, ok := node.(*ast.ImportSpec)
+		if !ok {
+			return true
+		}
+		importPath, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			t.Fatalf("parse import in %s: %v", file, err)
+		}
+		if slices.Contains(strings.Split(importPath, "/"), "internal") {
+			t.Errorf("%s: Example%s renders with internal import %q", file, example.Name, importPath)
+		}
+		return false
+	})
 }
 
 // exampleTestFiles returns every test file in the repository that may declare
@@ -708,7 +748,7 @@ func TestExampleWorkflowsBuildAndRun(t *testing.T) {
 			// leaked never exits, so waiting for the socket to go quiet still
 			// fails on the defect this guards, and stops reporting the
 			// teardown.
-			deadline := time.Now().Add(5 * time.Second)
+			deadline := time.Now().Add(hangguard.Wait)
 			var output []byte
 			for {
 				probe := exec.Command("tmux", "list-sessions")

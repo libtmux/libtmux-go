@@ -1,8 +1,7 @@
 # Examples
 
-Runnable programs, one per topic. Each starts a tmux of its own and removes it
-on the way out. `byte-streams` also writes an archive to your temporary
-directory, and names it.
+Runnable examples, one per topic. `byte-streams` writes a gzip archive in your
+temporary directory and prints its path.
 
 They live in the repository rather than the module you install, so run them
 from a clone:
@@ -27,7 +26,7 @@ with what the program prints, on every supported tmux.
 | Example | Shows | Read it for |
 | --- | --- | --- |
 | [`quickstart/`](quickstart/) | Run a command in tmux and print its screen and exit status | The shortest path from nothing to a pane running your command |
-| [`layout/`](layout/) | Split a window into two panes, then read back what tmux made | Trusting what tmux reports about a split rather than what you asked for |
+| [`layout/`](layout/) | Apply a horizontal layout to two panes | Read back the pane widths |
 | [`object-model/`](object-model/) | Records, not live handles: what a rename returns, and a lookup that finds nothing | Why a rename hands back a new record, and how a lookup that finds nothing is reported |
 | [`testing-a-program/`](testing-a-program/) | A whole `go test` file that runs a program in a pane and waits for its answer | The shape of a whole test file: `TestMain`, a pane, a typed line, and a wait for the answer |
 
@@ -54,6 +53,8 @@ with what the program prints, on every supported tmux.
 | --- | --- | --- |
 | [`option-hook-editing/`](option-hook-editing/) | Read and write tmux options and hooks by their Go names | A wrong value being a compile error instead of a complaint from tmux |
 | [`environment/`](environment/) | What tmux passes to the processes it starts | Setting a variable for a session, and finding which pane a program runs in |
+| [`window-rename/`](window-rename/) | Rename a window and read back its new name | Preserve the window ID across a rename |
+| [`window-move/`](window-move/) | Move a window between sessions | Confirm its new session and index |
 | [`planned-build/`](planned-build/) | Record commands, read the plan, then send it in fewer tmux invocations | Naming a pane before it exists, and reading a plan before it runs |
 | [`fast-path/`](fast-path/) | A plain server beside an owned connection | Plain and connected reads, plus their exact-capture boundary |
 | [`control-mode-subscribe/`](control-mode-subscribe/) | Hear what tmux does as it happens, and subscribe to a value | Watching what tmux says on its own |
@@ -70,12 +71,13 @@ dependencies:
 
 ## Which tmux they reach
 
-The programs use empty configs and remove their servers on exit.
+The programs use an empty configuration when starting tmux. A temporary
+`SocketPath` gives the example its own server. A fixed `SocketName` can select
+an existing server. For example, `planned-build` creates a session named
+`libtmux-planned` and removes that session on exit. `option-hook-editing` changes the
+global `status` option and `client-attached` hook on the selected server.
+Set `TMUX_TMPDIR` to a fresh directory to isolate a named-socket run.
 
-- `quickstart` owns a new temporary socket directory.
-- Other programs use dedicated socket names: choose an unused name before
-  running one, since an existing server on that socket can be modified or
-  killed.
 - `any-slice` needs no tmux, and `testing-a-program` is a test, which runs in a
   server the test harness owns.
 
@@ -91,6 +93,13 @@ one the examples use when you run them:
 ```console
 $ go -C examples test ./...
 ```
+
+The documentation supervisor builds example test binaries with `go test -c`.
+It supplies `LIBTMUX_ARENA_DESCRIPTOR`, `LIBTMUX_ARENA_ARTIFACT`,
+`LIBTMUX_SOCKET_PATH` and `LIBTMUX_TMUX_BIN` when it runs a selected example.
+The test checks the descriptor and daemon before running, cleans up its own
+session, then verifies the daemon and challenge before printing
+`LIBTMUX_ARENA_EVIDENCE=`.
 
 They are a module of their own, so an example's dependency never reaches the
 library's `go.mod`. [CONTRIBUTING.md](../.github/CONTRIBUTING.md#generated-documentation)

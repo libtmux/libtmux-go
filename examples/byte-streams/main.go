@@ -24,19 +24,39 @@ func main() {
 }
 
 // start owns cleanup because log.Fatal skips deferred calls in main.
-func start() error {
+func start() (err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Choose an unused socket name: cleanup kills the server selected here.
-	// The empty config keeps personal settings out of a new server.
+	directory, err := os.MkdirTemp("", "lt-bytes-")
+	if err != nil {
+		return fmt.Errorf("create socket directory: %w", err)
+	}
+	socket := filepath.Join(directory, "s")
 	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-byte-streams",
+		SocketPath: socket,
 		ConfigFile: os.DevNull,
 	})
 	if err != nil {
-		return fmt.Errorf("configure tmux server: %w", err)
+		return errors.Join(
+			fmt.Errorf("configure tmux server: %w", err),
+			os.RemoveAll(directory),
+		)
 	}
+	defer func() {
+		cleanup, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx), 30*time.Second,
+		)
+		defer cancel()
+		stopErr := server.Kill(cleanup)
+		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
+			err = errors.Join(
+				err, fmt.Errorf("stop tmux on %s: %w", socket, stopErr),
+			)
+			return
+		}
+		err = errors.Join(err, os.RemoveAll(directory))
+	}()
 	// One path per process, so two runs at once do not write each other's
 	// archive.
 	archive := filepath.Join(
@@ -56,7 +76,10 @@ func run(ctx context.Context, server tmux.Server, archive string) (err error) {
 		return fmt.Errorf("create session: %w", err)
 	}
 	defer func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+		cleanupCtx, cleanupCancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			30*time.Second,
+		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
@@ -69,7 +92,9 @@ func run(ctx context.Context, server tmux.Server, archive string) (err error) {
 	// A payload with the characters a shell would fight over, from anything
 	// that reads: a file, a socket, an HTTP body, or this strings.Reader.
 	const marker = "'quoted'"
-	payload := strings.NewReader("$HOME 'quoted' \"double\" `backtick` \\ done\n")
+	payload := strings.NewReader(
+		"$HOME 'quoted' \"double\" `backtick` \\ done\n",
+	)
 
 	// Pasting hands the bytes to the pane's pty; the program reading it echoes
 	// them back on its own schedule. Watch before pasting, so the wait cannot

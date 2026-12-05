@@ -12,8 +12,10 @@ import (
 
 //go:generate go run ./internal/generate/formats -spec internal/generate/formats/spec.json -output format_generated.go
 
-// ErrMalformedFormatOutput identifies invalid escaped tmux format output. It
-// is matched by errors.Is for [FormatDecodeError].
+// ErrMalformedFormatOutput identifies invalid or incomplete tmux format output.
+// A [FormatDecodeError] identifies the record and field. Repeating a listing
+// runs its tmux hooks again. If [Session.NewWindow] returned a window ID with
+// this error, [Window.Refresh] reads that window by ID.
 var ErrMalformedFormatOutput = errors.New("tmux: malformed format output")
 
 // FormatDecodeError identifies a malformed escaped tmux format record. It
@@ -26,6 +28,7 @@ type FormatDecodeError struct {
 	// Field names the format field that could not be decoded.
 	Field string
 	// Offset is the zero-based byte offset within Field's encoded value.
+	// An error at the field's boundary or record ending gives the value's byte length.
 	Offset int
 	// Reason describes the malformed encoding.
 	Reason string
@@ -34,11 +37,11 @@ type FormatDecodeError struct {
 // Error implements error.
 func (e *FormatDecodeError) Error() string {
 	return fmt.Sprintf(
-		"%v at byte %d, record %d, field %q: %s",
+		"%v in record %d, field %q at byte %d: %s",
 		ErrMalformedFormatOutput,
-		e.Offset,
 		e.Record,
 		e.Field,
+		e.Offset,
 		e.Reason,
 	)
 }
@@ -99,13 +102,14 @@ type FormatValues struct {
 }
 
 const (
+	// The #{q:} modifier escapes semicolons even on releases that emit raw
+	// newlines in quoted values.
+	formatRecordStart      byte = ';'
 	formatFieldSeparator   byte = '|'
 	formatRecordTerminator byte = '='
-	// formatShellEscapedBytes lists the bytes tmux's own #{q:} format
-	// modifier may backslash-escape. A next-3.9 build observed it escaping
-	// "{" and "}" as well, which 3.7 and earlier do not; accepting both
-	// keeps decoding a strict superset rather than gating on version.
-	formatShellEscapedBytes = "|&;<>()$`\\\"'*?[{}# =%"
+	// formatShellEscapedBytes includes the literal tab and newline and the
+	// braces that tmux 3.8 started quoting in #{q:} values.
+	formatShellEscapedBytes = "|&;<>()$`\\\"'*?[{}# =%\t\n"
 )
 
 func newFormatValues(version Version, fields []formatField, values []string) (formatValues, error) {
@@ -286,6 +290,7 @@ func formatFieldsFor(listCommand string, version Version) ([]formatField, error)
 
 func formatTemplate(fields []formatField) string {
 	var template strings.Builder
+	template.WriteByte(formatRecordStart)
 	for index, field := range fields {
 		if index != 0 {
 			template.WriteByte(formatFieldSeparator)
@@ -313,11 +318,14 @@ func decodeFormatRecords(output []byte, version Version, fields []formatField) (
 
 	offset := 0
 	for recordIndex := 0; offset < len(output); recordIndex++ {
+		if output[offset] != formatRecordStart {
+			return nil, newFormatDecodeError(recordIndex+1, fields[0].name, 0, "missing record start")
+		}
+		offset++
 		values := make([]string, len(fields))
 		for fieldIndex, field := range fields {
-			value, next, err := decodeQuotedFormatValue(
-				output,
-				offset,
+			value, consumed, err := decodeQuotedFormatValue(
+				output[offset:],
 				recordIndex+1,
 				field.name,
 				fieldIndex == len(fields)-1,
@@ -326,17 +334,8 @@ func decodeFormatRecords(output []byte, version Version, fields []formatField) (
 				return nil, err
 			}
 			values[fieldIndex] = tmuxcmd.DecodeBackslashReplace(value)
-			offset = next
+			offset += consumed
 		}
-
-		lastField := fields[len(fields)-1].name
-		if offset >= len(output) {
-			return nil, newFormatDecodeError(recordIndex+1, lastField, offset, "missing record newline")
-		}
-		if output[offset] != '\n' {
-			return nil, newFormatDecodeError(recordIndex+1, lastField, offset, "expected record newline")
-		}
-		offset++
 
 		record, err := newFormatValues(version, fields, values)
 		if err != nil {
@@ -349,12 +348,12 @@ func decodeFormatRecords(output []byte, version Version, fields []formatField) (
 
 func decodeQuotedFormatValue(
 	output []byte,
-	offset int,
 	record int,
 	field string,
 	last bool,
 ) ([]byte, int, error) {
 	value := make([]byte, 0)
+	offset := 0
 	for offset < len(output) {
 		switch output[offset] {
 		case '\\':
@@ -385,7 +384,20 @@ func decodeQuotedFormatValue(
 					"record ended before final field",
 				)
 			}
-			return value, offset + 1, nil
+			if offset+1 >= len(output) {
+				return nil, offset, newFormatDecodeError(record, field, offset, "missing record newline")
+			}
+			if output[offset+1] != '\n' {
+				return nil, offset, newFormatDecodeError(record, field, offset, "expected record newline")
+			}
+			return value, offset + 2, nil
+		case formatRecordStart:
+			return nil, offset, newFormatDecodeError(record, field, offset, "unexpected record start in value")
+		case '\n':
+			if offset+1 == len(output) || output[offset+1] == formatRecordStart {
+				return nil, offset, newFormatDecodeError(record, field, offset, "missing record terminator")
+			}
+			fallthrough
 		default:
 			value = append(value, output[offset])
 			offset++

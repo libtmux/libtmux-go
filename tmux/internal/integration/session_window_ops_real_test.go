@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
 
@@ -882,7 +883,7 @@ func TestRecordsSurviveWindowRenumberAgainstRealTmux(t *testing.T) {
 
 func TestSessionLastWindowErrorAgainstRealTmux(t *testing.T) {
 	server := tmuxtest.NewServer(context.Background(), t)
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
 	defer cancel()
 	session := mustRealSnapshot(t, server).Sessions()[0]
 
@@ -960,17 +961,20 @@ func hasExactRealWindow(
 }
 
 func TestSessionRunReportsStatusAndScreen(t *testing.T) {
-	server := tmuxtest.NewServer(context.Background(), t)
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-	sessions, err := server.Sessions(ctx)
+	server := tmuxtest.NewServer(t.Context(), t)
+	setup, cancelSetup := context.WithTimeout(t.Context(), hangguard.Wait)
+	sessions, err := server.Sessions(setup)
+	cancelSetup()
 	if err != nil || len(sessions) != 1 {
 		t.Fatalf("Sessions() = (%#v, %v), want one session", sessions, err)
 	}
 	session := sessions[0]
 
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
 	started := time.Now()
 	result, err := session.Run(ctx, "printf 'one\\ntwo\\n'; exit 7", tmux.RunOptions{})
+	elapsed := time.Since(started)
 	if err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
@@ -980,8 +984,9 @@ func TestSessionRunReportsStatusAndScreen(t *testing.T) {
 	if want := []string{"one", "two"}; !slices.Equal(result.Lines, want) {
 		t.Errorf("Run() lines = %q, want %q", result.Lines, want)
 	}
-	if elapsed := time.Since(started); elapsed > 5*time.Second {
-		t.Errorf("Run() took %s, want a push-driven wait", elapsed)
+	const completionBudget = 5 * time.Second
+	if elapsed > completionBudget {
+		t.Errorf("Run() of an immediate command took %s, want at most %s", elapsed, completionBudget)
 	}
 	windows, err := session.Refresh(ctx)
 	if err != nil {
@@ -1010,6 +1015,388 @@ func TestSessionRunReportsStatusAndScreen(t *testing.T) {
 	if _, err := server.Pane(ctx, kept.Pane); err != nil {
 		t.Errorf("kept pane %s is gone: %v", kept.Pane, err)
 	}
+}
+
+func TestSessionRunKeepsPrintedUnicodeSpaceRows(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	session := mustRealSnapshot(t, server).Sessions()[0]
+
+	for _, test := range []struct {
+		name    string
+		command string
+		want    []string
+	}{
+		{
+			name:    "final nonbreaking space",
+			command: "printf 'header\\n\\302\\240\\n'",
+			want:    []string{"header", "\u00a0"},
+		},
+		{
+			name:    "final figure space",
+			command: "printf 'header\\n\\342\\200\\207\\n'",
+			want:    []string{"header", "\u2007"},
+		},
+		{
+			name:    "interior nonbreaking space and empty row",
+			command: "printf 'header\\n\\302\\240\\n\\nX\\n'",
+			want:    []string{"header", "\u00a0", "", "X"},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			result, err := session.Run(ctx, test.command, tmux.RunOptions{Keep: true})
+			if err != nil || result.Status != 0 {
+				t.Fatalf("Run() status = %d, error = %v", result.Status, err)
+			}
+			pane, err := server.Pane(ctx, result.Pane)
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw, err := pane.CaptureBytes(ctx, tmux.CapturePaneRequest{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			screen := strings.Split(string(raw), "\n")
+			n := len(test.want)
+			if len(screen) <= n || !slices.Equal(screen[:n], test.want) || screen[n] != "" {
+				t.Fatalf("pane screen = %q, want prefix %q followed by padding", screen, test.want)
+			}
+			if !slices.Equal(result.Lines, screen[:n]) {
+				t.Errorf("Run() lines = %q, want captured rows %q", result.Lines, screen[:n])
+			}
+		})
+	}
+}
+
+func TestSessionRunCleansUpCanceledStartup(t *testing.T) {
+	const sessionName, jobName = "jobs", "canceled-job"
+	for _, test := range []struct {
+		name          string
+		preCanceled   bool
+		keep          bool
+		removeEarly   bool
+		replaceDaemon bool
+	}{
+		{name: "before creation", preCanceled: true},
+		{name: "before creation with Keep", preCanceled: true, keep: true},
+		{name: "after creation"},
+		{name: "after creation with Keep", keep: true},
+		{name: "window already removed", removeEarly: true},
+		{name: "replacement daemon", replaceDaemon: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+			defer cancel()
+			runCtx, cancelRun := context.WithCancel(ctx)
+			defer cancelRun()
+			base := tmuxtest.NewServerWithOptions(ctx, t, tmuxtest.ServerOptions{
+				InitialSession: &tmux.NewSessionRequest{
+					Name: sessionName, WindowName: "anchor", Command: "exec cat",
+				},
+			})
+			listWindows := []string{
+				"list-windows", "-t", "=" + sessionName,
+				"-F", "#{window_id} #{window_name}",
+			}
+			wantWindows := mustRealCommand(t, base, listWindows...).Stdout
+			var originalWindow string
+			var created, cleanupFailed bool
+			server, err := tmux.NewServer(tmux.ServerOptions{
+				Binary:     base.Executable(),
+				SocketPath: base.SocketPath(),
+				CommandObserver: func(trace tmux.CommandTrace) {
+					if trace.Subcommand == "kill-window" && trace.Err == nil && trace.ExitCode != 0 {
+						cleanupFailed = true
+					}
+					if trace.Subcommand != "new-window" || trace.Err != nil || trace.ExitCode != 0 {
+						return
+					}
+					created = true
+					if test.removeEarly {
+						mustRealCommand(t, base, "kill-window", "-t", sessionName+":"+jobName)
+					}
+					cancelRun()
+					if test.replaceDaemon {
+						job := mustRealCommand(t, base, "display-message", "-p", "-t",
+							sessionName+":"+jobName, "#{window_id}")
+						if len(job.Stdout) != 1 {
+							t.Fatalf("original window ID = %q", job.Stdout)
+						}
+						originalWindow = job.Stdout[0]
+						if err := base.Kill(ctx); err != nil {
+							t.Fatalf("stop original daemon: %v", err)
+						}
+						replacement, err := base.NewSession(ctx, tmux.NewSessionRequest{
+							Name: sessionName, WindowName: "anchor", Command: "exec cat",
+						})
+						if err != nil {
+							t.Fatalf("start replacement daemon: %v", err)
+						}
+						window, err := replacement.NewWindow(ctx, tmux.NewWindowRequest{
+							Name: new("replacement-job"), Command: "exec cat",
+						})
+						if err != nil || window.ID().String() != originalWindow {
+							t.Fatalf("replacement window = (%s, %v), want ID %s", window.ID(), err, originalWindow)
+						}
+						wantWindows = mustRealCommand(t, base, listWindows...).Stdout
+					}
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			session, err := server.SessionByName(ctx, sessionName)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if test.preCanceled {
+				cancelRun()
+			}
+			_, err = session.Run(runCtx, "true", tmux.RunOptions{WindowName: jobName, Keep: test.keep})
+			if !errors.Is(err, context.Canceled) {
+				t.Errorf("Run() error = %v, want context.Canceled", err)
+			}
+			if wantCreated := !test.preCanceled; created != wantCreated {
+				t.Errorf("native new-window succeeded = %v, want %v", created, wantCreated)
+			}
+			if test.removeEarly {
+				if !cleanupFailed {
+					t.Error("kill-window did not report the job window was missing")
+				}
+				if errors.Is(err, tmux.ErrNotFound) {
+					t.Errorf("Run() error = %v, want only the startup cancellation", err)
+				}
+			}
+			if test.replaceDaemon && (!errors.Is(err, tmux.ErrDaemonReplaced) ||
+				!strings.Contains(err.Error(), "remove window "+originalWindow)) {
+				t.Errorf("Run() error = %v, want cleanup refusal for replaced daemon window %s", err, originalWindow)
+			}
+			if after := mustRealCommand(t, base, listWindows...).Stdout; !slices.Equal(after, wantWindows) {
+				t.Errorf("windows after canceled Run() = %q, want %q", after, wantWindows)
+			}
+		})
+	}
+}
+
+func TestCommandWaitRecordsRetainedPaneStatus(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("Sessions() = (%#v, %v), want one session", sessions, err)
+	}
+	running, err := sessions[0].Start(ctx, "read -r line; exit 17", tmux.RunOptions{Keep: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pane := running.Pane()
+	// A second child exiting can make a pre-3.6 distro build record the
+	// missing status. Let the command exit without its compatibility pipe.
+	if err := pane.Pipe(ctx, tmux.PipePaneRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := pane.Enter(ctx); err != nil {
+		t.Fatal(err)
+	}
+	timer := time.NewTimer(400 * time.Millisecond)
+	defer timer.Stop()
+	nativeDelayed := false
+observe:
+	for {
+		live, err := pane.Refresh(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dead, _ := live.Dead()
+		_, statusRecorded := live.DeadStatus()
+		_, signalRecorded := live.DeadSignal()
+		recorded := statusRecorded || signalRecorded
+		if dead && recorded {
+			break
+		}
+		select {
+		case <-timer.C:
+			nativeDelayed = dead && !recorded
+			break observe
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+	t.Logf("dead pane still without status before Wait: %t", nativeDelayed)
+	result, err := running.Wait(ctx)
+	if err != nil || result.Status != 17 {
+		t.Fatalf("Wait status %d, error %v, want 17", result.Status, err)
+	}
+}
+
+func TestCommandWindowCleanupReportsRefusal(t *testing.T) {
+	const jobName = "job"
+	for _, test := range []struct {
+		name           string
+		primary        string
+		cleanupStderr  string
+		classification error
+	}{
+		{name: "failed start", primary: "respawn-pane", cleanupStderr: "kill-window refused"},
+		{name: "failed run wait", primary: "wait-for", cleanupStderr: "kill-window refused"},
+		{name: "failed outcome read", primary: "capture-pane", cleanupStderr: "kill-window refused"},
+		{name: "silent nonzero exit", primary: "respawn-pane"},
+		{
+			name: "different target missing", primary: "respawn-pane",
+			cleanupStderr: "can't find window: @999999", classification: tmux.ErrNotFound,
+		},
+		{
+			name: "socket inaccessible", primary: "respawn-pane",
+			cleanupStderr:  "error connecting to cleanup socket (Permission denied)",
+			classification: tmux.ErrNoServer,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+			defer cancel()
+			session, base, _ := commandCleanupProxy(ctx, t, test.primary,
+				test.cleanupStderr, test.cleanupStderr)
+			var err error
+			options := tmux.RunOptions{WindowName: jobName}
+			switch test.primary {
+			case "respawn-pane":
+				_, err = session.Start(ctx, "true", options)
+			case "wait-for":
+				_, err = session.Run(ctx, "exec cat", options)
+			case "capture-pane":
+				running, startErr := session.Start(ctx, "true", options)
+				if startErr != nil {
+					t.Fatalf("Start() error = %v", startErr)
+				}
+				_, err = running.Wait(ctx)
+			}
+
+			primary, ok := errors.AsType[*tmux.CommandError](err)
+			if !errors.Is(err, tmux.ErrCommand) || !ok || primary.Subcommand != test.primary {
+				t.Fatalf("error = %v, want primary %s CommandError", err, test.primary)
+			}
+			job := mustRealCommand(t, base, "display-message", "-p", "-t",
+				session.ID().String()+":"+jobName, "#{window_id}")
+			if len(job.Stdout) != 1 {
+				t.Fatalf("window left by failed cleanup = %q, want one ID", job.Stdout)
+			}
+			if !strings.Contains(err.Error(), "remove window "+job.Stdout[0]) {
+				t.Errorf("error = %v, want cleanup diagnostic for window %s", err, job.Stdout[0])
+			}
+			var joined interface{ Unwrap() []error }
+			if !errors.As(err, &joined) || len(joined.Unwrap()) != 2 {
+				t.Fatalf("error = %v, want both the primary and cleanup errors", err)
+			}
+			cleanup, ok := errors.AsType[*tmux.CommandError](joined.Unwrap()[1])
+			if !ok || cleanup.Subcommand != "kill-window" || cleanup.Result.ExitCode != 71 {
+				t.Errorf("cleanup error = %v, want kill-window CommandError with status 71", joined.Unwrap()[1])
+			}
+			if test.classification != nil && !errors.Is(err, test.classification) {
+				t.Errorf("error = %v, want it to match %v", err, test.classification)
+			}
+		})
+	}
+}
+
+func TestSessionRunRetriesFailedCompletionCleanup(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		primary  string
+		first    string
+		retry    string
+		attempts int
+	}{
+		{
+			name: "confirmed removal", primary: "capture-pane",
+			first: "pass", retry: "pass", attempts: 1,
+		},
+		{name: "successful retry", first: "first refused", retry: "pass", attempts: 2},
+		{
+			name: "failed retry", primary: "capture-pane",
+			first: "first refused", retry: "retry refused", attempts: 2,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+			defer cancel()
+			session, _, removals := commandCleanupProxy(ctx, t, test.primary, test.first, test.retry)
+			result, err := session.Run(ctx, "echo done; exit 7", tmux.RunOptions{})
+			attempts, readErr := os.ReadFile(removals)
+			if readErr != nil || len(attempts) != test.attempts {
+				t.Errorf("window removals = %d, %v, want %d", len(attempts), readErr, test.attempts)
+			}
+			if test.primary == "" {
+				if err != nil || result.Status != 7 || !slices.Equal(result.Lines, []string{"done"}) {
+					t.Fatalf("Run() after successful retry = (%+v, %v), want the completed command", result, err)
+				}
+				return
+			}
+			primary, ok := errors.AsType[*tmux.CommandError](err)
+			if !ok || primary.Subcommand != test.primary {
+				t.Fatalf("Run() error = %v, want %s failure", err, test.primary)
+			}
+			if test.retry == "pass" && strings.Contains(err.Error(), "remove window") {
+				t.Errorf("Run() error = %v, want only the read failure after removal", err)
+			}
+			if test.retry != "pass" && (strings.Count(err.Error(), "remove window @") != 1 ||
+				!strings.Contains(err.Error(), test.retry)) {
+				t.Errorf("Run() error = %v, want one window diagnostic for the failed retry", err)
+			}
+		})
+	}
+}
+
+func commandCleanupProxy(
+	ctx context.Context, t *testing.T, primary, cleanup, retry string,
+) (tmux.Session, tmux.Server, string) {
+	t.Helper()
+	base := tmuxtest.NewServer(ctx, t)
+	root := t.TempDir()
+	proxy := filepath.Join(root, "tmux")
+	removals := filepath.Join(root, "removals")
+	if err := os.WriteFile(proxy, []byte(`#!/bin/sh
+for argument do
+    if [ "$argument" = kill-window ]; then
+        refusal=$LIBTMUX_TEST_CLEANUP_STDERR
+        if [ -s "$LIBTMUX_TEST_CLEANUP_ATTEMPTS" ]; then
+            refusal=$LIBTMUX_TEST_CLEANUP_RETRY
+        fi
+        printf . >> "$LIBTMUX_TEST_CLEANUP_ATTEMPTS"
+        if [ "$refusal" != pass ]; then
+            if [ -n "$refusal" ]; then
+                printf '%s\n' "$refusal" >&2
+            fi
+            exit 71
+        fi
+        break
+    fi
+    if [ -n "$LIBTMUX_TEST_RUN_REFUSAL" ] && [ "$argument" = "$LIBTMUX_TEST_RUN_REFUSAL" ]; then
+        printf '%s refused\n' "$argument" >&2
+        exit 71
+    fi
+done
+exec "$LIBTMUX_TEST_CLEANUP_TMUX" "$@"
+`), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	server, err := tmux.NewServer(tmux.ServerOptions{
+		Binary: proxy, SocketPath: base.SocketPath(),
+		ProcessEnvironment: append(os.Environ(),
+			"LIBTMUX_TEST_CLEANUP_TMUX="+base.Executable(),
+			"LIBTMUX_TEST_RUN_REFUSAL="+primary,
+			"LIBTMUX_TEST_CLEANUP_STDERR="+cleanup,
+			"LIBTMUX_TEST_CLEANUP_RETRY="+retry,
+			"LIBTMUX_TEST_CLEANUP_ATTEMPTS="+removals),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := server.SessionByName(ctx, "work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return session, base, removals
 }
 
 func TestCommandWaitDrainsOutputAfterProcessExit(t *testing.T) {

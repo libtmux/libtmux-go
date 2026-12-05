@@ -15,9 +15,10 @@ import (
 	"github.com/libtmux/libtmux-go/tmux"
 )
 
-// waitBudget bounds a pane wait whose context has no deadline. Failures print
-// the last screen read.
-const waitBudget = 30 * time.Second
+const (
+	waitBudget             = 30 * time.Second
+	screenDiagnosticBudget = 2 * time.Second
+)
 
 // Screen returns the pane's visible lines, top to bottom, with tmux's trailing
 // blank lines removed.
@@ -43,7 +44,9 @@ func Screen(ctx context.Context, t testing.TB, pane tmux.Pane) []string {
 // typing "sleep 2; echo READY", wait for a line that is exactly READY with
 // [WaitForLine], not for text containing READY.
 //
-// A pane that never shows text fails the test with the screen it last read.
+// A pane that never shows text fails the test with its last available screen.
+// If the wait ends before the first successful capture, the failure
+// diagnostic spends up to two seconds reading the screen.
 func WaitForText(ctx context.Context, t testing.TB, pane tmux.Pane, text string) {
 	t.Helper()
 	WaitForScreen(ctx, t, pane, fmt.Sprintf("a line containing %q", text),
@@ -89,14 +92,26 @@ func WaitForScreen(
 	defer cancel()
 
 	var last []string
+	var captured bool
 	err := waitForScreen(ctx, pane, func(screen []string) bool {
 		last = screen
+		captured = true
 		return match(screen)
 	})
 	if err == nil {
 		return
 	}
 	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		if !captured {
+			diagnostic, stop := context.WithTimeout(context.WithoutCancel(ctx), screenDiagnosticBudget)
+			screen, readErr := readScreen(diagnostic, pane)
+			stop()
+			if readErr != nil {
+				t.Fatalf("tmuxtest: pane %s never showed %s\npane screen unavailable (%v)",
+					pane.ID(), want, harnessFailure("read pane screen", readErr))
+			}
+			last = screen
+		}
 		t.Fatalf("tmuxtest: pane %s never showed %s\n%s", pane.ID(), want, formatScreen(last))
 	}
 	t.Fatal(harnessFailure("wait for pane screen", err))
@@ -129,19 +144,20 @@ func Type(ctx context.Context, t testing.TB, pane tmux.Pane, command string) {
 	}
 }
 
-// TypeAndWait sends command to the pane and blocks until it has finished.
+// TypeAndWait runs command in the pane's POSIX shell and waits for the shell
+// to print a completion marker. Both successful and failed commands complete
+// the wait when control returns to the shell.
 //
-// It appends and waits for a unique marker whether the command succeeds or
-// fails. It does not return the command's exit status.
+// For a command that keeps control of the terminal or replaces the shell,
+// use [Type] and [WaitForLine] with the program's own output.
 func TypeAndWait(ctx context.Context, t testing.TB, pane tmux.Pane, command string) {
 	t.Helper()
 	marker, err := finishedMarker()
 	if err != nil {
 		t.Fatal(harnessFailure("generate command marker", err))
 	}
-	// Separated by ";" rather than "&&" so that a command which fails is still
-	// a command that finished.
-	Type(ctx, t, pane, command+"; printf '\\n"+marker+"\\n'")
+	// A leading space keeps a command beginning with a hyphen out of eval's option parser.
+	Type(ctx, t, pane, "eval "+shellQuote(" "+command)+"; printf '\\n"+marker+"\\n'")
 	// Matched whole: the shell echoes the line above, and that echo contains
 	// the marker as a substring of a longer line.
 	WaitForLine(ctx, t, pane, marker)

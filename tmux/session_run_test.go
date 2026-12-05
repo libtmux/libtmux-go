@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
 	"github.com/libtmux/libtmux-go/tmux/internal/tmuxcmd"
 )
 
@@ -458,7 +459,7 @@ func TestFinishStopsAKeptPipeEvenWhenTheOutcomeIsUnreadable(t *testing.T) {
 		installedPipe: true,
 	}
 
-	if _, err := running.finish(context.Background()); err == nil {
+	if outcome := running.finish(context.Background()); outcome.err == nil {
 		t.Fatal("finish() error = nil, want the pane listing failure")
 	}
 	if got := runner.pipeStops.Load(); got != 1 {
@@ -497,7 +498,7 @@ func (r *claimedWhileWaitingRunner) Run(
 			go func() {
 				<-r.releaseFinish
 				r.running.mu.Lock()
-				r.running.result = RunResult{Status: 42}
+				r.running.completion = runOutcome{result: RunResult{Status: 42}}
 				r.running.mu.Unlock()
 				close(r.running.finishedSignal())
 			}()
@@ -558,7 +559,7 @@ func TestWaitDoesNotBlameAConcurrentClaimsCleanupOnItself(t *testing.T) {
 		if got.result.Status != 42 {
 			t.Errorf("Wait() result.Status = %d, want 42", got.result.Status)
 		}
-	case <-time.After(time.Second):
+	case <-time.After(hangguard.Wait):
 		t.Fatal("Wait() did not return after the claimed outcome was released")
 	}
 	if got := runner.kills.Load(); got != 0 {
@@ -615,7 +616,7 @@ func TestWaitOutcomeOutlivesTheCallerThatReadIt(t *testing.T) {
 				if !errors.Is(err, context.DeadlineExceeded) {
 					t.Errorf("concurrent Wait() error = %v, want its own deadline", err)
 				}
-			case <-time.After(time.Second):
+			case <-time.After(hangguard.Wait):
 				t.Error("concurrent Wait() held past its own deadline by another caller's read")
 			}
 			cancelFirst()

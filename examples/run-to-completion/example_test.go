@@ -36,3 +36,18 @@ func TestRunToCompletion(t *testing.T) {
 		t.Errorf("printed:\n%s\nwant the contents of output.txt:\n%s", printed, want)
 	}
 }
+
+func TestConcurrentProgramsOwnTheirSessions(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServerWithOptions(ctx, t, tmuxtest.ServerOptions{})
+	tmuxtest.RequireVersion(ctx, t, server, tmux.MinimumConnectionVersion)
+	done := make(chan error, 2)
+	for range 2 {
+		go func() { done <- start() }()
+	}
+	for range 2 {
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	}
+}

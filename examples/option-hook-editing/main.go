@@ -23,7 +23,7 @@ func start() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Choose an unused socket name: cleanup kills the server selected here.
+	// Use an unused name: the global status and hook outlive our session.
 	// The empty config keeps personal settings out of a new server.
 	server, err := tmux.NewServer(tmux.ServerOptions{
 		SocketName: "libtmux-option-hook-editing",
@@ -41,17 +41,20 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		ctx,
 		tmux.NewSessionRequest{Name: "libtmux-options"},
 	)
-	if err != nil {
-		return err
-	}
 	defer func() {
+		if session.ID() == "" {
+			return
+		}
 		cleanupCtx, cleanupCancel := context.WithTimeout(
 			context.WithoutCancel(ctx),
-			time.Second,
+			30*time.Second,
 		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return err
+	}
 
 	// docs:options given:ctx context.Context; session tmux.Session
 	if err := session.SetMouse(ctx, true); err != nil {
@@ -100,18 +103,17 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		return err
 	}
 
-	global := server.GlobalSessionScope()
-	if err := global.SetStatus(ctx, tmux.StatusOn); err != nil {
+	if err := session.SetStatus(ctx, tmux.StatusOn); err != nil {
 		return err
 	}
-	if err := global.SetHook(
+	if err := session.SetHook(
 		ctx,
 		"client-attached",
 		"display-message 'client attached'",
 	); err != nil {
 		return err
 	}
-	hooks, err := global.Hooks(ctx)
+	hooks, err := session.Hooks(ctx)
 	if err != nil {
 		return err
 	}

@@ -300,10 +300,10 @@ func buildPanes(
 	}
 
 	for index, pane := range panes {
-		if index >= len(described.Panes) {
-			continue
+		var describedPane Pane
+		if index < len(described.Panes) {
+			describedPane = described.Panes[index]
 		}
-		describedPane := described.Panes[index]
 		for _, name := range slices.Sorted(maps.Keys(describedPane.Environment)) {
 			if err := session.SetEnvironment(
 				ctx, name, describedPane.Environment[name], tmux.SetEnvironmentOptions{},

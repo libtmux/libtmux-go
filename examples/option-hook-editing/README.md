@@ -12,8 +12,9 @@ complaint from tmux.
 $ go -C examples run ./option-hook-editing
 ```
 
-It starts a tmux server of its own, on a private socket with an empty
-config, and prints:
+Use an unused `libtmux-option-hook-editing` socket. The program sets the
+global `status` option and `client-attached` hook. Those settings persist
+when it connects to an existing server. It removes its own session and prints:
 
 <!-- docs:output examples/option-hook-editing/output.txt -->
 
@@ -55,7 +56,7 @@ func start() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Choose an unused socket name: cleanup kills the server selected here.
+	// Use an unused name: the global status and hook outlive our session.
 	// The empty config keeps personal settings out of a new server.
 	server, err := tmux.NewServer(tmux.ServerOptions{
 		SocketName: "libtmux-option-hook-editing",
@@ -73,17 +74,20 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		ctx,
 		tmux.NewSessionRequest{Name: "libtmux-options"},
 	)
-	if err != nil {
-		return err
-	}
 	defer func() {
+		if session.ID() == "" {
+			return
+		}
 		cleanupCtx, cleanupCancel := context.WithTimeout(
 			context.WithoutCancel(ctx),
-			time.Second,
+			30*time.Second,
 		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return err
+	}
 
 	if err := session.SetMouse(ctx, true); err != nil {
 		return err
@@ -128,18 +132,17 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		return err
 	}
 
-	global := server.GlobalSessionScope()
-	if err := global.SetStatus(ctx, tmux.StatusOn); err != nil {
+	if err := session.SetStatus(ctx, tmux.StatusOn); err != nil {
 		return err
 	}
-	if err := global.SetHook(
+	if err := session.SetHook(
 		ctx,
 		"client-attached",
 		"display-message 'client attached'",
 	); err != nil {
 		return err
 	}
-	hooks, err := global.Hooks(ctx)
+	hooks, err := session.Hooks(ctx)
 	if err != nil {
 		return err
 	}
@@ -153,9 +156,9 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 
 ## What to look at
 
-**Scopes are separate objects.** `session.SetMouse` writes to that session;
-`server.GlobalSessionScope()` writes the global value every session inherits.
-Which you hold decides what you changed, so each is a receiver, not a flag.
+**Scope follows the receiver.** `session.SetMouse` and `session.SetHook` write
+to the session created here. To edit defaults for all sessions, use the
+receiver returned by `server.GlobalSessionScope()`.
 
 **A status line is a sparse array.** tmux indexes status format slots, and they
 need not be contiguous — this sets 0 and 2 and leaves 1 alone. `NewSparseArray`

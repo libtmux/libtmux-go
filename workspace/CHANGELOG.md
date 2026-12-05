@@ -17,6 +17,39 @@ documentation, CI and release tooling, are in the core changelog.
 
 ## Unreleased
 
+### workspace
+
+- `tmux-workspace convert` preserves exact integers and decimals in JSON
+  output and through saved YAML or JSON files. Quoted numeric strings and unquoted
+  strings such as `._123` keep their text type. (#244)
+- `tmux-workspace ls --full` reports exact document numbers, and native `load`
+  preserves numeric option and environment operands. (#244)
+- `tmux-workspace load -d --append` uses detached standalone sessions for
+  native and Python workspaces. Use `--append` alone to add windows to the
+  invoking session. (#248)
+- `tmux-workspace load` resolves global names from `ls`, including dotted
+  names and uppercase extensions. It tries a literal name or path before
+  expanding environment variables. For a dotted name, a local file or a
+  directory containing a `.tmuxp` workspace takes precedence. Pass the listed
+  global path when a local workspace shadows the name or the command reports
+  `workspace_ambiguous`. (#252)
+- `tmux-workspace load` reports `child_status: null` in script events and
+  summaries when startup fails. Consumers should accept a nullable integer.
+  Zero denotes a successful child exit. (#256)
+- `tmux-workspace` documents the nested directory records in `debug-info`,
+  the offline `validate` result, and the order of `load` and `shell -c`
+  events. (#256)
+- `tmux-workspace convert`, `import` and `freeze` report `output_failed` for
+  filesystem save errors. A protected destination, including one created by a
+  competing writer, reports `destination_exists`. (#259)
+- `workspace.Build` and `workspace.BuildInto` run inherited session and window
+  startup commands in an implicit pane, in that order. (#263)
+- `tmux-workspace search --field pane` finds a single `shell_command` mapping
+  as well as list-wrapped mappings and bare command lists. (#264)
+- The `workspace` package examples and `build-workspace` start their own
+  tmux daemons on private sockets. If shutdown fails, the example reports
+  its socket path for recovery. (#8)
+
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
 ### workspace

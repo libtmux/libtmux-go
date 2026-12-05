@@ -47,7 +47,9 @@ older tmux, a call returns [`tmux.ErrVersionTooLow`][tmux-errversiontoolow]
 instead of sending its command.
 
 tmux [release candidates][tmux-release-candidates] are not supported.
-[The library contracts][contract-requirements] say what each feature needs.
+See [Requirements by feature][contract-requirements] for version checks and
+the limits of raw tmux commands. The [capability manifest](capabilities.json)
+lists the affected commands, APIs and tmux releases in JSON.
 
 A tmux server for AI agents and a tmuxp-style workspace builder ship beside the
 library, under [Packages](#packages).
@@ -78,6 +80,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
 )
@@ -88,33 +91,7 @@ func main() {
 	}
 }
 
-func run(ctx context.Context) (err error) {
-	directory, err := os.MkdirTemp("", "libtmux-quickstart-")
-	if err != nil {
-		return fmt.Errorf("create socket directory: %w", err)
-	}
-	defer func() { err = errors.Join(err, os.RemoveAll(directory)) }()
-
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketPath: filepath.Join(directory, "tmux.sock"),
-		ConfigFile: os.DevNull,
-	})
-	if err != nil {
-		return fmt.Errorf("configure tmux: %w", err)
-	}
-	// Cleanup runs even when ctx is the reason the program is leaving.
-	defer func() {
-		cleanup := server.Kill(context.WithoutCancel(ctx))
-		if !errors.Is(cleanup, tmux.ErrNoServer) {
-			err = errors.Join(err, cleanup)
-		}
-	}()
-
-	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "demo"})
-	if err != nil {
-		return fmt.Errorf("create session: %w", err)
-	}
-
+func showGreeting(ctx context.Context, session tmux.Session) error {
 	// The command runs in a window of its own, with a terminal.
 	result, err := session.Run(ctx, "echo hello from tmux", tmux.RunOptions{})
 	if err != nil {
@@ -125,6 +102,47 @@ func run(ctx context.Context) (err error) {
 	}
 	fmt.Println("exit status:", result.Status)
 	return nil
+}
+
+func run(ctx context.Context) (err error) {
+	directory, err := os.MkdirTemp("", "libtmux-quickstart-")
+	if err != nil {
+		return fmt.Errorf("create socket directory: %w", err)
+	}
+
+	socket := filepath.Join(directory, "tmux.sock")
+	server, err := tmux.NewServer(tmux.ServerOptions{
+		SocketPath: socket,
+		ConfigFile: os.DevNull,
+	})
+	if err != nil {
+		return errors.Join(
+			fmt.Errorf("configure tmux: %w", err), os.RemoveAll(directory),
+		)
+	}
+	// Cleanup runs even when ctx is the reason the program is leaving.
+	defer func() {
+		cleanupCtx, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			30*time.Second,
+		)
+		defer cancel()
+		stopErr := server.Kill(cleanupCtx)
+		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
+			err = errors.Join(
+				err, fmt.Errorf("stop tmux on %q: %w", socket, stopErr),
+			)
+			return
+		}
+		err = errors.Join(err, os.RemoveAll(directory))
+	}()
+
+	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "demo"})
+	if err != nil {
+		return fmt.Errorf("create session: %w", err)
+	}
+
+	return showGreeting(ctx, session)
 }
 ```
 
@@ -150,8 +168,8 @@ $ go mod init demo && \
     go run .
 ```
 
-The program puts its socket in a new temporary directory, and kills its server
-and removes the directory on the way out.
+The program uses a fresh socket directory and removes it after the server
+stops. If shutdown fails, it keeps the directory and reports the socket path.
 
 With no socket in [`ServerOptions`][tmux-serveroptions], a server uses
 `LIBTMUX_SOCKET_PATH`, else `LIBTMUX_SOCKET`; with neither set it reaches the
@@ -185,6 +203,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
@@ -198,20 +217,39 @@ func main() {
 }
 
 // start owns cleanup because log.Fatal skips deferred calls in main.
-func start() error {
+func start() (err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Choose an unused socket name: cleanup kills the server selected here.
-	// The empty config keeps personal settings out of a new server.
+	directory, err := os.MkdirTemp("", "lt-filter-")
+	if err != nil {
+		return fmt.Errorf("create socket directory: %w", err)
+	}
+	socket := filepath.Join(directory, "s")
 	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-filter-query",
+		SocketPath: socket,
 		ConfigFile: os.DevNull,
 	})
 	if err != nil {
-		return fmt.Errorf("configure tmux server: %w", err)
+		return errors.Join(
+			fmt.Errorf("configure tmux server: %w", err),
+			os.RemoveAll(directory),
+		)
 	}
-	defer func() { _ = server.Kill(context.WithoutCancel(ctx)) }()
+	defer func() {
+		cleanup, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx), 30*time.Second,
+		)
+		defer cancel()
+		stopErr := server.Kill(cleanup)
+		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
+			err = errors.Join(
+				err, fmt.Errorf("stop tmux on %s: %w", socket, stopErr),
+			)
+			return
+		}
+		err = errors.Join(err, os.RemoveAll(directory))
+	}()
 	return run(ctx, server)
 }
 
@@ -221,17 +259,20 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		ctx,
 		tmux.NewSessionRequest{Name: "libtmux-filter"},
 	)
-	if err != nil {
-		return err
-	}
 	defer func() {
+		if session.ID() == "" {
+			return
+		}
 		cleanupCtx, cleanupCancel := context.WithTimeout(
 			context.WithoutCancel(ctx),
-			time.Second,
+			30*time.Second,
 		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return err
+	}
 
 	if err := list(ctx, server); err != nil {
 		return err
@@ -575,12 +616,18 @@ pane, err := window.SplitPane(ctx, tmux.SplitPaneRequest{
 if err != nil {
 	return fmt.Errorf("split window: %w", err)
 }
-pane, err = pane.Resize(ctx, tmux.ResizePaneRequest{Width: tmux.PaneCells(20)})
+pane, err = pane.Resize(
+	ctx,
+	tmux.ResizePaneRequest{Width: tmux.PaneCells(20)},
+)
 if err != nil {
 	return fmt.Errorf("resize pane: %w", err)
 }
 text := "hello"
-if err := pane.SendKeys(ctx, tmux.SendKeysRequest{Command: &text}); err != nil {
+if err := pane.SendKeys(
+	ctx,
+	tmux.SendKeysRequest{Command: &text},
+); err != nil {
 	return fmt.Errorf("send keys: %w", err)
 }
 // Capture reads one moment, so wait for the typed line to show first.
@@ -682,7 +729,8 @@ for {
 	if err != nil {
 		return fmt.Errorf("read notification: %w", err)
 	}
-	if change, ok := notification.Subscription(); ok && change.Value == "2" {
+	change, ok := notification.Subscription()
+	if ok && change.Value == "2" {
 		fmt.Println("session has", change.Value, "windows")
 		return nil
 	}
@@ -748,7 +796,7 @@ func start() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Choose an unused socket name: cleanup kills the server selected here.
+	// The name may select an existing server. Cleanup removes our session.
 	// The empty config keeps personal settings out of a new server.
 	server, err := tmux.NewServer(tmux.ServerOptions{
 		SocketName: "libtmux-planned-build",
@@ -766,17 +814,20 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		ctx,
 		tmux.NewSessionRequest{Name: "libtmux-planned"},
 	)
-	if err != nil {
-		return fmt.Errorf("create session: %w", err)
-	}
 	defer func() {
+		if session.ID() == "" {
+			return
+		}
 		cleanupCtx, cleanupCancel := context.WithTimeout(
 			context.WithoutCancel(ctx),
-			time.Second,
+			30*time.Second,
 		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return fmt.Errorf("create session: %w", err)
+	}
 
 	window, err := session.NewWindow(
 		ctx,

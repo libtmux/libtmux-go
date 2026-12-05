@@ -102,32 +102,13 @@ func TestRefreshAndSwitchClientsAgainstRealTmux(t *testing.T) {
 	control := tmuxtest.NewControlMode(context.Background(), t, server, work)
 	target := control.ClientName()
 
-	// RequestClipboard needs tmux 3.6a. Below it the refresh is refused rather
-	// than run without the flag, so the rest of this test refreshes with a
-	// request this tmux can carry.
-	version, err := server.Version(ctx)
-	if err != nil {
-		t.Fatalf("Version() error = %v", err)
-	}
-	clipboardVersion, err := tmux.ParseVersion("3.6a")
-	if err != nil {
-		t.Fatal(err)
-	}
 	refresh := tmux.RefreshClientRequest{
 		TargetClient:     target,
 		RequestClipboard: true,
 	}
-	if !version.AtLeast(clipboardVersion) {
-		if err := server.RefreshClient(ctx, refresh); !errors.Is(err, tmux.ErrVersionTooLow) {
-			t.Fatalf("RefreshClient(RequestClipboard) on tmux %s error = %v, want ErrVersionTooLow", version, err)
-		}
-		refresh.RequestClipboard = false
-	}
 	if err := server.RefreshClient(ctx, refresh); err != nil {
 		t.Fatalf("RefreshClient() error = %v", err)
 	}
-	// The refusal below 3.6a exists because the flag ends the server there, so
-	// the server outliving the request is the whole of what is being checked.
 	if alive, err := server.IsAlive(ctx); err != nil || !alive {
 		t.Fatalf("IsAlive() = (%t, %v) after a clipboard refresh, want the server still up",
 			alive, err)
@@ -142,6 +123,23 @@ func TestRefreshAndSwitchClientsAgainstRealTmux(t *testing.T) {
 		t.Fatalf("Session.SwitchClient() error = %v", err)
 	}
 	waitClientSession(ctx, t, server, target, work.ID())
+}
+
+func TestRefreshClientClipboardOn36(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	version, err := server.Version(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if version.String() != "3.6" {
+		t.Skipf("requires tmux 3.6, got %s", version)
+	}
+	err = server.RefreshClient(ctx, tmux.RefreshClientRequest{RequestClipboard: true})
+	if !errors.Is(err, tmux.ErrVersionTooLow) {
+		t.Fatalf("RefreshClient = %v, want ErrVersionTooLow", err)
+	}
 }
 
 func TestDetachClientsAgainstRealTmux(t *testing.T) {

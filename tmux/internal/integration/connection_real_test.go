@@ -11,8 +11,53 @@ import (
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
+
+// darwinSocketBudget is the longest socket path tmux binds on Darwin, whose
+// sun_path holds 104 bytes including the terminating NUL.
+const darwinSocketBudget = 103
+
+// darwinSocketBytes is the length of path once the system temporary directory
+// is spelled the way the kernel does: /tmp and /var are links into /private.
+func darwinSocketBytes(path string) int {
+	if strings.HasPrefix(path, "/tmp/") || strings.HasPrefix(path, "/var/") {
+		return len("/private") + len(path)
+	}
+	return len(path)
+}
+
+// shortSocketPath returns a socket path that fits Darwin's limit. t.TempDir
+// names its directory after the test and a long test name overflows it:
+// tmux then cannot bind and the control client reports itself closed.
+func shortSocketPath(t *testing.T) string {
+	t.Helper()
+	//nolint:usetesting // t.TempDir names the directory after the test, which is the overflow.
+	directory, err := os.MkdirTemp("", "s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(directory) })
+	path := filepath.Join(directory, "tmux.sock")
+	if got := darwinSocketBytes(path); got > darwinSocketBudget {
+		t.Fatalf("socket path %q is %d bytes on Darwin, want at most %d", path, got, darwinSocketBudget)
+	}
+	return path
+}
+
+func TestDarwinSocketBytesCountsTheCanonicalBase(t *testing.T) {
+	t.Parallel()
+
+	const root = "/tmp/ltg-1234567890/"
+	named := root + "TestNewSessionConnectionSurvivesCreatedSessionDestruction1234567890/001/tmux.sock"
+	if got := darwinSocketBytes(named); got <= darwinSocketBudget {
+		t.Errorf("t.TempDir-style socket = %d bytes, want over %d", got, darwinSocketBudget)
+	}
+	if got := darwinSocketBytes(root + "s123456789/tmux.sock"); got > darwinSocketBudget {
+		t.Errorf("short socket = %d bytes, want at most %d", got, darwinSocketBudget)
+	}
+}
 
 func requireNoDetachOnDestroy(t *testing.T, server tmux.Server) {
 	t.Helper()
@@ -50,7 +95,7 @@ exec "$LIBTMUX_CONNECTION_REAL_TMUX" "$@"
 	}
 	server, err := tmux.NewServer(tmux.ServerOptions{
 		Binary:     proxy,
-		SocketPath: filepath.Join(t.TempDir(), "tmux.sock"),
+		SocketPath: shortSocketPath(t),
 		ProcessEnvironment: append(
 			os.Environ(),
 			"LIBTMUX_CONNECTION_INVOCATIONS="+invocations,
@@ -61,7 +106,7 @@ exec "$LIBTMUX_CONNECTION_REAL_TMUX" "$@"
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		killCtx, killCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		killCtx, killCancel := context.WithTimeout(context.Background(), hangguard.Wait)
 		defer killCancel()
 		_ = server.Kill(killCtx)
 	})
@@ -239,7 +284,7 @@ func TestNewSessionConnectionSurvivesCreatedSessionDestruction(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketPath: filepath.Join(t.TempDir(), "tmux.sock"),
+		SocketPath: shortSocketPath(t),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -796,5 +841,58 @@ func TestConnectionIfShellReportsAFailedBranch(t *testing.T) {
 	}
 	if _, err := connection.Server().Sessions(ctx); err != nil {
 		t.Fatalf("Sessions() after IfShell error = %v, want the lane usable", err)
+	}
+}
+
+func TestConnectionRunShellReportsNativeCommandStatus(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	connection := openOwnedConnection(ctx, t, server, tmux.ConnectionOptions{Lanes: 1})
+
+	for _, test := range []struct {
+		name    string
+		command string
+		want    []string
+		wantErr bool
+	}{
+		{name: "unknown command", command: "no-such-qa-command", wantErr: true},
+		{name: "missing target", command: "select-window -t @999999", wantErr: true},
+		{name: "empty success", command: "set-option -g status off"},
+		{name: "two child replies", command: "display-message -p first; display-message -p second", want: []string{"first", "second"}},
+		{name: "failed second command", command: "display-message -p first; select-window -t @999999", wantErr: true},
+		{name: "empty command list", command: "# a comment"},
+		{name: "printed success", command: "display-message -p okay", want: []string{"okay"}},
+		{
+			name:    "diagnostic text in a child reply",
+			command: "display-message -p 'unknown command: no-such-qa-command'",
+			want:    []string{"unknown command: no-such-qa-command"},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			request := tmux.RunShellRequest{Command: test.command, AsTmuxCommand: true}
+			for _, route := range []struct {
+				name   string
+				server tmux.Server
+			}{
+				{name: "process", server: server},
+				{name: "connection", server: connection.Server()},
+			} {
+				got, err := route.server.RunShell(ctx, request)
+				if test.wantErr {
+					var failure *tmux.CommandError
+					if len(got) != 0 || !errors.Is(err, tmux.ErrCommand) || !errors.As(err, &failure) {
+						t.Errorf("%s RunShell() = (%q, %v), want no output and ErrCommand", route.name, got, err)
+					} else if failure.Subcommand != "run-shell" || failure.Result.ExitCode != 1 {
+						t.Errorf("%s command failure = (%q, %d), want (run-shell, 1)", route.name, failure.Subcommand, failure.Result.ExitCode)
+					}
+				} else if err != nil || !slices.Equal(got, test.want) {
+					t.Errorf("%s RunShell() = (%q, %v), want (%q, nil)", route.name, got, err, test.want)
+				}
+			}
+		})
+	}
+	if _, err := connection.Server().Sessions(ctx); err != nil {
+		t.Fatalf("Sessions() after RunShell: %v", err)
 	}
 }

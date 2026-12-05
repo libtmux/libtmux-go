@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -16,29 +17,41 @@ import (
 )
 
 func main() {
-	if err := start(); err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	err := start(ctx)
+	cancel()
+	if err != nil {
 		log.Fatal(err)
 	}
 }
 
-// start owns cleanup because log.Fatal skips deferred calls in main.
-func start() error {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	// Choose an unused socket name: cleanup kills the server selected here.
-	// The empty config keeps personal settings out of a new server.
+func start(ctx context.Context) (err error) {
+	directory, err := os.MkdirTemp("", "lt")
+	if err != nil {
+		return fmt.Errorf("create socket directory: %w", err)
+	}
 	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-pane-io",
+		SocketPath: filepath.Join(directory, "s"),
 		ConfigFile: os.DevNull,
 	})
 	if err != nil {
-		return fmt.Errorf("configure tmux server: %w", err)
+		return errors.Join(err, os.RemoveAll(directory))
 	}
+	defer func() {
+		cleanup, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx), 30*time.Second,
+		)
+		defer cancel()
+		stopErr := server.Kill(cleanup)
+		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
+			err = errors.Join(err, stopErr)
+			return
+		}
+		err = errors.Join(err, os.RemoveAll(directory))
+	}()
 	return run(ctx, server)
 }
 
-// run accepts injected server state so tests can isolate the example.
 func run(ctx context.Context, server tmux.Server) (err error) {
 	// A plain POSIX shell, so the pane does not depend on what your login
 	// shell does at startup.
@@ -49,7 +62,10 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		return fmt.Errorf("create session: %w", err)
 	}
 	defer func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+		cleanupCtx, cleanupCancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			30*time.Second,
+		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()

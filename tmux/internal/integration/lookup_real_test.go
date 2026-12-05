@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
 
@@ -34,7 +35,7 @@ func TestLiveWindowAndPaneResolutionUsesTmuxCanonicalWinlink(t *testing.T) {
 	}
 
 	wantSession, wantIndex := realCanonicalWinlink(t, server, shared.ID().String())
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
 	defer cancel()
 	window, err := server.Window(ctx, shared.ID())
 	if err != nil {
@@ -187,7 +188,7 @@ func relatedSessionPanes(t *testing.T, session tmux.Session) []tmux.Pane {
 
 func mustRealSnapshot(t *testing.T, server tmux.Server) tmux.Snapshot {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
 	defer cancel()
 	snapshot, err := server.Snapshot(ctx)
 	if err != nil {
@@ -294,11 +295,18 @@ func TestSessionByNameFindsAndReportsAbsence(t *testing.T) {
 	}
 	// A renamed session is no longer at its old name, where a held id would
 	// still reach it: that difference is the reason both lookups exist.
-	if _, err := created.Rename(ctx, "renamed"); err != nil {
+	if _, err := created.Rename(ctx, "by_name"); err != nil {
 		t.Fatalf("Rename() error = %v", err)
 	}
-	if _, err := server.SessionByName(ctx, "by-name"); !errors.Is(err, tmux.ErrNotFound) {
-		t.Errorf("SessionByName(renamed away) error = %v, want ErrNotFound", err)
+	for _, name := range []string{"by-name", "by.name", "by:name", "by*", created.ID().String()} {
+		if _, err := server.SessionByName(ctx, name); !errors.Is(err, tmux.ErrNotFound) {
+			t.Errorf("SessionByName(%q) error = %v, want ErrNotFound", name, err)
+		}
+	}
+	for _, name := range []string{"", "bad\x00name", "bad\nname", "bad\x7fname", "bad\xffname"} {
+		if _, err := server.SessionByName(ctx, name); !errors.Is(err, tmux.ErrInvalidRequest) {
+			t.Errorf("SessionByName(%q) error = %v, want ErrInvalidRequest", name, err)
+		}
 	}
 	if _, err := server.Session(ctx, created.ID()); err != nil {
 		t.Errorf("Session(id) error = %v, want the same session under its new name", err)

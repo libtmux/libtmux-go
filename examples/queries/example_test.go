@@ -2,6 +2,7 @@ package main
 
 import (
 	"go/ast"
+	"go/format"
 	"go/parser"
 	"go/token"
 	"os"
@@ -18,12 +19,11 @@ func TestMain(m *testing.M) {
 }
 
 func TestQueries(t *testing.T) {
-	exampletest.Program(t, run)
+	exampletest.ProgramPreservingNamedServer(t, "libtmux-queries", run)
 }
 
-// Each query prints under a string that says what its filter is. The string
-// sits beside the expression it names, and this holds the two to being the
-// same text, so the output cannot label one filter with another's source.
+// Each query prints a label with its filter. Compare the Go expressions
+// so the label still describes the filter after formatting.
 func TestEveryQueryIsLabeledWithItsOwnSource(t *testing.T) {
 	source, err := os.ReadFile("main.go")
 	if err != nil {
@@ -34,7 +34,19 @@ func TestEveryQueryIsLabeledWithItsOwnSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	squeeze := func(text string) string { return strings.Join(strings.Fields(text), "") }
+	canonical := func(source string) string {
+		t.Helper()
+		expr, err := parser.ParseExpr(source)
+		if err != nil {
+			t.Fatalf("parse %q: %v", source, err)
+		}
+		var out strings.Builder
+		// An empty file set makes the printer ignore input line breaks.
+		if err := format.Node(&out, token.NewFileSet(), expr); err != nil {
+			t.Fatalf("format %q: %v", source, err)
+		}
+		return out.String()
+	}
 
 	checked := 0
 	ast.Inspect(file, func(node ast.Node) bool {
@@ -51,9 +63,11 @@ func TestEveryQueryIsLabeledWithItsOwnSource(t *testing.T) {
 			t.Fatalf("unquote %s: %v", label.Value, err)
 		}
 		expression := entry.Elts[1]
-		written := string(source[fileSet.Position(expression.Pos()).Offset:fileSet.Position(expression.End()).Offset])
+		start := fileSet.Position(expression.Pos()).Offset
+		end := fileSet.Position(expression.End()).Offset
+		written := string(source[start:end])
 		checked++
-		if squeeze(named) != squeeze(written) {
+		if canonical(named) != canonical(written) {
 			t.Errorf("a query is labeled\n\t%s\nbut its filter is\n\t%s", named, written)
 		}
 		return true

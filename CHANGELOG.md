@@ -20,6 +20,45 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux
 
+- `RunResult.Lines` preserves final rows containing printed Unicode spaces
+  when it trims terminal padding. (#238)
+- A foreground `Server.RunShell` on a connection with `AsTmuxCommand` set
+  reports `ErrCommand` for parser diagnostics in tmux `next-3.9`'s parent
+  reply. Output in child command replies stays available. (#240)
+- `SelectLayoutRequest.ValidateForPanes` checks layout syntax and classic pane
+  capacity without starting tmux. (#241)
+- `Session.Run` and `Session.Start` attempt to remove their window if startup
+  fails after tmux returns its ID, including cancellation with `Keep` set. (#250)
+- `Session.Run`, `Session.Start`, and `Running.Wait` report a failed window
+  removal with the window ID. `Session.Run` retries a failed removal after
+  command completion. A successful retry preserves the command result or
+  any primary error. (#250)
+- Typed accessors cover tmux 3.8 options including `theme`, the theme colours
+  and `pane-scrollbars-timeout`. On 3.8, use window scope for
+  `display-panes-active-colour`, `display-panes-colour` and
+  `display-panes-time`. Earlier releases use session scope for these three
+  settings. (#253)
+- Typed hook values cover tmux 3.8 client, session, window and pane events.
+  The `after-queue` accessor is available on older daemons. (#253)
+- `FormatDecodeError.Offset` counts bytes from the start of the named encoded
+  field. A field boundary or record-ending error reports the field's byte
+  length. (#255)
+- `Server.SessionByName` accepts periods and colons in stored session names,
+  including names produced by tmux format expansion. (#257)
+- `NewSessionRequest`, `NewWindowRequest`, `SplitPaneRequest` and
+  `NewPaneRequest` document tmux's format expansion in creation names and
+  directories. The window example shows which directory tmux uses when both
+  the literal and expanded paths exist. (#257)
+- `Server.Snapshot` and record lookups preserve tabs and newlines quoted by
+  tmux 3.8, including in multiline pane start commands. (#262)
+- `FormatDecodeError` identifies a listing row cut short by tmux even when a
+  complete row follows it. If `Session.NewWindow` returned a window ID with
+  this error, use `Window.Refresh` to read the created window. (#262)
+- `Server.PinDaemon` gives a caller a private Unix socket alias for one
+  live daemon. Use the alias for the work that must stay on that daemon,
+  then call the release function to remove the alias. (#8)
+- `Pane.LastOutputTime` reports the last time a pane wrote output on tmux
+  3.8 and later. A pane with no recorded output time returns false. (#38)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
@@ -28,6 +67,16 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux/tmuxtest
 
+- `TypeAndWait` handles commands ending in a semicolon or shell comment. It
+  waits for the completion marker after control returns to the shell. (#243)
+- `WaitForScreen` reports the last known pane screen after a canceled wait. If
+  the initial capture never completed, it attempts one bounded diagnostic read
+  and reports whether the screen is unavailable. (#246)
+- `tmuxtest` prints a package-qualified command to rerun a failed test when Go
+  embeds the package path. A failed suite also reports the selected tmux
+  version when it can read it. (#249)
+- Harness cleanup retries an explicit `kill-server` failure after waiting up
+  to three seconds for the daemon to exit. (#38)
 - `NewServer`, `NewServerWithOptions`, and `Main` now select the `tmux`
   executable from `LIBTMUX_TEST_TMUX` before falling back to `LIBTMUX_TMUX` and
   `PATH`. An empty or whitespace-only value counts as unset, and
@@ -35,6 +84,38 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- Standalone example tests keep their socket directories until the suite
+  checks for tmux servers that survived cleanup. (#234)
+- The `mcp-swap` transaction-lock link-count check passes pinned lint on Linux
+  arm64 and amd64. (#258)
+- The contributor guide describes how to publish and verify one stable Go
+  release note for the three module tags. It includes a v0.1.3 draft. (#235)
+- `mcp-swap` checks each byte of an incomplete preflight reply once, so a
+  large partial reply reaches the output-size diagnostic without spending its
+  timeout rescanning stdout. (#239)
+- The contributor guide explains why each complete reference example needs
+  its own test file. The reference site copies the whole file. (#250)
+- The contributor guide uses the same version-aware test runner as CI. It runs
+  the theme example on tmux 3.8 and omits it on older releases. (#253)
+- The retained pane exit-status test covers Ubuntu 24.04 arm64's
+  `libutempter`-linked tmux package `3.4-1ubuntu0.2`. `tmux/docs/contracts.md`
+  gives the reproduction command and a tmux 3.8 control. (#260)
+- `LIBTMUX_TMUXP_EXAMPLES` selects the examples directory for the optional
+  workspace corpus test. An explicitly selected directory must contain
+  `.yaml` examples. The test rejects parse failures outside the pinned
+  exceptions. (#261)
+- Root-tag CI checks Go module pins against the newest release tags reachable
+  from the checked-out commit, excluding the root tag under test. Other
+  builds use the newest visible release tags. (#265)
+- The stress workflow repeats the real-tmux suites on macOS and Ubuntu and
+  reports failure rates, the slowest tests, and sampled peak counts of
+  controlling terminals and live tmux processes. It keeps completed modules’
+  reports if a run is interrupted and fails the job after all repetitions
+  finish if it recorded a failure. The
+  [macOS CI guide](.github/MACOS_CI.md) describes the test constraints. (#38)
+- Enforce the contributor guide's 80-column example limit in CI. The shared
+  checker covers published Go examples, code in Go doc comments, and Markdown
+  code blocks. Private test helpers use gofumpt. (#39)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - The support scripts require ruff 0.17.6 or newer.
@@ -59,6 +140,53 @@ span modules, such as documentation, CI and release tooling, are listed here.
   `libtmux/setup-tmux` action to install tmux. (#233)
 - The contributor guide shows how to install tmux 3.3a and 3.8 with
   `mise-tmux` and run both versions in the required local matrix. (#233)
+
+### Examples
+
+- Two copies of the `run-to-completion` example can run side by side. Each
+  starts and stops its own tmux server. (#234)
+- `queries`, `object-model`, `filter-query`, and `byte-streams` use private
+  sockets for each run. If shutdown fails, the program reports the socket
+  path and keeps its directory. (#234)
+- `window-rename` shows how to rename a window and verify that its ID stays the
+  same. (#266)
+- `window-move` shows how to move a window to a chosen index in another
+  session. (#266)
+- `environment`, `layout` and `pane-io` each start tmux on their own temporary
+  socket. (#266)
+- A `Session.NewWindow` example uses the returned window ID and
+  `Window.Refresh` to recover after cancellation during creation. (#250)
+- The public `tmux` Go examples start local daemons on private sockets.
+  If shutdown fails, the example reports its socket path for recovery. (#8)
+- The complete Go API examples run as standalone files with
+  `go test -count=1 -v example_test.go`. (#38)
+- The `mcp` and `workspace` examples on pkg.go.dev compile in a separate
+  module. (#38)
+
+### Documentation
+
+- The example guide explains which sessions the named-socket programs
+  remove when they finish. (#234)
+- The README links the per-feature tmux requirements and the JSON capability
+  manifest, including which operations require a newer server. (#237)
+- `LIBTMUX_ARENA_DESCRIPTOR` identifies a daemon lent to the documentation
+  examples. The tests verify its PID, socket and challenge before running
+  and remove only their own sessions. Examples that change daemon-wide
+  settings use private servers. (#8)
+- `fast-path` and `quickstart` report their temporary socket paths and keep
+  their socket directories if tmux refuses to shut down. (#8)
+
+### workspace
+
+- `workspace.Parse` rejects null window entries and preserves the positions of
+  null entries in a pane list. Native `tmux-workspace load` accepts a null
+  `panes` field as one implicit pane. (#241)
+- `tmux-workspace load` checks the pane forms accepted by the delegated Python
+  builder. Use omitted `panes` or `panes: [null]` for a blank pane in the
+  default builder. (#241)
+- `tmux-workspace validate` applies the loader's structural checks to the
+  document as written, offline. The CLI guide shows its single NDJSON
+  result. (#241)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 

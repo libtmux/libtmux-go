@@ -15,7 +15,6 @@ import (
 	"unicode"
 
 	"github.com/spf13/cobra"
-	"go.yaml.in/yaml/v3"
 )
 
 var extensions = []string{".yaml", ".yml", ".json"}
@@ -85,18 +84,50 @@ func directoryFiles(dir string) []string {
 	return result
 }
 
+func workspaceName(path string) string {
+	return strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+}
+
+func findWorkspaceName(name, dir string) (string, error) {
+	var matches []string
+	for _, path := range directoryFiles(dir) {
+		if workspaceName(path) == name {
+			matches = append(matches, filepath.Base(path))
+		}
+	}
+	switch len(matches) {
+	case 0:
+		return "", nil
+	case 1:
+		return filepath.Abs(filepath.Join(dir, matches[0]))
+	default:
+		return "", &failure{"workspace_ambiguous", fmt.Sprintf("workspace name %q matches %q in %s, pass a path", name, matches, privatePath(dir)), 1}
+	}
+}
+
 func resolveFile(input, global string) (string, error) {
-	input = expand(input)
 	if global == "" {
 		_, global = globalDirectories()
 	}
-	pure := input != "" && input != "." && !strings.ContainsAny(input, "/\\") && filepath.Ext(input) == ""
-	if pure {
-		for _, ext := range extensions {
-			candidate := filepath.Join(global, input+ext)
-			if isFile(candidate) {
-				return filepath.Abs(candidate)
-			}
+	literal := input
+	if strings.HasPrefix(literal, "~/") {
+		literal = expandHome(literal)
+	}
+	path, err := resolveLiteralFile(literal, global)
+	var missing *failure
+	if errors.As(err, &missing) && missing.Code == "workspace_not_found" {
+		if expanded := expand(input); expanded != literal {
+			return resolveLiteralFile(expanded, global)
+		}
+	}
+	return path, err
+}
+
+func resolveLiteralFile(input, global string) (string, error) {
+	bare := input != "." && filepath.Base(input) == input
+	if bare && filepath.Ext(input) == "" {
+		if candidate, err := findWorkspaceName(input, global); err != nil || candidate != "" {
+			return candidate, err
 		}
 		return "", &failure{"workspace_not_found", fmt.Sprintf("workspace %q not found in %s", input, privatePath(global)), 1}
 	}
@@ -104,19 +135,27 @@ func resolveFile(input, global string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if info, e := os.Stat(path); e == nil && info.IsDir() {
+	info, statErr := os.Stat(path)
+	directory := statErr == nil && info.IsDir()
+	if directory {
 		for _, ext := range extensions {
 			candidate := filepath.Join(path, ".tmuxp"+ext)
 			if isFile(candidate) {
 				return candidate, nil
 			}
 		}
+	} else if statErr == nil && info.Mode().IsRegular() {
+		return path, nil
+	}
+	if bare {
+		if candidate, err := findWorkspaceName(input, global); err != nil || candidate != "" {
+			return candidate, err
+		}
+	}
+	if directory {
 		return "", &failure{"workspace_not_found", fmt.Sprintf("no .tmuxp workspace in %s", privatePath(path)), 1}
 	}
-	if !isFile(path) {
-		return "", &failure{"workspace_not_found", fmt.Sprintf("workspace file %s not found", privatePath(path)), 1}
-	}
-	return path, nil
+	return "", &failure{"workspace_not_found", fmt.Sprintf("workspace file %s not found", privatePath(path)), 1}
 }
 
 func discover(full bool) ([]map[string]any, []map[string]any, error) {
@@ -143,7 +182,7 @@ func discover(full bool) ([]map[string]any, []map[string]any, error) {
 		if strings.ToLower(filepath.Ext(path)) == ".json" {
 			format = "json"
 		}
-		record := map[string]any{"name": strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)), "path": privatePath(absolute), "format": format, "size": stat.Size(), "mtime": stat.ModTime().UTC().Format(time.RFC3339Nano), "session_name": nil, "source": source}
+		record := map[string]any{"name": workspaceName(path), "path": privatePath(absolute), "format": format, "size": stat.Size(), "mtime": stat.ModTime().UTC().Format(time.RFC3339Nano), "session_name": nil, "source": source}
 		if doc != nil {
 			record["session_name"] = doc["session_name"]
 		}
@@ -206,7 +245,7 @@ func (r *invocation) list(_ *cobra.Command, o *options, _ []string) error {
 			return err
 		}
 		if o.full {
-			data, e := yaml.Marshal(record["config"])
+			data, e := marshalDocumentYAML(record["config"])
 			if e != nil {
 				return e
 			}
@@ -314,7 +353,7 @@ func atomicWrite(path string, data []byte, force bool) error {
 	mode := os.FileMode(0o666) &^ processUmask()
 	if info, err := os.Lstat(path); err == nil {
 		if !force {
-			return &failure{"destination_exists", fmt.Sprintf("destination exists: %s; use --force to replace", privatePath(path)), 1}
+			return destinationExists(path)
 		}
 		if info.Mode().IsRegular() {
 			mode = info.Mode().Perm()
@@ -343,14 +382,25 @@ func atomicWrite(path string, data []byte, force bool) error {
 	if err = file.Close(); err != nil {
 		return err
 	}
+	return publishWorkspace(name, path, force)
+}
+
+func publishWorkspace(name, path string, force bool) error {
 	if force {
 		return os.Rename(name, path)
 	}
 	// Linking provides no-replace publication even if another writer races us.
-	if err = os.Link(name, path); err != nil {
+	if err := os.Link(name, path); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			return destinationExists(path)
+		}
 		return fmt.Errorf("publish destination without replacement: %w", err)
 	}
 	return nil
+}
+
+func destinationExists(path string) error {
+	return &failure{"destination_exists", fmt.Sprintf("destination exists: %s; use --force to replace", privatePath(path)), 1}
 }
 
 // workspaceFileName reports whether name stands alone as a file name in the
@@ -399,7 +449,7 @@ func (r *invocation) documentResult(o *options, doc document, source, format str
 		data, err = json.MarshalIndent(doc, "", "  ")
 		data = append(data, '\n')
 	} else {
-		data, err = yaml.Marshal(doc)
+		data, err = marshalDocumentYAML(doc)
 	}
 	if err != nil {
 		return err
@@ -409,11 +459,15 @@ func (r *invocation) documentResult(o *options, doc document, source, format str
 		// convert/import source's own directory) before writing; an
 		// explicit --save-to into a missing directory is left refused.
 		if err := os.MkdirAll(filepath.Dir(destination), 0o700); err != nil {
-			return err
+			return outputFailure(err)
 		}
 	}
 	if err = atomicWrite(destination, data, o.force); err != nil {
-		return err
+		var specific *failure
+		if errors.As(err, &specific) {
+			return err
+		}
+		return outputFailure(err)
 	}
 	if r.machine() {
 		return r.result(map[string]any{"status": "ok", "destination": privatePath(destination), "format": format, "warnings": warnings})
@@ -421,7 +475,7 @@ func (r *invocation) documentResult(o *options, doc document, source, format str
 	if !o.quiet {
 		_, err = fmt.Fprintf(r.out, "%s %s\n", r.style("success", "Saved"), r.style("info", privatePath(destination)))
 	}
-	return err
+	return outputFailure(err)
 }
 
 func (r *invocation) convert(_ *cobra.Command, o *options, args []string) error {
@@ -446,6 +500,27 @@ func (r *invocation) convert(_ *cobra.Command, o *options, args []string) error 
 		}
 	}
 	return r.documentResult(o, doc, path, format, nil)
+}
+
+func (r *invocation) validate(_ *cobra.Command, _ *options, args []string) error {
+	path, err := resolveFile(args[0], "")
+	if err != nil {
+		return err
+	}
+	plan, _, err := readLoadPlan(path, "")
+	if err != nil {
+		return err
+	}
+	if r.machine() {
+		return r.result(map[string]any{"status": "ok", "path": privatePath(path), "warnings": plan.Warnings})
+	}
+	for _, warning := range plan.Warnings {
+		if err := r.event("warning", map[string]any{"code": warning.Code, "message": warning.Message}); err != nil {
+			return err
+		}
+	}
+	_, err = fmt.Fprintln(r.out, safeTerminal(privatePath(path))+" is valid")
+	return outputFailure(err)
 }
 
 func (r *invocation) importDocument(_ *cobra.Command, o *options, args []string, kind string) error {

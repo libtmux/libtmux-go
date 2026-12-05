@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -36,9 +37,7 @@ func TestFallbackVersionIsNotBehindTheTags(t *testing.T) {
 func releaseTags(t *testing.T) []string {
 	t.Helper()
 	const prefix = "mcp/"
-	found, err := exec.Command(
-		"git", "tag", "--list", prefix+"v*", "--sort=-v:refname",
-	).Output()
+	found, err := exec.Command("git", fallbackReleaseTagArguments(os.Getenv("LIBTMUX_ROOT_RELEASE_TAG"))...).Output()
 	if err != nil {
 		return nil
 	}
@@ -49,6 +48,23 @@ func releaseTags(t *testing.T) []string {
 		}
 	}
 	return tags
+}
+
+func fallbackReleaseTagArguments(rootTag string) []string {
+	args := []string{"tag", "--list", "mcp/v*", "--sort=-v:refname"}
+	if rootTag != "" {
+		args = append(args, "--merged", "HEAD")
+	}
+	return args
+}
+
+func TestFallbackTagSelectionFollowsReleaseStage(t *testing.T) {
+	if args := fallbackReleaseTagArguments("v0.1.4"); !slices.Contains(args, "--merged") {
+		t.Errorf("root release tag arguments = %q, want a reachability filter", args)
+	}
+	if args := fallbackReleaseTagArguments(""); slices.Contains(args, "--merged") {
+		t.Errorf("ordinary tag arguments = %q, want all visible tags", args)
+	}
 }
 
 // The registry entry names a version too, and a registry pointing at a release

@@ -28,8 +28,9 @@ Call `list_panes` on the server a binary serves:
 ```console
 $ uv run scripts/drive-mcp/drive_mcp.py \
     "$(command -v libtmux-mcp)" \
-    TMUX_TMPDIR=/tmp/libtmux-go-probe \
-    <<< '[{"method":"tools/call","params":{"name":"list_panes","arguments":{}}}]'
+    TMUX_TMPDIR=/tmp/libtmux-go-probe <<'EOF'
+[{"method":"tools/call","params":{"name":"list_panes","arguments":{}}}]
+EOF
 ```
 
 Run its tests:

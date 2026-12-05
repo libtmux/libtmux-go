@@ -4,14 +4,17 @@ package tmuxtest
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
 )
 
 func TestScrubTmuxEnvironmentRemovesSelectorsAndKeepsTheSocketDirectory(t *testing.T) {
@@ -109,9 +112,15 @@ func TestFailedCleanupPreservesSocketForSuiteRetry(t *testing.T) {
 	var record *serverRecord
 	t.Run("failed per-test cleanup", func(t *testing.T) {
 		_, record = newServer(context.Background(), t, proxyPath, false, true)
-		if err := cleanupAndUnregister(record); err == nil {
-			t.Fatal("cleanupAndUnregister() error = nil, want injected failure")
-		}
+		synctest.Test(t, func(t *testing.T) {
+			started := time.Now()
+			if err := cleanupAndUnregister(record); !errors.Is(err, tmux.ErrCommand) {
+				t.Fatalf("cleanupAndUnregister() error = %v, want injected command failure", err)
+			}
+			if elapsed := time.Since(started); elapsed > cleanupTimeout {
+				t.Fatalf("cleanup after kill refusal waited %s, want at most %s", elapsed, cleanupTimeout)
+			}
+		})
 	})
 	if record == nil {
 		t.Fatal("server record was not created")
@@ -197,13 +206,13 @@ func TestCleanupTracksReplacementDaemonOnOwnedSocket(t *testing.T) {
 	if result := runCommand(context.Background(), realServer, "kill-server"); result.ExitCode != 0 {
 		t.Fatalf("kill first daemon: %#v", result)
 	}
-	if !waitForProcessDeath(firstPID, time.Now().Add(cleanupTimeout)) {
+	if !waitForProcessDeath(firstPID, time.Now().Add(hangguard.Wait)) {
 		t.Fatalf("first tmux server pid %d remained alive", firstPID)
 	}
 	// A pane child still holding the dead daemon's listening socket resets the
 	// first connection; each attempt returns when it does, so this needs no sleep.
 	startReplacement := func() tmux.CommandResult {
-		deadline := time.Now().Add(cleanupTimeout)
+		deadline := time.Now().Add(hangguard.Wait)
 		for {
 			result := runCommand(context.Background(), realServer, "new-session", "-d", "-s", "replacement")
 			if !slices.Equal(result.Stderr, []string{lostServerMessage}) || time.Now().After(deadline) {

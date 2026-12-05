@@ -51,10 +51,19 @@ $ tmux-workspace load ./project.yaml
 ## Commands
 
 The command tree includes `load`, `ls`, `search`, `edit`, `freeze`, `convert`,
-`import teamocil`, `import tmuxinator`, `shell`, and `debug-info`. Every command
-accepts inherited `--json`, `--ndjson`, and `--color` options before or after
-its name. `--ndjson` takes precedence when both output flags are enabled.
+`validate`, `import teamocil`, `import tmuxinator`, `shell`, and `debug-info`.
+Every command accepts inherited `--json`, `--ndjson`, and `--color` options
+before or after its name. `--ndjson` takes precedence when both output flags
+are enabled.
 Use each command's `--help` for its complete options.
+
+Pass a path or the `name` of a global workspace from `ls` to `load`.
+Names can contain periods, and discovery recognizes file extensions in any
+case. For a dotted name, a local file or a local directory containing a
+`.tmuxp` workspace takes precedence. Pass the listed global `path` if a local
+workspace shares the name or several global files match.
+The loader tries the literal name or path before expanding environment
+variables. It expands `~/` in paths printed with a home prefix.
 
 Load into a named socket without attaching:
 
@@ -70,6 +79,24 @@ Without `-L` or `-S`, the command uses the socket in `LIBTMUX_SOCKET_PATH`,
 else the name in `LIBTMUX_SOCKET`. With neither set it passes tmux no socket,
 and tmux picks the server: the one `TMUX` names inside tmux, otherwise its
 default socket.
+
+Check a workspace's structure offline with `validate`.
+
+```console
+$ tmux-workspace validate \
+    --ndjson \
+    ~/project.yaml
+```
+
+```text
+{"command":"validate","path":"~/project.yaml","schema_version":1,"status":"ok","warnings":null}
+```
+
+`validate` applies the Go loader's file and field checks to the document as
+written, including classic layout capacity for native workspaces. A valid
+document produces one result with `status`, `path` and `warnings` in JSON or
+NDJSON. Loading also checks daemon support and runs
+any requested scripts, plugins or custom builders.
 
 List discovered documents with complete configuration data:
 
@@ -100,6 +127,11 @@ $ tmux-workspace convert \
     --json \
     ./project.yaml
 ```
+
+`convert` and `ls --full` preserve integer and decimal values in a
+document. An extension field containing `9007199254740993` keeps that
+number through a saved YAML or JSON file. A quoted numeric string stays
+a string.
 
 Machine conversion, import and freeze return a document when `--save-to` is
 absent. `--workspace-format` controls saved YAML or JSON; the output flag
@@ -194,6 +226,11 @@ does not read implicit prompts.
 
 Load rejects `-8` and `--88-colors` before reading workspace files or invoking
 tmux. Supported tmux releases have no 88-color mode; use `-2` for 256 colors.
+
+Workspaces require a nonempty `windows` sequence of mappings. A native window
+with omitted, null or empty `panes` creates one implicit pane. A `null` entry
+in a pane list creates a pane with no settings of its own. In native loads,
+put a command mapping under `shell_command` or `shell_command_before`.
 
 The native normalizer supports command and pane shorthand, inherited commands,
 command delays and enter-state overrides, history suppression, directories,
@@ -323,9 +360,10 @@ the shared ones dishonestly:
 
 | Code | Means |
 | --- | --- |
-| `output_failed` | Writing JSON, NDJSON or human progress output, or restoring the terminal on exit, failed. Not `tmux_failed` -- tmux did not fail. |
+| `output_failed` | Writing CLI output, saving a workspace file, or restoring the terminal on exit failed. A protected destination reports `destination_exists`. |
 | `child_failed` | The `shell` command's Python child (tmuxp) exited unsuccessfully. A `before_script` or plugin bridge failing during `load` is `script_failed`, not this. |
 | `editor_failed` | The editor launched for an interactive edit exited unsuccessfully. |
+| `workspace_ambiguous` | Several files in the configuration directory share the requested workspace name. Pass a path. |
 | `compatibility_runtime` | The Python compatibility runtime `shell` and plugin loads depend on is missing or does not meet the version requirement. |
 | `tmux_unsupported` | The tmux in use is older than 3.3a, or reports a version that names no release. `shell` and loads that run Python refuse it before starting Python; upgrade tmux and restart its server, or pin the previous release. |
 | `client_changed` | The terminal client identified for handoff changed identity between selection and `switch-client`. |
@@ -335,25 +373,60 @@ the shared ones dishonestly:
 `interrupted` (exit 130) is a signal outcome, not a refusal or a failure, and
 stands beside the shared set for the same reason.
 
-### NDJSON event vocabulary
+### NDJSON records
 
-`--ndjson` emits one JSON object per line, each carrying `schema_version`,
-`command`, `event` and an increasing `sequence`. `load`'s events, in the
-order one input can produce them:
+`--ndjson` writes one JSON object per line. `ls` writes one row per workspace,
+and `search` writes one row per match. `ls --full` adds `config` to each row.
+`convert`, `import`, `freeze` and `edit` write one result carrying
+`schema_version` and `command`. With `--save-to`, `convert`, `import` and
+`freeze` report the `destination` and `format` of the saved file.
+`debug-info` writes one runtime report.
 
-| Event | When |
+| Command | Example first row |
 | --- | --- |
-| `started` | Once, before the first input is touched. |
+| `ls --ndjson` | `{"format":"yaml","mtime":"2026-01-01T00:00:00Z","name":"demo","path":"~/.tmuxp/demo.yaml","session_name":"demo","size":47,"source":"global"}` |
+| `search --ndjson` | `{"matched_fields":["name"],"matches":{"name":["demo"]},"name":"demo","path":"~/.tmuxp/demo.yaml","session_name":"demo","source":"global"}` |
+| `convert --ndjson` | `{"command":"convert","document":{"session_name":"demo","windows":[{"panes":["blank"]}]},"format":"json","schema_version":1,"status":"ok","warnings":null}` |
+| `validate --ndjson` | `{"command":"validate","path":"~/templates/demo.yaml","schema_version":1,"status":"ok","warnings":null}` |
+| `import teamocil --ndjson` | `{"command":"import teamocil","document":{"session_name":"demo","windows":[{"panes":[{"shell_command":[{"cmd":"echo demo"}]}]}]},"format":"yaml","schema_version":1,"status":"ok","warnings":null}` |
+| `import tmuxinator --ndjson` | `{"command":"import tmuxinator","document":{"session_name":"demo","windows":[{"panes":[{"shell_command":[{"cmd":"echo demo"}]}]}]},"format":"yaml","schema_version":1,"status":"ok","warnings":null}` |
+| `freeze --ndjson` | `{"command":"freeze","schema_version":1,"status":"ok","warnings":["capture cannot recover original commands, process arguments, shell history, plugins or before_script"],"workspace":{"session_name":"demo","windows":[{"panes":[{}]}]}}` |
+| `edit --ndjson` | `{"child_status":0,"command":"edit","path":"~/.tmuxp/demo.yaml","schema_version":1,"status":"ok","stderr":"","stdout":"","truncated":false}` |
+| `debug-info --ndjson` | `{"architecture":"arm64","cwd":"~","global_workspace_dirs":[{"active":true,"exists":true,"path":"~/templates","source":"$TMUXP_CONFIGDIR","workspace_count":1},{"active":false,"exists":false,"path":"~/.config/tmuxp","source":"$XDG_CONFIG_HOME/tmuxp","workspace_count":0},{"active":false,"exists":true,"path":"~/.tmuxp","source":"Legacy","workspace_count":0}],"go_version":"go1.26.5","platform":"linux","port":"go","python_bridge":"python3","socket_path":"/tmp/tmux-1000/default","tmux_available":true,"tmux_executable":"/usr/bin/tmux","tmux_version":"3.8","tmuxp_compatibility":"1.74.0"}` |
+| `load --ndjson` | `{"command":"load","event":"started","inputs":1,"schema_version":1,"sequence":1}` |
+| `shell -c --ndjson` | `{"command":"shell","event":"started","schema_version":1,"sequence":1}` |
+| `shell --ndjson` | `{"child_status":0,"command":"shell","schema_version":1,"status":"ok"}` |
+
+If tmux is unavailable, `debug-info` reports `tmux_available: false` and
+includes `tmux_error`. Interactive `shell` sends Python I/O to the controlling
+terminal and writes one result to stdout when Python exits.
+
+`load` and `shell -c` emit events carrying `schema_version`, `command`, `event`
+and `sequence`. The sequence starts at 1 and records emission order.
+After preflight, `shell -c` emits `started` and any `script-output` events.
+Its last event is `completed` or `failed`.
+
+A `load` preflight error goes to stderr before any event reaches stdout.
+
+| Load event | When |
+| --- | --- |
+| `started` | Once, after preflight and before building the first workspace. |
 | `workspace-started` | Before an input's session is resolved. |
 | `session-created` | A session was created for an input (not on reuse or append). |
 | `window-created` | A window finished building. |
 | `pane-created` | A pane finished building. |
 | `pane-completed` | A pane's commands were sent. |
 | `window-completed` | Every pane in a window is complete. |
-| `script-started` / `script-output` / `script-completed` | A `before_script` or Python bridge child ran; `script-output` streams its stdout/stderr. |
+| `script-started` | A `before_script` or Python bridge is about to start. |
+| `script-output` | The child wrote to stdout or stderr. |
+| `script-completed` | The child exited or could not be started. |
 | `workspace-completed` | An input finished, success or failure. |
 | `warning` | A non-fatal problem: an unrecognised `workspace_builder_options` key, a missing `start_directory`, a declined prompt, or a per-input load failure that leaves the command's other inputs unaffected. |
 | `completed` / `failed` | Once, the whole command's outcome. |
+
+In `script-completed` and the final `scripts` result, `child_status` is an
+integer for a child that started and `null` when startup failed. Consumers
+should accept a nullable integer and treat zero as a successful child exit.
 
 ### Environment variables
 
@@ -373,8 +446,9 @@ order one input can produce them:
 
 Search uses native Go regular expressions by default, including `-F` literal
 matching. It does not require Python. Whole-word matching groups alternatives;
-its word boundaries follow Go's ASCII word rules. Structured pane commands are
-searched as JSON text.
+its word boundaries follow Go's ASCII word rules. Pane search reads strings and
+command mappings from bare pane lists and `shell_command`. It searches
+structured commands as JSON text.
 
 Use `--regex-engine python` explicitly for lookaround, backreferences, Python
 object representations or Unicode word boundaries. That mode checks Python
@@ -388,9 +462,9 @@ the CLI checks distribution metadata before invoking it. Python selectors,
 startup settings and vi-mode settings retain their Python meaning. Startup
 files require `--use-pythonrc`; the default is disabled. The paired startup and
 vi-mode options use the last occurrence. Missing optional runtimes
-produce an explicit error. Plugin and custom-builder loads use the same
-append selection as native loads: `--append` targets the retained session even
-when `-d` is also supplied. Append authenticates before checking the Python
+produce an explicit error. Native, plugin and custom-builder loads all give
+`-d` precedence over `--append`. Use `--append` alone to target the invoking
+pane's session. Append authenticates before checking the Python
 runtime. Its private adapter checks the borrowed daemon and session before
 importing extensions and again after constructing the builder. A missing or
 replaced target fails without creating a replacement session, and failures
@@ -401,7 +475,14 @@ is unavailable and fails during preflight. The checked Python builder deletes
 borrowed sessions on script failure; the CLI blocks that combination. Native
 scripted append and plugin append without a document script remain supported.
 
-Run Python against a selected session:
+For delegated workspaces, tmuxp reads the document again. Omit `panes` or
+use `panes: [null]` for one blank pane. Its loader rejects `panes: null`.
+The default Python builder requires a first pane, so `validate` and `load`
+reject `panes: []` when a plugin uses the default builder or the document
+selects `workspace_builder: classic`. With another builder name or a Python
+import path, the selected builder decides whether it accepts an empty sequence.
+
+Run Python against an existing session.
 
 ```console
 $ tmux-workspace shell \

@@ -299,6 +299,13 @@ func commandTargetNotFound(stderr []string) bool {
 	return false
 }
 
+// commandExactTargetNotFound recognizes a completed refusal naming only the
+// requested object. An unrelated object's absence cannot confirm cleanup.
+func commandExactTargetNotFound(result CommandResult, object, target string) bool {
+	return result.ExitCode == 1 &&
+		slices.Equal(result.Stderr, []string{"can't find " + object + ": " + target})
+}
+
 // commandNoCurrentTarget recognizes tmux's "no current target" refusal: an
 // all-server listing that resolves an implicit current session (list-windows
 // -a, list-panes -a, list-clients) refuses this way when the server holds no
