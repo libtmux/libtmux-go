@@ -82,8 +82,12 @@ Check a workspace's structure offline with `validate`.
 
 ```console
 $ tmux-workspace validate \
-    --json \
-    ./project.yaml
+    --ndjson \
+    ~/project.yaml
+```
+
+```text
+{"command":"validate","path":"~/project.yaml","schema_version":1,"status":"ok","warnings":null}
 ```
 
 `validate` applies the Go loader's file and field checks, including classic
