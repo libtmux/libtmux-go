@@ -65,6 +65,7 @@ jobs:
         run: tmux -V
 
       - name: Repeat the real-tmux suites
+        timeout-minutes: 135
         env:
           GOTOOLCHAIN: local
         run: uv run --no-project scripts/stress/stress.py
@@ -74,6 +75,7 @@ jobs:
         with:
           name: stress-${{ matrix.os }}
           path: |
+            stress-out/stress-events.jsonl
             stress-out/stress-failures.csv
             stress-out/stress-runs.csv
             stress-out/stress-durations.csv
