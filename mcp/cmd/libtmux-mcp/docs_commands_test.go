@@ -75,17 +75,117 @@ func flagProblems(declared map[string]bool, args []string) []string {
 	return problems
 }
 
-var environmentName = regexp.MustCompile(`^(LIBTMUX_[A-Z0-9_]+)=`)
+var (
+	environmentName = regexp.MustCompile(`^(LIBTMUX_[A-Z0-9_]+)=`)
+	shellAssignment = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
+	// Keep quoted operands together, including the driver's binary lookup.
+	consoleWord = regexp.MustCompile(`(?:'[^']*'|"(?:[^"\\]|\\.)*"|\\.|[^\s'"\\])+`)
+)
 
-// environmentProblems reports each LIBTMUX_ variable a command sets that the
-// module's source does not name, whether it leads the command or follows -e.
+func separatesCommands(word string) bool {
+	return slices.Contains([]string{"|", "||", "&&", ";"}, word)
+}
+
+func redirectsCommand(word string) bool {
+	return slices.Contains([]string{">", ">>", "<", "<<", "<<<"}, word)
+}
+
+func programName(word string) string {
+	return filepath.Base(strings.Trim(word, `"'`))
+}
+
+func launcherSettings(args []string) []string {
+	var settings []string
+	for index, arg := range args {
+		name, value, assigned := strings.Cut(arg, "=")
+		if name != "-e" && name != "--env" && name != "-env" {
+			continue
+		}
+		if assigned {
+			settings = append(settings, value)
+		} else if index+1 < len(args) {
+			settings = append(settings, args[index+1])
+		}
+	}
+	return settings
+}
+
+func clientSettings(command []string) []string {
+	if len(command) < 5 || command[1] != "mcp" || command[2] != "add" {
+		return nil
+	}
+	if separator := slices.Index(command, "--"); separator >= 0 {
+		if separator+1 < len(command) && programName(command[separator+1]) == "libtmux-mcp" {
+			return launcherSettings(command[3:separator])
+		}
+	} else if programName(command[0]) == "gemini" && programName(command[4]) == "libtmux-mcp" {
+		return launcherSettings(command[5:])
+	}
+	return nil
+}
+
+func driverSettings(command []string) []string {
+	if len(command) < 4 || command[1] != "run" ||
+		filepath.Clean(command[2]) != "scripts/drive-mcp/drive_mcp.py" {
+		return nil
+	}
+	args := command[3:]
+	if args[0] == "--strict" {
+		args = args[1:]
+	}
+	if len(args) != 0 && (programName(args[0]) == "libtmux-mcp" || args[0] == `"$(command -v libtmux-mcp)"`) {
+		return args[1:]
+	}
+	return nil
+}
+
+func commandEnvironment(words []string) []string {
+	first := slices.IndexFunc(words, func(word string) bool { return !shellAssignment.MatchString(word) })
+	if first < 0 {
+		return nil
+	}
+	command := words[first:]
+	if len(command) >= 3 && command[0] == "go" && command[1] == "run" {
+		command = command[2:]
+	}
+	switch programName(command[0]) {
+	case "libtmux-mcp":
+		return words[:first]
+	case "claude", "codex", "gemini":
+		return clientSettings(command)
+	case "mcp-swap":
+		if len(command) > 1 && command[1] == "use" {
+			return launcherSettings(command[2:])
+		}
+	case "uv":
+		return driverSettings(command)
+	}
+	return nil
+}
+
+// environmentProblems reports unknown LIBTMUX_ variables passed to libtmux-mcp
+// directly or by a documented launcher.
 func environmentProblems(source string, words []string) []string {
 	var problems []string
-	for _, word := range words {
-		if match := environmentName.FindStringSubmatch(word); match != nil &&
-			!strings.Contains(source, `"`+match[1]+`"`) {
-			problems = append(problems, match[1]+" is not read by the mcp module")
+	for len(words) != 0 {
+		next := slices.IndexFunc(words, separatesCommands)
+		if next < 0 {
+			next = len(words)
 		}
+		command := words[:next]
+		if end := slices.IndexFunc(command, redirectsCommand); end >= 0 {
+			command = command[:end]
+		}
+		for _, assignment := range commandEnvironment(command) {
+			if match := environmentName.FindStringSubmatch(strings.TrimLeft(assignment, `"'`)); match != nil &&
+				!strings.Contains(source, `"`+match[1]+`"`) {
+				problems = append(problems, match[1]+" is not read by the mcp module")
+			}
+		}
+		if next == len(words) {
+			break
+		}
+		words = words[next+1:]
 	}
 	return problems
 }
@@ -99,7 +199,7 @@ func commandAfter(words []string, program string) ([]string, bool) {
 	}
 	args := words[start+1:]
 	for index, word := range args {
-		if slices.Contains([]string{"|", "||", "&&", ";", ">", ">>", "<"}, word) {
+		if separatesCommands(word) || redirectsCommand(word) {
 			return args[:index], true
 		}
 	}
@@ -133,7 +233,7 @@ func consoleCommands(markdown string) [][]string {
 			pending = strings.TrimSuffix(pending, `\`)
 			continue
 		}
-		commands = append(commands, strings.Fields(pending))
+		commands = append(commands, consoleWord.FindAllString(pending, -1))
 		pending = ""
 	}
 	return commands
@@ -163,18 +263,65 @@ func TestDocumentedFlagsAreDeclared(t *testing.T) {
 
 func TestDocumentedEnvironmentIsRead(t *testing.T) {
 	source := `const toolsets = "LIBTMUX_TOOLSETS"`
+	unknown := []string{"LIBTMUX_TOOLSET is not read by the mcp module"}
 	for _, test := range []struct {
+		name    string
 		command string
 		want    []string
 	}{
-		{"LIBTMUX_TOOLSETS=inspect libtmux-mcp -tools", nil},
-		{"claude mcp add tmux -e LIBTMUX_TOOLSETS=inspect -- libtmux-mcp", nil},
-		{"LIBTMUX_TOOLSET=inspect libtmux-mcp -tools", []string{"LIBTMUX_TOOLSET is not read by the mcp module"}},
+		{"declared direct setting", "LIBTMUX_TOOLSETS=inspect libtmux-mcp -tools", nil},
+		{"unknown direct setting", "LIBTMUX_TOOLSET=inspect libtmux-mcp -tools", unknown},
+		{"quoted direct assignment", `LIBTMUX_TOOLSET="inspect manage" "/tmp/qa binaries/libtmux-mcp" -tools`, unknown},
+		{"declared client setting", `claude mcp add tmux \
+    -e LIBTMUX_TOOLSETS=inspect \
+    -- libtmux-mcp -socket-name project`, nil},
+		{"unknown client setting", `claude mcp add tmux \
+    -e LIBTMUX_TOOLSET=inspect \
+    -- libtmux-mcp -socket-name project`, unknown},
+		{"client launching another server", "claude mcp add other -e LIBTMUX_TOOLSET=inspect -- other-mcp libtmux-mcp", nil},
+		{"unknown swapper setting", `go run ./internal/tools/mcp-swap use \
+    --env LIBTMUX_TOOLSET=inspect`, unknown},
+		{"declared swapper setting", `go run ./internal/tools/mcp-swap use \
+    --env LIBTMUX_TOOLSETS=inspect,manage,execute`, nil},
+		{"matrix recipe", `LIBTMUX_TMUX_MATRIX="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/installs/tmux" \
+    LIBTMUX_MATRIX_REQUIRED=1 LIBTMUX_MATRIX_VERSIONS="3.3a 3.8" \
+    LIBTMUX_MATRIX_MODULES=benchmarks uv run scripts/matrix/matrix.py`, nil},
+		{"core integration test", `LIBTMUX_TEST_TMUX=/usr/bin/tmux go test -count=30 -v \
+    -run '^TestCommandWaitRecordsRetainedPaneStatus$' ./tmux/internal/integration`, nil},
+		{"driver recipe", `uv run scripts/drive-mcp/drive_mcp.py \
+    "$(command -v libtmux-mcp)" \
+    TMUX_TMPDIR=/tmp/libtmux-go-probe \
+    <<< '[{"method":"tools/call","params":{"name":"list_panes","arguments":{}}}]'`, nil},
+		{"declared driver setting", `uv run scripts/drive-mcp/drive_mcp.py \
+    "$(command -v libtmux-mcp)" \
+    TMUX_TMPDIR=/tmp/libtmux-go-probe LIBTMUX_TOOLSETS=inspect \
+    <<< '[{"method":"tools/call","params":{"name":"list_panes","arguments":{}}}]'`, nil},
+		{"unknown driver setting", `uv run scripts/drive-mcp/drive_mcp.py \
+    "$(command -v libtmux-mcp)" \
+    TMUX_TMPDIR=/tmp/libtmux-go-probe LIBTMUX_TOOLSET=inspect \
+    <<< '[{"method":"tools/call","params":{"name":"list_panes","arguments":{}}}]'`, unknown},
+		{"unknown driver setting with explicit binary", `uv run scripts/drive-mcp/drive_mcp.py --strict \
+    /tmp/libtmux-mcp LIBTMUX_TOOLSET=inspect`, unknown},
+		{"driver launching another server", `uv run scripts/drive-mcp/drive_mcp.py \
+    "$(command -v another-server)" LIBTMUX_TOOLSET=inspect \
+    <<< '[{"method":"tools/call","params":{"name":"libtmux-mcp"}}]'`, nil},
+		{"driver binary name in another server's settings", "uv run scripts/drive-mcp/drive_mcp.py other-mcp LIBTMUX_TOOLSET=inspect libtmux-mcp", nil},
+		{"launcher does not inherit outer settings", `LIBTMUX_TOOLSET=inspect uv run scripts/drive-mcp/drive_mcp.py \
+    "$(command -v libtmux-mcp)" TMUX_TMPDIR=/tmp/libtmux-go-probe`, nil},
+		{"driver reads plan data separately", `uv run scripts/drive-mcp/drive_mcp.py \
+    "$(command -v libtmux-mcp)" <<< '[{"method":"example", "params":{"command":"LIBTMUX_TOOLSET=inspect libtmux-mcp"}}]'`, nil},
+		{"independent commands", "LIBTMUX_MATRIX_REQUIRED=1 uv run scripts/matrix/matrix.py && LIBTMUX_TOOLSET=inspect libtmux-mcp -tools", unknown},
 	} {
-		got := environmentProblems(source, strings.Fields(test.command))
-		if !slices.Equal(got, test.want) {
-			t.Errorf("environmentProblems(%q) = %q, want %q", test.command, got, test.want)
-		}
+		t.Run(test.name, func(t *testing.T) {
+			commands := consoleCommands("```console\n$ " + test.command + "\n```\n")
+			if len(commands) != 1 {
+				t.Fatalf("parsed %d console commands from %q, want 1", len(commands), test.command)
+			}
+			got := environmentProblems(source, commands[0])
+			if !slices.Equal(got, test.want) {
+				t.Errorf("environmentProblems(%q) = %q, want %q", test.command, got, test.want)
+			}
+		})
 	}
 }
 
