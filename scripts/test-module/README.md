@@ -9,9 +9,10 @@ The `tests` workflow runs it for each module and each tmux lane, and
 is `$LIBTMUX_TEST_TMUX`, else `$LIBTMUX_TMUX`, else `tmux` on `PATH`; an empty
 or whitespace-only value counts as unset.
 
-Modules are the directories in the `use` block of `go.work`. A tmux older than
-3.7 omits the control examples, and the comparison is by release number, so
-`3.5a` is older and `3.10` is not. Flags after the module go to `go test`.
+Modules are the directories in the `use` block of `go.work`. The runner omits
+the control examples below tmux 3.7 and the root module's theme example
+below 3.8. It compares release numbers, so tmux 3.10 runs both. Flags after
+the module go to `go test`.
 
 `tmux -V` has a 10 s limit (`bounded.PROBE`), so a hung binary fails the run
 with the cannot-read-the-version message.

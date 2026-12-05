@@ -7,11 +7,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
 
@@ -127,7 +130,7 @@ func TestSnapshotOnZeroSessionServerIsEmptyNotAnError(t *testing.T) {
 		t.Fatalf("NewServer() error = %v", err)
 	}
 	t.Cleanup(func() {
-		killCtx, killCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		killCtx, killCancel := context.WithTimeout(context.Background(), hangguard.Wait)
 		defer killCancel()
 		_ = server.Kill(killCtx)
 	})
@@ -163,7 +166,7 @@ func TestSnapshotOnZeroSessionServerIsEmptyNotAnError(t *testing.T) {
 
 func mustRealCommand(t *testing.T, server tmux.Server, arguments ...string) tmux.CommandResult {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
 	defer cancel()
 	result, err := server.Cmd(ctx, arguments...)
 	if err != nil {
@@ -177,7 +180,7 @@ func mustRealCommand(t *testing.T, server tmux.Server, arguments ...string) tmux
 
 func startRealControlClient(t *testing.T, server tmux.Server, target string) *tmuxtest.ControlMode {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
 	defer cancel()
 	sessions, err := server.Sessions(ctx)
 	if err != nil {
@@ -199,7 +202,7 @@ func snapshotWithAttachedClient(
 	client *tmuxtest.ControlMode,
 ) tmux.Snapshot {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
 	defer cancel()
 	for {
 		snapshot, err := server.Snapshot(ctx)
@@ -214,5 +217,109 @@ func snapshotWithAttachedClient(
 			t.Fatalf("wait for attached control client %q: %v", client.ClientName(), ctx.Err())
 		case <-time.After(10 * time.Millisecond):
 		}
+	}
+}
+
+func TestListingPreservesMultilinePaneCommand(t *testing.T) {
+	for _, lanes := range []int{0, 1, 2} {
+		t.Run(fmt.Sprintf("lanes=%d", lanes), func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+			defer cancel()
+			server := tmuxtest.NewServer(ctx, t)
+			session, err := server.SessionByName(ctx, "work")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if lanes != 0 {
+				tmuxtest.RequireVersion(ctx, t, server, tmux.MinimumConnectionVersion)
+				conn, err := session.OpenControl(ctx, tmux.ConnectionOptions{Lanes: lanes})
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { _ = conn.Close() })
+				server, session = conn.Server(), conn.Session()
+			}
+			path := filepath.Join(t.TempDir(), "line one\n;line|two=\tbackslash\\")
+			if err := os.Mkdir(path, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			window, err := session.NewWindow(ctx, tmux.NewWindowRequest{
+				Name: new("multiline"), StartDirectory: path, Command: "printf 'first\tsecond\n'; exec cat",
+			})
+			if err != nil {
+				t.Fatalf("new window %q: %v", window.ID(), err)
+			}
+			snapshot, err := server.Snapshot(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(snapshot.Windows()) != 2 {
+				t.Fatalf("snapshot has %d windows, want 2", len(snapshot.Windows()))
+			}
+			pane, err := window.ResolveActivePane(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			refreshed, err := pane.Refresh(ctx)
+			if err != nil || refreshed.ID() != pane.ID() {
+				t.Fatalf("refresh returned pane %q, error %v", refreshed.ID(), err)
+			}
+			if actual, ok := refreshed.StartPath(); !ok || actual != path {
+				t.Errorf("pane_start_path = %q, present %t, want %q", actual, ok, path)
+			}
+			since, err := tmux.ParseVersion("3.8")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if snapshot.Version().AtLeast(since) {
+				actual, ok := refreshed.Formats().PaneStartCommandList()
+				if !ok || !strings.Contains(actual, "first\tsecond\n") {
+					t.Errorf("pane_start_command_list = %q, present %t, want the multiline operand", actual, ok)
+				}
+			}
+		})
+	}
+}
+
+func TestPaneFormatsReportLastOutputTime(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	created := mustRealCommand(t, server, "new-session", "-d", "-P", "-F", "#{pane_id}",
+		"--", "sh", "-c", "printf 'pane-ready\\n'; exec sleep 60")
+	if len(created.Stdout) != 1 {
+		t.Fatalf("new-session returned %q, want one pane ID", created.Stdout)
+	}
+	id := created.Stdout[0]
+	pane, err := server.Pane(ctx, tmux.PaneID(id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmuxtest.WaitForScreen(ctx, t, pane, "pane output", func(rows []string) bool {
+		return slices.Contains(rows, "pane-ready")
+	})
+	pane, err = pane.Refresh(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	native := mustRealCommand(t, server, "display-message", "-p", "-t", id, "#{pane_last_output_time}")
+	want := strings.Join(native.Stdout, "")
+	version, err := server.Version(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	threshold, err := tmux.ParseVersion("3.8")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if have := want != ""; have != version.AtLeast(threshold) {
+		t.Fatalf("tmux %s reported last output %q after the pane wrote", version, want)
+	}
+	got, ok := pane.Formats().Raw("pane_last_output_time")
+	if got != want || ok != (want != "") {
+		t.Fatalf("pane_last_output_time = (%q, %t), native tmux returned %q", got, ok, want)
+	}
+	stamp, present := pane.LastOutputTime()
+	if present != ok || (present && strconv.FormatInt(stamp.Unix(), 10) != want) {
+		t.Fatalf("LastOutputTime() = (%v, %t), native tmux returned %q", stamp, present, want)
 	}
 }

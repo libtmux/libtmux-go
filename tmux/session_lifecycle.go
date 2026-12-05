@@ -35,15 +35,26 @@ type HasSessionRequest struct {
 // flags are not exposed.
 type NewSessionRequest struct {
 	// Name selects the new session name; empty lets tmux generate one.
+	// The supplied name must be valid UTF-8 and exclude periods, colons, and
+	// ASCII control characters. tmux then expands formats and applies its own name
+	// rules. For example, build-#{version} becomes build-3_3a on tmux 3.3a, is
+	// refused on tmux 3.7, and becomes build-3.7c or build-3.8 on those releases.
+	// If the expanded name contains a period or colon, look up the session with
+	// Server.Session and the returned SessionID.
 	Name string
 	// KillExisting removes an existing session named Name before creation.
+	// The lookup uses the supplied name before tmux expands formats.
 	KillExisting bool
 	// StartDirectory expands ~ and ~/... for the current user. Named-user
 	// forms such as ~other are rejected; empty inherits tmux's default.
+	// tmux expands formats in the directory, such as cwd-#{version}.
 	// A directory that does not exist is not an error: tmux starts the
 	// process in the home directory instead, or in / without one.
 	StartDirectory string
 	// WindowName names the initial window; empty lets tmux choose.
+	// tmux expands formats in the name and applies its window name rules.
+	// The 3.7 release refuses an expansion such as editor-3.7. The 3.7c
+	// and 3.8 releases accept periods in the expanded name.
 	WindowName string
 	// Width sets the detached session width; zero lets tmux choose.
 	Width int
@@ -307,8 +318,8 @@ func validateLifecycleSessionName(field, name string) error {
 }
 
 // ValidateSessionName reports whether name can be used as a tmux session
-// name. Empty names, the target delimiters '.' and ':', control characters and
-// invalid UTF-8 are rejected.
+// name. It rejects empty names, the target delimiters '.' and ':', ASCII
+// control characters, and invalid UTF-8.
 func ValidateSessionName(name string) error {
 	return validateLifecycleSessionName("name", name)
 }

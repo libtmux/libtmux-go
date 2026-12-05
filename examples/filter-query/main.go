@@ -43,17 +43,20 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		ctx,
 		tmux.NewSessionRequest{Name: "libtmux-filter"},
 	)
-	if err != nil {
-		return err
-	}
 	defer func() {
+		if session.ID() == "" {
+			return
+		}
 		cleanupCtx, cleanupCancel := context.WithTimeout(
 			context.WithoutCancel(ctx),
-			time.Second,
+			30*time.Second,
 		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return err
+	}
 
 	if err := list(ctx, server); err != nil {
 		return err

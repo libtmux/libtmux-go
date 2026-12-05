@@ -53,7 +53,9 @@ Give the whole run its own root so a sibling checkout's suite cannot end a
 server this one is using:
 
 ```console
-$ export TMUX_TMPDIR=/tmp/libtmux-go-probe && mkdir -p "$TMUX_TMPDIR" && unset TMUX TMUX_PANE
+$ export TMUX_TMPDIR=/tmp/libtmux-go-probe \
+    && mkdir -p "$TMUX_TMPDIR" \
+    && unset TMUX TMUX_PANE
 ```
 
 ## Climb only as high as the question needs
@@ -71,8 +73,9 @@ checkout:
 ```console
 $ uv run scripts/drive-mcp/drive_mcp.py \
     "$(command -v libtmux-mcp)" \
-    TMUX_TMPDIR=/tmp/libtmux-go-probe \
-    <<< '[{"method":"tools/call","params":{"name":"list_panes","arguments":{}}}]'
+    TMUX_TMPDIR=/tmp/libtmux-go-probe <<'EOF'
+[{"method":"tools/call","params":{"name":"list_panes","arguments":{}}}]
+EOF
 ```
 
 It reports which advertised tools a plan never called, so a sweep can be grown

@@ -114,12 +114,12 @@ func (reportedSignal) Signal() {}
 // A nonzero status is a result, not an error; the error reports what tmux
 // could not do. The wait is tmux's own signal, backed by a liveness check that
 // widens from a quarter second in case that signal is lost: it needs no tmux
-// binary on the command's PATH and returns as the process exits. A command that never
-// exits holds Run until ctx ends. On error, Run removes its window regardless
-// of [RunOptions.Keep], since Run gives the caller no other chance to retry or
-// clean up; a bare [Session.Start] followed by [Running.Wait] leaves that
-// choice to the caller instead. [Server.RunShell] runs a command with no pane
-// at all.
+// binary on the command's PATH and returns as the process exits. A command
+// that never exits holds Run until ctx ends. If Run fails after tmux returns
+// the window ID, it attempts to remove that window regardless of
+// [RunOptions.Keep] and returns the original error. Use [Session.Start] and
+// [Running.Wait] separately to retry a failed wait or clean up the window
+// yourself. [Server.RunShell] runs a command with no pane at all.
 //
 // On a session bound to a [Connection], Run works as it does elsewhere: the
 // wait uses a control client of its own rather than a lane, so one lane is
@@ -150,7 +150,10 @@ func (s Session) Run(ctx context.Context, command string, options RunOptions) (R
 // compatibility help. [Running.Wait] stops a pipe Start installed once the
 // outcome is read, whether or not Keep leaves the window itself in place.
 //
-// If Wait is never called, the window Start created is never removed.
+// If startup fails after tmux returns the window ID, Start attempts to
+// remove that window before returning the startup error. After a successful
+// Start, the window stays in place until Wait removes it or the caller
+// removes it.
 //
 // A session bound to a [Connection] can Start: [Running.Wait] holds a control
 // client of its own, not a lane, so [Running.Kill] and every other command stay
@@ -171,17 +174,17 @@ func (s Session) Start(
 		request.Name = &options.WindowName
 	}
 	window, err := s.NewWindow(ctx, request)
-	if err != nil {
-		return nil, fmt.Errorf("start window: %w", err)
-	}
 	defer func() {
-		if err == nil {
+		if err == nil || window.ID() == "" {
 			return
 		}
 		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
 		defer cancel()
 		_ = window.Kill(cleanupCtx)
 	}()
+	if err != nil {
+		return nil, fmt.Errorf("start window: %w", err)
+	}
 	pane, err := window.ResolveActivePane(ctx)
 	if err != nil {
 		return nil, err
@@ -688,7 +691,7 @@ func trimScreen(lines []string) []string {
 		lines[index] = strings.TrimRight(line, " ")
 	}
 	end := len(lines)
-	for end > 0 && strings.TrimSpace(lines[end-1]) == "" {
+	for end > 0 && lines[end-1] == "" {
 		end--
 	}
 	return lines[:end]

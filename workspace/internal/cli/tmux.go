@@ -263,28 +263,17 @@ func (r *invocation) load(cmd *cobra.Command, o *options, args []string) error {
 		if err != nil {
 			return err
 		}
-		doc, lines, err := readDocument(path)
+		var override string
+		if index == len(args)-1 {
+			override = o.session
+		}
+		plan, scripted, err := readLoadPlan(path, override)
 		if err != nil {
 			return err
-		}
-		if o.session != "" && index == len(args)-1 {
-			doc["session_name"] = o.session
-		}
-		plan, err := normalizeSource(doc, filepath.Dir(path), lines)
-		if err != nil {
-			// Preserve a *failure's code and exit status; only the message
-			// gains the failing input's path, so the classification a
-			// --json/--ndjson consumer branches on survives the wrap.
-			var specific *failure
-			if errors.As(err, &specific) {
-				return &failure{specific.Code, privatePath(path) + ": " + specific.Message, specific.Exit}
-			}
-			return fmt.Errorf("%s: %w", privatePath(path), err)
 		}
 		if plan.Bridge {
 			needsPython = true
 		}
-		_, scripted := doc["before_script"]
 		inputs = append(inputs, input{path, plan, scripted})
 	}
 	// Prompting needs to know whether the target session already exists, so
@@ -685,7 +674,7 @@ func (r *invocation) bridgeLoad(server tmux.Server, borrowed tmux.Session, o *op
 	result, err := r.process(argv, "", nil, true)
 	r.scriptInput = nil
 	r.scripts = append(r.scripts, map[string]any{"input_index": index, "kind": "python-workspace", "result": result})
-	if eventErr := r.event("script-completed", map[string]any{"input_index": index, "child_status": result.Status, "truncated": result.Truncated}); eventErr != nil {
+	if eventErr := r.event("script-completed", map[string]any{"input_index": index, "child_status": result.childStatus(), "truncated": result.Truncated}); eventErr != nil {
 		return borrowed, eventErr
 	}
 	if err != nil {
@@ -830,7 +819,7 @@ func (r *invocation) buildInto(server tmux.Server, session tmux.Session, plan lo
 		result, err := r.process(plan.BeforeScript, plan.ScriptDirectory, nil, true)
 		r.scriptInput = nil
 		r.scripts = append(r.scripts, map[string]any{"input_index": inputIndex, "kind": "before-script", "result": result})
-		eventErr := r.event("script-completed", map[string]any{"input_index": inputIndex, "child_status": result.Status, "truncated": result.Truncated})
+		eventErr := r.event("script-completed", map[string]any{"input_index": inputIndex, "child_status": result.childStatus(), "truncated": result.Truncated})
 		var start *childStartError
 		if errors.As(err, &start) && r.ctx.Err() == nil {
 			err = &failure{"script_failed", "before_script could not start: " + start.Error(), 1}

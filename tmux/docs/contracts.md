@@ -145,6 +145,20 @@ asks tmux to reap again and can return
 unavailable. Use tmux 3.6+ or a build with the
 [upstream fix](https://github.com/tmux/tmux/commit/fa5f3cef3d651b0eb9abfa77fc37ccade81679b5).
 
+Ubuntu 24.04 arm64's tmux package `3.4-1ubuntu0.2`, linked to
+`libutempter.so.0`, reproduces the delay with the installed terminal-accounting
+helper. Run the regression from the repository root as an ordinary host user.
+
+```console
+$ LIBTMUX_TEST_TMUX=/usr/bin/tmux go test -count=30 -v \
+    -run '^TestCommandWaitRecordsRetainedPaneStatus$' \
+    ./tmux/internal/integration
+```
+
+`dead pane still without status before Wait: true` identifies a delayed
+outcome. The test requires exit status 17 in every run. For the working
+control, set `LIBTMUX_TEST_TMUX` to a tmux 3.8 executable.
+
 ## Waiting for pane text
 
 [`Pane.WaitForText`][tmux-pane-waitfortext] polls on every supported release

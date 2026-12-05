@@ -13,6 +13,7 @@ import (
 	"time"
 
 	tmuxmcp "github.com/libtmux/libtmux-go/mcp"
+	"github.com/libtmux/libtmux-go/mcp/internal/hangguard"
 	"github.com/libtmux/libtmux-go/tmux"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -21,7 +22,9 @@ import (
 // CLI launches. [tmuxmcp.Run] holds the process until the client goes away.
 func ExampleRun() {
 	ctx := context.Background()
-	target, err := tmux.NewServer(tmux.ServerOptions{SocketName: "my-application"})
+	target, err := tmux.NewServer(
+		tmux.ServerOptions{SocketName: "my-application"},
+	)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -63,7 +66,10 @@ func whichPaneAmIIn(ctx context.Context) error {
 		return err
 	}
 	defer killExampleServer(target)
-	if _, err := target.NewSession(ctx, tmux.NewSessionRequest{Name: "work"}); err != nil {
+	if _, err := target.NewSession(
+		ctx,
+		tmux.NewSessionRequest{Name: "work"},
+	); err != nil {
 		return err
 	}
 
@@ -76,7 +82,10 @@ func whichPaneAmIIn(ctx context.Context) error {
 	// A matching pane and socket identify the terminal carrying this process.
 	// A program outside the selected tmux server is told so rather than left to
 	// guess from a pane id alone.
-	result, err := session.CallTool(ctx, &sdk.CallToolParams{Name: "get_server_info"})
+	result, err := session.CallTool(
+		ctx,
+		&sdk.CallToolParams{Name: "get_server_info"},
+	)
 	if err != nil {
 		return err
 	}
@@ -114,7 +123,9 @@ func Example_watchingAPane() {
 	if _, err := session.CallTool(ctx, &sdk.CallToolParams{
 		Name: "run_shell_command",
 		Arguments: map[string]any{
-			"pane_id": paneID, "command": "printf 'deploy finished\\n'", "timeout": 30,
+			"pane_id": paneID,
+			"command": "printf 'deploy finished\\n'",
+			"timeout": 30,
 		},
 	}); err != nil {
 		fmt.Println("run the command:", err)
@@ -336,7 +347,10 @@ func connectedExampleClient(
 	// A plain POSIX shell, as byte-streams uses: a login shell's prompt can
 	// be long enough to wrap a typed command, and a line editor's redraw can
 	// then leave a row ending in the very word an example waits for.
-	created, err := target.NewSession(ctx, tmux.NewSessionRequest{Name: "work", Command: "sh"})
+	created, err := target.NewSession(
+		ctx,
+		tmux.NewSessionRequest{Name: "work", Command: "sh"},
+	)
 	if err != nil {
 		panic(err)
 	}
@@ -385,7 +399,10 @@ func connectExampleClient(
 		_ = instance.Close()
 		return nil, nil, err
 	}
-	client := sdk.NewClient(&sdk.Implementation{Name: "example", Version: "1"}, nil)
+	client := sdk.NewClient(
+		&sdk.Implementation{Name: "example", Version: "1"},
+		nil,
+	)
 	session, err := client.Connect(ctx, clientTransport, nil)
 	if err != nil {
 		_ = serverSession.Close()
@@ -427,19 +444,24 @@ func exampleToolError(result *sdk.CallToolResult) error {
 }
 
 func killExampleServer(server tmux.Server) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
 	defer cancel()
 	_ = server.Kill(ctx)
 }
 
 // waitForExampleShell blocks until the pane reports a shell as its foreground
 // command, which is when it starts reading keys.
-func waitForExampleShell(ctx context.Context, target tmux.Server, paneID string) error {
+func waitForExampleShell(
+	ctx context.Context,
+	target tmux.Server,
+	paneID string,
+) error {
 	deadline := time.Now().Add(20 * time.Second)
 	for {
 		pane, found, err := examplePane(ctx, target, paneID)
 		if err == nil && found {
-			if command, ok := pane.CurrentCommand(); ok && exampleShell(command) {
+			if command, ok := pane.CurrentCommand(); ok &&
+				exampleShell(command) {
 				return waitForExampleShellReadingInput(ctx, pane, deadline)
 			}
 		}
@@ -464,7 +486,10 @@ func waitForExampleShellReadingInput(
 	const marker = "libtmux-go-example-ready"
 	command := "printf '" + marker + "\n'"
 	for {
-		if err := pane.SendKeys(ctx, tmux.SendKeysRequest{Command: &command}); err != nil {
+		if err := pane.SendKeys(
+			ctx,
+			tmux.SendKeysRequest{Command: &command},
+		); err != nil {
 			return err
 		}
 		for attempt := 0; attempt < 20; attempt++ {

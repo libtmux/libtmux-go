@@ -47,6 +47,11 @@ linters:
 formatters:
   enable:
     - gofumpt
+  settings:
+    golines:
+      max-len: 80
+      tab-len: 4
+      shorten-comments: false
 
 issues:
   max-issues-per-linter: 0

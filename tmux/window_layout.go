@@ -71,6 +71,22 @@ func (request SelectLayoutRequest) Validate() error {
 	return err
 }
 
+// ValidateForPanes checks request syntax and classic layout capacity without
+// running tmux. A named or saved layout requires a positive pane count.
+// Errors match [ErrInvalidServerCommandRequest].
+func (request SelectLayoutRequest) ValidateForPanes(panes int) error {
+	if err := request.Validate(); err != nil || request.Layout == "" {
+		return err
+	}
+	if panes < 1 {
+		return invalidServerCommandRequest("select-layout", "Panes", "", "must be positive")
+	}
+	if cells, custom := layout.Cells(request.Layout); custom && cells < panes {
+		return invalidServerCommandRequest("select-layout", "Layout", request.Layout, "contains fewer cells than the required panes")
+	}
+	return nil
+}
+
 // SelectLayout applies one layout operation to the receiver's exact winlink.
 // It changes pane geometry without selecting the window or promising client
 // focus. The materialized receiver is not refreshed, so callers that need

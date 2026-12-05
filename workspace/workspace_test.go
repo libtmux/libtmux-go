@@ -1,6 +1,7 @@
 package workspace_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -16,10 +17,11 @@ import (
 	"github.com/libtmux/libtmux-go/tmux"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 	"github.com/libtmux/libtmux-go/workspace"
+	"github.com/libtmux/libtmux-go/workspace/internal/hangguard"
 )
 
 func TestMain(m *testing.M) {
-	os.Exit(tmuxtest.Main(m))
+	os.Exit(workspaceArenaRun(func() int { return tmuxtest.Main(m) }))
 }
 
 func testTmuxBinary(t testing.TB) string {
@@ -114,12 +116,79 @@ func TestParseRejectsMisspelledAndIncompleteWorkspaces(t *testing.T) {
 		"unknown window field":    "session_name: s\nwindows: [{nope: 1, panes: [echo hi]}]\n",
 		"unknown pane field":      "session_name: s\nwindows: [{panes: [{nope: 1, shell_command: echo hi}]}]\n",
 		"unknown command field":   "session_name: s\nwindows: [{panes: [{shell_command: [{cmd: hi, nope: 1}]}]}]\n",
+		"saved layout has too few cells": "session_name: s\n" +
+			"windows: [{layout: 'b25d,80x24,0,0,0', panes: [{}, {}]}]\n",
 		"window_index claimed twice": "session_name: s\n" +
 			"windows: [{window_index: 5, panes: [echo hi]}, " +
 			"{window_index: 5, panes: [echo hi]}]\n",
 	} {
 		if _, err := workspace.Parse([]byte(document)); !errors.Is(err, workspace.ErrInvalidWorkspace) {
 			t.Errorf("%s: Parse() error = %v, want ErrInvalidWorkspace", name, err)
+		}
+	}
+}
+
+func TestParseRequiresNonNullWindows(t *testing.T) {
+	for _, test := range []struct{ name, fields string }{
+		{"omitted", ""},
+		{"null", "windows: null\n"},
+		{"empty", "windows: []\n"},
+		{"null item", "windows: [null]\n"},
+		{"mixed items", "windows: [{window_name: parsed}, null]\n"},
+		{"aliased null item", "start_directory: &empty null\nwindows: [{window_name: parsed}, *empty]\n"},
+		{"aliased windows key", "start_directory: &key windows\n*key: [{window_name: parsed}, null]\n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if _, err := workspace.Parse([]byte("session_name: example\n" + test.fields)); !errors.Is(err, workspace.ErrInvalidWorkspace) {
+				t.Errorf("Parse = %v, want invalid workspace", err)
+			}
+		})
+	}
+	for _, panes := range []string{"{}", "{panes: null}", "{panes: []}", "{panes: [null]}"} {
+		parsed, err := workspace.Parse([]byte("session_name: example\nwindows: [" + panes + "]\n"))
+		if err != nil || len(parsed.Windows) != 1 {
+			t.Errorf("Parse(%q) = %+v, %v, want one window", panes, parsed, err)
+		}
+	}
+}
+
+func TestParsePreservesNullPanePositions(t *testing.T) {
+	for _, test := range []struct {
+		name, fields string
+		want         []string
+	}{
+		{"two blank panes", "windows: [{panes: [null, null]}]\n", []string{"", ""}},
+		{"blank before command", "windows: [{panes: [null, echo second]}]\n", []string{"", "echo second"}},
+		{"aliased blank after command", "start_directory: &empty null\nwindows: [{panes: [echo first, *empty]}]\n", []string{"echo first", ""}},
+		{"aliased panes key", "start_directory: &key panes\nwindows: [{*key: [null, echo second]}]\n", []string{"", "echo second"}},
+		{"aliased command field", "start_directory: &key shell_command\nwindows: [{panes: [{*key: echo second}]}]\n", []string{"echo second"}},
+		{"explicit empty mapping", "windows: [{panes: [{}, echo second]}]\n", []string{"", "echo second"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			parsed, err := workspace.Parse([]byte("session_name: example\n" + test.fields))
+			if err != nil || len(parsed.Windows) != 1 {
+				t.Fatalf("Parse = %+v, %v, want one window", parsed, err)
+			}
+			panes := parsed.Windows[0].Panes
+			if len(panes) != len(test.want) {
+				t.Fatalf("parsed %d panes, want %d", len(panes), len(test.want))
+			}
+			for i, command := range test.want {
+				commands := panes[i].Commands
+				if command == "" && len(commands) != 0 || command != "" && (len(commands) != 1 || commands[0].Command != command) {
+					t.Errorf("pane %d commands = %+v, want %q", i, commands, command)
+				}
+			}
+		})
+	}
+}
+
+func TestParseRejectsUnwrappedPaneCommand(t *testing.T) {
+	for _, key := range []string{"cmd", "*key"} {
+		source := "session_name: &key cmd\nwindows: [{panes: [{" + key + ": echo hi}]}]\n"
+		_, err := workspace.Parse([]byte(source))
+		if !errors.Is(err, workspace.ErrInvalidWorkspace) || !strings.Contains(err.Error(), `line 2: unknown field "cmd"`) {
+			t.Errorf("Parse(%q) = %v, want unknown cmd field on line 2", key, err)
 		}
 	}
 }
@@ -373,7 +442,7 @@ func TestBuildIntoUsesTheMaterializedSessionsTransport(t *testing.T) {
 		ConfigFile: configuration,
 	})
 	t.Cleanup(func() {
-		killCtx, killCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		killCtx, killCancel := context.WithTimeout(context.Background(), hangguard.Wait)
 		defer killCancel()
 		_ = server.Kill(killCtx)
 	})
@@ -527,37 +596,73 @@ windows:
 }
 
 func TestBuildRunsEveryTmuxpExampleThatThisModuleSupports(t *testing.T) {
-	examples, err := filepath.Glob(os.ExpandEnv("$HOME/work/python/tmuxp/examples/*.yaml"))
-	if err != nil || len(examples) == 0 {
-		t.Skip("tmuxp examples are not available on this machine")
+	dir := os.Getenv("LIBTMUX_TMUXP_EXAMPLES")
+	explicit := dir != ""
+	if !explicit {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			t.Skipf("find tmuxp examples: %v. Set LIBTMUX_TMUXP_EXAMPLES to the examples directory", err)
+		}
+		dir = filepath.Join(home, "work", "python", "tmuxp", "examples")
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		if !explicit && errors.Is(err, os.ErrNotExist) {
+			t.Skipf("tmuxp examples directory %q is missing. Set LIBTMUX_TMUXP_EXAMPLES to select it", dir)
+		}
+		t.Fatalf("read tmuxp examples from %q: %v", dir, err)
+	}
+	var examples []string
+	for _, entry := range entries {
+		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".yaml") {
+			examples = append(examples, filepath.Join(dir, entry.Name()))
+		}
+	}
+	if len(examples) == 0 {
+		if !explicit {
+			t.Skipf("no tmuxp YAML examples in %q. Set LIBTMUX_TMUXP_EXAMPLES to select the directory", dir)
+		}
+		t.Fatalf("no tmuxp YAML examples in %q", dir)
 	}
 
 	var parsed, built int
 	for _, path := range examples {
-		document, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		workspaceValue, err := workspace.Parse(document)
-		if err != nil {
-			continue
-		}
-		parsed++
-		if shell, ok := missingShell(workspaceValue); ok {
-			t.Logf("%s: skipped, %s is not installed here", filepath.Base(path), shell)
-			continue
-		}
-		if reference, ok := unsetEnvironmentReference(document); ok {
-			t.Logf("%s: skipped, %s is not set here", filepath.Base(path), reference)
-			continue
-		}
+		name := filepath.Base(path)
+		t.Run(name, func(t *testing.T) {
+			document, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			workspaceValue, err := workspace.Parse(document)
+			if want, known := tmuxpExamplesThisModuleCannotParse[name]; known {
+				pinned, readErr := os.ReadFile(filepath.Join("testdata", "tmuxp", name))
+				if readErr != nil {
+					t.Fatal(readErr)
+				}
+				if bytes.Equal(document, pinned) {
+					if err == nil || err.Error() != want {
+						t.Fatalf("Parse(%s) error = %v, want the known error %q", path, err, want)
+					}
+					t.Skipf("known gap: %v", err)
+				}
+			}
+			if err != nil {
+				t.Fatalf("Parse(%s) error = %v", path, err)
+			}
+			parsed++
+			if shell, ok := missingShell(workspaceValue); ok {
+				t.Skipf("%s is not installed here", shell)
+			}
+			if reference, ok := unsetEnvironmentReference(document); ok {
+				t.Skipf("%s is not set here", reference)
+			}
 
-		server, ctx := testServer(t)
-		if _, err := workspace.Build(ctx, server, workspaceValue); err != nil {
-			t.Errorf("%s: Build() error = %v", filepath.Base(path), err)
-			continue
-		}
-		built++
+			server, ctx := testServer(t)
+			if _, err := workspace.Build(ctx, server, workspaceValue); err != nil {
+				t.Fatalf("Build(%s) error = %v", path, err)
+			}
+			built++
+		})
 	}
 	t.Logf("tmuxp examples: %d parsed, %d built, of %d total", parsed, built, len(examples))
 	if built == 0 {
@@ -1027,11 +1132,14 @@ func TestLayoutPreflightCapacityBeforeBuild(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parsed, err := workspace.Parse([]byte("session_name: too-few-cells\nwindows:\n  - layout: b25d,80x24,0,0,0\n    panes: [blank, blank]\n"))
-	if err != nil {
-		t.Fatal(err)
+	described := workspace.Workspace{
+		SessionName: "too-few-cells",
+		Windows: []workspace.Window{{
+			Layout: "b25d,80x24,0,0,0",
+			Panes:  []workspace.Pane{{}, {}},
+		}},
 	}
-	created, err := workspace.Build(t.Context(), server, parsed)
+	created, err := workspace.Build(t.Context(), server, described)
 	if !errors.Is(err, tmux.ErrInvalidServerCommandRequest) || created.ID() != "" {
 		t.Errorf("Build() = (%s, %v), want preflight refusal without creation", created.ID(), err)
 	}
@@ -1058,7 +1166,7 @@ func TestAFirstWindowMayAskForTheIndexItAlreadyHas(t *testing.T) {
 				ConfigFile: configuration,
 			})
 			t.Cleanup(func() {
-				killCtx, killCancel := context.WithTimeout(context.Background(), 5*time.Second)
+				killCtx, killCancel := context.WithTimeout(context.Background(), hangguard.Wait)
 				defer killCancel()
 				_ = server.Kill(killCtx)
 			})

@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
 
@@ -79,6 +80,8 @@ var examplesWithoutOutput = map[string]string{
 	"mcp/example_test.go: ExampleRun":                     "serves stdio until its client disconnects",
 }
 
+var completeGoExampleName = regexp.MustCompile(`^Example[A-Za-z0-9_]+_complete$`)
+
 // TestEveryExampleRuns gates the difference between an example that is checked
 // and one that is only compiled.
 //
@@ -100,6 +103,22 @@ func TestEveryExampleRuns(t *testing.T) {
 		relative, err := filepath.Rel(root, path)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if filepath.Dir(relative) == "tmux" {
+			// The reference site publishes each complete example as a whole file.
+			var complete bool
+			functions := 0
+			for _, declaration := range file.Decls {
+				function, ok := declaration.(*ast.FuncDecl)
+				if !ok || function.Recv != nil {
+					continue
+				}
+				functions++
+				complete = complete || completeGoExampleName.MatchString(function.Name.Name)
+			}
+			if complete && functions != 1 {
+				t.Errorf("%s has %d functions, want one for a _complete example", relative, functions)
+			}
 		}
 		for _, example := range doc.Examples(file) {
 			name := "Example" + example.Suffix
@@ -708,7 +727,7 @@ func TestExampleWorkflowsBuildAndRun(t *testing.T) {
 			// leaked never exits, so waiting for the socket to go quiet still
 			// fails on the defect this guards, and stops reporting the
 			// teardown.
-			deadline := time.Now().Add(5 * time.Second)
+			deadline := time.Now().Add(hangguard.Wait)
 			var output []byte
 			for {
 				probe := exec.Command("tmux", "list-sessions")

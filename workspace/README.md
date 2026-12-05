@@ -164,7 +164,8 @@ list of them:
 
 ```yaml
 session_name: project
-start_directory: ~/src/project    # created beforehand; tmux falls back to $HOME if absent
+# Create this directory first. tmux uses $HOME if it is absent.
+start_directory: ~/src/project
 environment:
   PROJECT_ENV: development
 windows:
@@ -245,6 +246,18 @@ It builds the parsed workspace on a tmux server and returns the session:
 ```go
 // Given: ctx context.Context; server tmux.Server; parsed workspace.Workspace
 session, err := workspace.Build(ctx, server, parsed)
+if session.ID() != "" {
+	defer func() {
+		cleanup, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			5*time.Second,
+		)
+		defer cancel()
+		if err := session.Kill(cleanup); err != nil {
+			fmt.Println("clean up session:", err)
+		}
+	}()
+}
 if err != nil {
 	fmt.Println("build:", err)
 	return
@@ -298,11 +311,23 @@ if err != nil {
 	fmt.Println("request:", err)
 	return
 }
-_, connection, err := server.NewSessionConnection(
+created, connection, err := server.NewSessionConnection(
 	ctx,
 	request,
 	tmux.ConnectionOptions{},
 )
+if created.ID() != "" {
+	defer func() {
+		cleanup, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			5*time.Second,
+		)
+		defer cancel()
+		if err := created.Kill(cleanup); err != nil {
+			fmt.Println("clean up session:", err)
+		}
+	}()
+}
 if err != nil {
 	fmt.Println("create:", err)
 	return
@@ -340,6 +365,9 @@ More: [why][contract-directories].
 | pane | `shell_command`, `shell_command_before`, `start_directory`, `shell`, `focus`, `suppress_history`, `environment`, `enter`, `sleep_before`, `sleep_after` |
 | command | `cmd`, `sleep_before`, `sleep_after`, `enter` |
 
+- **Each window is a mapping.** `windows` requires at least one. A window
+  with omitted, null or empty `panes` creates one pane. A `null` entry in a
+  pane list creates a pane with no settings of its own.
 - **A pane may be a bare string,** and `shell_command` takes one command or a
   list.
 - **Booleans accept tmuxp's quoted spellings,** so `focus: "true"` and

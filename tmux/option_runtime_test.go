@@ -1163,8 +1163,8 @@ func TestTypedScalarOptionSettersEncodeEveryValueKindAndScope(t *testing.T) {
 		{name: "global session string", want: []string{"set-option", "-g", "--", "status-left", `private\;`}, run: func(server Server, _ Session, _ Window, _ Pane) error {
 			return server.GlobalSessionScope().SetStatusLeft(context.Background(), "private;")
 		}},
-		{name: "global window choice", want: []string{"set-option", "-g", "-w", "--", "pane-border-status", "top"}, run: func(server Server, _ Session, _ Window, _ Pane) error {
-			return server.GlobalWindowScope().SetPaneBorderStatus(context.Background(), PaneBorderStatusTop)
+		{name: "global window choice", want: []string{"set-option", "-g", "-w", "--", "mode-keys", "vi"}, run: func(server Server, _ Session, _ Window, _ Pane) error {
+			return server.GlobalWindowScope().SetModeKeys(context.Background(), ModeKeysVi)
 		}},
 	}
 
@@ -1798,8 +1798,8 @@ func TestFixedChoiceAvoidsProbeAndLaterOptionUsesCachedProbe(t *testing.T) {
 
 	fixedRunner := &versionQueueRunner{responses: []versionResponse{{result: tmuxcmd.Result{}}}}
 	_, _, window, _ := optionTestObjects(fixedRunner)
-	if err := window.SetPaneBorderStatus(context.Background(), PaneBorderStatusBottom); err != nil {
-		t.Fatalf("SetPaneBorderStatus() error = %v", err)
+	if err := window.SetModeKeys(context.Background(), ModeKeysVi); err != nil {
+		t.Fatalf("SetModeKeys() error = %v", err)
 	}
 	if fixedRunner.callCount() != 1 || slices.Equal(fixedRunner.recordedRequests()[0].Arguments, []string{"-V"}) {
 		t.Fatalf("fixed choice requests = %#v, want mutation without version probe", fixedRunner.recordedRequests())

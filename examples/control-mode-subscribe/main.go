@@ -36,17 +36,25 @@ func start() error {
 	return run(ctx, server)
 }
 
-// run accepts injected server state so tests can isolate the example.
 func run(ctx context.Context, server tmux.Server) (err error) {
-	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "libtmux-control"})
-	if err != nil {
-		return fmt.Errorf("create session: %w", err)
-	}
+	session, err := server.NewSession(
+		ctx,
+		tmux.NewSessionRequest{Name: "libtmux-control"},
+	)
 	defer func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+		if session.ID() == "" {
+			return
+		}
+		cleanupCtx, cleanupCancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			30*time.Second,
+		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return fmt.Errorf("create session: %w", err)
+	}
 
 	// docs:watching given:ctx context.Context; session tmux.Session
 	stream, err := session.OpenNotifications(ctx, tmux.NotificationOptions{})
@@ -89,7 +97,8 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		if err != nil {
 			return fmt.Errorf("read notification: %w", err)
 		}
-		if change, ok := notification.Subscription(); ok && change.Value == "2" {
+		change, ok := notification.Subscription()
+		if ok && change.Value == "2" {
 			fmt.Println("session has", change.Value, "windows")
 			return nil
 		}

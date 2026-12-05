@@ -7,6 +7,34 @@ import (
 	"github.com/libtmux/libtmux-go/tmux/internal/tmuxcmd"
 )
 
+// PinDaemon returns a server that addresses the current daemon through a
+// private alias for its Unix socket. Call the release function after using the
+// returned server and the sessions, windows, and panes it materializes.
+// Release removes the alias and leaves the daemon running. Operations that
+// need the daemon fail once it exits.
+// PinDaemon returns [ErrNoServer] when no daemon answers and rejects a receiver
+// that already uses a [Connection].
+func (s Server) PinDaemon(ctx context.Context) (Server, func() error, error) {
+	if err := ctx.Err(); err != nil {
+		return Server{}, nil, err
+	}
+	if s.connection != nil {
+		return Server{}, nil, s.connection.terminalError(commandProcess)
+	}
+	identity, err := s.probeSnapshotIdentity(ctx)
+	if err != nil {
+		return Server{}, nil, err
+	}
+	if err := s.requireDaemonVersion(identity.version); err != nil {
+		return Server{}, nil, err
+	}
+	pinned, release, err := s.withDaemon(identity).pinSocket(ctx)
+	if err != nil {
+		return Server{}, nil, err
+	}
+	return pinned.withDaemon(identity), release, nil
+}
+
 // pinControlSocket prevents public-path replacement from redirecting control
 // initialization before tmux can evaluate a command-level guard.
 func (s Server) pinControlSocket(ctx context.Context) (Server, func() error, error) {
@@ -18,6 +46,10 @@ func (s Server) pinControlSocket(ctx context.Context) (Server, func() error, err
 			Current: s.daemon.version, Minimum: controlMinimumVersion,
 		}
 	}
+	return s.pinSocket(ctx)
+}
+
+func (s Server) pinSocket(ctx context.Context) (Server, func() error, error) {
 	alias, cleanup, err := tmuxcmd.PinSocket(s.SocketPath())
 	if err != nil {
 		return Server{}, nil, err

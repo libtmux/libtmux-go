@@ -5,13 +5,21 @@ import (
 	"testing"
 
 	"github.com/libtmux/libtmux-go/examples/internal/exampletest"
-	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
 
 func TestMain(m *testing.M) {
-	os.Exit(tmuxtest.Main(m))
+	os.Exit(exampletest.Main(m, "go-snapshot-browser"))
 }
 
 func TestSnapshotBrowser(t *testing.T) {
-	exampletest.Server(t, run)
+	if !exampletest.Borrow(
+		t,
+		run,
+		"session $",
+		"window @",
+		"pane %",
+		"libtmux-snapshot",
+	) {
+		exampletest.Server(t, run)
+	}
 }

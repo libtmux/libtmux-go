@@ -71,14 +71,20 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{
 		Name: "libtmux-snapshot", WindowName: "browser",
 	})
-	if err != nil {
-		return err
-	}
 	defer func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+		if session.ID() == "" {
+			return
+		}
+		cleanupCtx, cleanupCancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			30*time.Second,
+		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return err
+	}
 
 	snapshot, err := server.Snapshot(ctx)
 	if err != nil {
@@ -87,7 +93,8 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 	for _, session := range snapshot.Sessions() {
 		name, _ := session.Name()
 		fmt.Printf("session %s %q\n", session.ID(), name)
-		// Snapshot records carry relations; point lookups report them unavailable.
+		// Snapshot records carry relations. Point lookups report those
+		// relations as unavailable.
 		windows, _ := session.Windows()
 		for _, window := range windows {
 			fmt.Printf("  window %s:%d\n", window.ID(), window.Index())

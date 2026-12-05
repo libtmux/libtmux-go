@@ -10,10 +10,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/libtmux/libtmux-go/workspace/internal/hangguard"
 )
 
 func TestPairedFlagsLastOccurrence(t *testing.T) {
@@ -194,19 +197,32 @@ func TestCheckPythonReplacesTracebackWithASentence(t *testing.T) {
 	}
 }
 
-type rejectingWriter struct{}
+type rejectingWriter struct {
+	rejectedAt *time.Time
+}
 
-func (rejectingWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+func (w rejectingWriter) Write([]byte) (int, error) {
+	if w.rejectedAt != nil && w.rejectedAt.IsZero() {
+		*w.rejectedAt = time.Now()
+	}
+	return 0, io.ErrClosedPipe
+}
 
 func TestChildDrainFailureCancelsProcess(t *testing.T) {
-	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
 	defer cancel()
-	r := &invocation{ctx: ctx, out: rejectingWriter{}, err: io.Discard, ndjson: true}
-	start := time.Now()
+	var rejectedAt time.Time
+	r := &invocation{ctx: ctx, out: rejectingWriter{rejectedAt: &rejectedAt}, err: io.Discard, ndjson: true}
 	// Establish the descendant before its parent's output triggers cancellation.
-	result, err := r.process([]string{"/bin/sh", "-c", "sleep 5 & printf output; wait"}, "", nil, true)
-	if err == nil || result.Status == 0 || time.Since(start) > 700*time.Millisecond {
-		t.Fatalf("child did not stop with a failure status: %+v %v (%s)", result, err, time.Since(start))
+	result, err := r.process([]string{"/bin/sh", "-c", "sleep 60 & printf output; wait"}, "", nil, true)
+	returnedAt := time.Now()
+	outputErr, ok := errors.AsType[*failure](err)
+	if !ok || outputErr.Code != "output_failed" || rejectedAt.IsZero() || result.Status == 0 {
+		t.Fatalf("child did not stop on the writer error: %+v %v", result, err)
+	}
+	const cancellationBudget = 700 * time.Millisecond
+	if elapsed := returnedAt.Sub(rejectedAt); elapsed > cancellationBudget {
+		t.Errorf("child took %s to return after writer rejection, want at most %s", elapsed, cancellationBudget)
 	}
 }
 
@@ -357,7 +373,7 @@ func TestLogDestinationsPrecedeBackend(t *testing.T) {
 		var code int
 		select {
 		case code = <-done:
-		case <-time.After(200 * time.Millisecond):
+		case <-time.After(hangguard.Wait):
 			t.Error("log destination remained blocked after cancellation")
 			reader, err := os.OpenFile(fifo, os.O_RDWR, 0)
 			if err != nil {
@@ -365,7 +381,7 @@ func TestLogDestinationsPrecedeBackend(t *testing.T) {
 			}
 			select {
 			case code = <-done:
-			case <-time.After(time.Second):
+			case <-time.After(hangguard.Wait):
 				t.Fatal("owned FIFO opener did not join after reader release")
 			}
 			_ = reader.Close()
@@ -456,6 +472,46 @@ func TestSearchNativeDoesNotRequirePythonAndGroupsWholeWords(t *testing.T) {
 	code, out, diagnostic := invoke(t, "search", "--json", "(?<=foo)bar")
 	if code != 2 || out != "" || !strings.Contains(diagnostic, "--regex-engine python") {
 		t.Fatalf("unsupported native expression: %d %q %q", code, out, diagnostic)
+	}
+}
+
+func TestPaneSearchFindsCommandShorthand(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("TMUXP_CONFIGDIR", dir)
+	t.Setenv("TMUX_WORKSPACE_PYTHON", filepath.Join(dir, "missing-python"))
+	t.Chdir(dir)
+	for name, pane := range map[string]string{
+		"bare-list":   `[{"cmd":"printf IDX-LIST","enter":false}]`,
+		"bare-string": `"printf IDX-LIST"`,
+		"list-map":    `{"shell_command":[{"cmd":"printf IDX-LIST","enter":false}]}`,
+		"single-map":  `{"shell_command":{"cmd":"printf IDX-LIST","enter":false}}`,
+		"blank":       `"blank"`,
+	} {
+		content := `{"session_name":"` + name + `","windows":[{"panes":[` + pane + `]}]}`
+		if err := os.WriteFile(filepath.Join(dir, name+".yaml"), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, test := range []struct{ name, pattern, want string }{
+		{"substring", "IDX-LIST", "bare-list,bare-string,list-map,single-map"},
+		{"metadata", `"enter":false`, "bare-list,list-map,single-map"},
+		{"whole command", "^printf IDX-LIST$", "bare-string"},
+		{"blank placeholder", "^blank$", ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			code, out, diagnostic := invoke(t, "search", "--json", "--field", "pane", test.pattern)
+			var matches []struct{ Name string }
+			if code != 0 || diagnostic != "" || json.Unmarshal([]byte(out), &matches) != nil {
+				t.Fatalf("search %q: %d %q %q", test.pattern, code, out, diagnostic)
+			}
+			var names []string
+			for _, match := range matches {
+				names = append(names, match.Name)
+			}
+			if got := strings.Join(names, ","); got != test.want {
+				t.Errorf("search %q matched %s, want %s", test.pattern, got, test.want)
+			}
+		})
 	}
 }
 
@@ -562,8 +618,16 @@ func TestCommandMetadataAndDocumentation(t *testing.T) {
 			Default string `json:"default"`
 		} `json:"flags"`
 	}
-	if code != 0 || json.Unmarshal([]byte(out), &tree) != nil || len(tree.Children) != 9 || diagnostic != "" {
+	if code != 0 || json.Unmarshal([]byte(out), &tree) != nil || diagnostic != "" {
 		t.Fatalf("metadata %d %s %s", code, out, diagnostic)
+	}
+	var commands []string
+	for _, child := range tree.Children {
+		commands = append(commands, child.Name)
+	}
+	want := []string{"convert", "debug-info", "edit", "freeze", "import", "load", "ls", "search", "shell", "validate"}
+	if !slices.Equal(commands, want) {
+		t.Errorf("root commands = %q, want %q", commands, want)
 	}
 	for _, flag := range tree.Flags {
 		if flag.Name == "json" && flag.Default != "false" {

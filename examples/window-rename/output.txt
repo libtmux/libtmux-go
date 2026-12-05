@@ -1,0 +1,2 @@
+window "staging" is now "review"
+window ID retained: true

@@ -1,8 +1,10 @@
 package tmux
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 
@@ -621,6 +623,62 @@ func TestNewWindowPartialsMarkUnknownExactIndex(t *testing.T) {
 				t.Fatalf("partial NextLayout() runner calls = %d, want %d", calls, callsBefore)
 			}
 		})
+	}
+}
+
+func TestNewWindowKeepsCreatedIDAcrossIncompleteListings(t *testing.T) {
+	t.Parallel()
+
+	version := mustParseVersion(t, "3.8")
+	windowRow := map[string]string{
+		"session_id": "$7", "window_id": "@8", "window_index": "3",
+		"active_window_index": "0",
+	}
+	snapshot := lifecycleSnapshotResponses(t, version, map[string]string{"session_id": "$7"}, windowRow, nil)
+	windows := snapshot[2]
+	prefix, _, found := bytes.Cut(windows.result.RawStdout, []byte("|"))
+	if !found {
+		t.Fatal("window listing row is missing its first field separator")
+	}
+	windows.result.RawStdout = slices.Concat(prefix, []byte("|\n"), windows.result.RawStdout)
+	complete := lifecycleLookupResponses(t, version, "list-windows", windowRow)
+	runner := &versionQueueRunner{responses: []versionResponse{
+		{result: tmuxcmd.Result{Stdout: []string{"@8"}}},
+		snapshot[0], snapshot[1], windows,
+		complete[0], windows,
+		complete[0], complete[1], complete[2],
+	}}
+	window, err := (Session{server: serverWithRunner(runner), sessionID: "$7"}).
+		NewWindow(t.Context(), NewWindowRequest{})
+	if !errors.Is(err, ErrMalformedFormatOutput) || window.ID() != "@8" ||
+		window.SessionID() != "$7" || window.Index() != -1 {
+		t.Fatalf("NewWindow() = (%q, %q, %d, %v), want $7:@8 with unknown index and a format error",
+			window.SessionID(), window.ID(), window.Index(), err)
+	}
+	decoded, ok := errors.AsType[*FormatDecodeError](err)
+	if !ok || decoded.Record != 1 || decoded.Field != "alternate_on" || decoded.Reason != "missing record terminator" {
+		t.Errorf("NewWindow() error = %v, want the first record to end in alternate_on", err)
+	}
+	if _, err := window.Refresh(t.Context()); !errors.Is(err, ErrMalformedFormatOutput) {
+		t.Fatalf("first Refresh() error = %v, want ErrMalformedFormatOutput", err)
+	}
+	refreshed, err := window.Refresh(t.Context())
+	if err != nil || refreshed.ID() != "@8" || refreshed.Index() != 3 {
+		t.Fatalf("second Refresh() = (%q, %d, %v), want @8 at index 3", refreshed.ID(), refreshed.Index(), err)
+	}
+
+	requests := runner.recordedRequests()
+	want := []string{
+		"new-window", "run-shell", "list-sessions", "list-windows",
+		"run-shell", "list-windows", "run-shell", "list-windows", "run-shell",
+	}
+	if len(requests) != len(want) {
+		t.Fatalf("command count = %d, want %d", len(requests), len(want))
+	}
+	for index, request := range requests {
+		if request.Arguments[0] != want[index] {
+			t.Errorf("command %d = %q, want %q", index, request.Arguments[0], want[index])
+		}
 	}
 }
 

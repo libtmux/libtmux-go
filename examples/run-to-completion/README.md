@@ -15,8 +15,9 @@ This example needs tmux 3.7 or newer for streaming command output.
 $ go -C examples run ./run-to-completion
 ```
 
-It starts a tmux server of its own, on a private socket with an empty
-config, and prints:
+Each invocation starts a server on its own temporary socket, so two copies can
+run side by side. If the server refuses to stop, the error includes its socket
+path for cleanup. A successful run prints the following output.
 
 <!-- docs:output examples/run-to-completion/output.txt -->
 
@@ -80,7 +81,11 @@ is still going, so its output can be followed and it can be stopped.
 // followed and it can be stopped from another goroutine. The stream begins
 // where StreamTo opens it, so this command waits before its first line;
 // result.Lines holds the screen either way.
-running, err := session.Start(ctx, "sleep 1; seq 1 3; sleep 30", tmux.RunOptions{})
+running, err := session.Start(
+	ctx,
+	"sleep 1; seq 1 3; sleep 30",
+	tmux.RunOptions{},
+)
 if err != nil {
 	return fmt.Errorf("start command: %w", err)
 }

@@ -68,6 +68,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      root-release-tag: ${{ steps.plan.outputs.root-release-tag }}
       tmux: ${{ steps.plan.outputs.tmux }}
       rejected: ${{ steps.plan.outputs.rejected }}
       go-versions: ${{ steps.plan.outputs.go-versions }}
@@ -119,6 +120,8 @@ jobs:
     needs: plan
     runs-on: ${{ needs.plan.outputs.os }}
     timeout-minutes: 10
+    env:
+      LIBTMUX_ROOT_RELEASE_TAG: ${{ needs.plan.outputs.root-release-tag }}
     strategy:
       fail-fast: false
       matrix:
@@ -238,6 +241,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+
+      - uses: libtmux/.github/actions/check-example-width@98091aefbfeef1dc556d5a561721f378794254cd
 
       - uses: actions/setup-go@v7
         with:
@@ -443,12 +448,17 @@ jobs:
     # A tmate session needs longer than a test run does.
     timeout-minutes: ${{ matrix.tmate == 'off' && 10 || 60 }}
     continue-on-error: ${{ matrix.advisory }}
+    env:
+      LIBTMUX_ROOT_RELEASE_TAG: ${{ needs.plan.outputs.root-release-tag }}
     strategy:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.tmux) }}
     steps:
+      # The release gates need the tags on a root tag's ancestors.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-go@v7
         with:

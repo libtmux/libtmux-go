@@ -12,7 +12,62 @@ import (
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
+
+func TestPinDaemonKeepsOperationsOnItsDaemon(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	missing, err := server.WithSocketPath(filepath.Join(filepath.Dir(server.SocketPath()), "absent"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, release, err := missing.PinDaemon(ctx); !errors.Is(err, tmux.ErrNoServer) || release != nil {
+		t.Fatalf("PinDaemon() on an absent socket = %v, want ErrNoServer", err)
+	}
+
+	pinned, release, err := server.PinDaemon(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := release(); err != nil {
+			t.Errorf("release pinned socket: %v", err)
+		}
+	})
+	created, err := pinned.NewSession(ctx, tmux.NewSessionRequest{Name: "pinned"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if session, err := server.SessionByName(ctx, "pinned"); err != nil || !session.Equal(created) {
+		t.Fatalf("public socket did not see the pinned session: %v", err)
+	}
+
+	if err := server.Kill(ctx); err != nil {
+		t.Fatal(err)
+	}
+	replacement, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "replacement"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if session, err := pinned.NewSession(ctx, tmux.NewSessionRequest{Name: "unexpected"}); err == nil || session.ID() != "" {
+		t.Fatalf("stale pin created a session %s, error %v", session.ID(), err)
+	}
+	if session, err := server.SessionByName(ctx, "replacement"); err != nil || !session.Equal(replacement) {
+		t.Fatalf("replacement session lookup: %v", err)
+	}
+	if err := release(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(pinned.SocketPath()); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("released alias remains: %v", err)
+	}
+	if alive, err := server.IsAlive(ctx); err != nil || !alive {
+		t.Fatalf("releasing the pin affected the public daemon: %t, %v", alive, err)
+	}
+}
 
 // list-keys and list-commands start a transient server on an empty socket, so
 // their success cannot establish that a daemon was already alive.
@@ -87,7 +142,8 @@ func TestTheTwoListsThatAnswerWithoutAServer(t *testing.T) {
 // the loop runs on request; pin it to one core beside a busy loop to widen the
 // gap:
 //
-//	LIBTMUX_TEST_SLOW=1 taskset -c 0 go test -run TestKillThenNewSession ./tmux/internal/integration/
+//	LIBTMUX_TEST_SLOW=1 taskset -c 0 go test \
+//	    -run TestKillThenNewSession ./tmux/internal/integration/
 func TestKillThenNewSessionNeverMeetsTheDyingDaemon(t *testing.T) {
 	if os.Getenv("LIBTMUX_TEST_SLOW") == "" {
 		t.Skip("slow: set LIBTMUX_TEST_SLOW=1 to run the kill and replace loop")

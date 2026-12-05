@@ -226,61 +226,113 @@ var ownRequirement = regexp.MustCompile(
 	`(github\.com/libtmux/libtmux-go(?:/[a-z]+)?) (v\d\S*)`,
 )
 
-// Consumer modules must require the newest published release. Comparing pins
-// only with each other misses a uniformly stale set, especially behind local
-// replace directives.
+// Consumer modules must require the newest eligible release. A root-tag run
+// tests the requirements that could resolve when the core release was cut.
 func TestEveryRequirementNamesTheNewestRelease(t *testing.T) {
 	t.Parallel()
 
 	root := repositoryRoot(t)
+	rootTag := os.Getenv("LIBTMUX_ROOT_RELEASE_TAG")
+	versions := make(map[string]string, len(publishedModules))
+	for module, directory := range publishedModules {
+		if version := newestRelease(root, directory, rootTag); version != "" {
+			versions[module] = version
+		}
+	}
+	if len(versions) == 0 {
+		t.Skip("no eligible published module tags in this checkout")
+	}
 	for _, module := range modules {
 		content, err := os.ReadFile(filepath.Join(root, module, "go.mod"))
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, match := range ownRequirement.FindAllStringSubmatch(string(content), -1) {
-			required, pinned := match[1], match[2]
-			directory, ok := publishedModules[required]
-			if !ok {
-				continue
-			}
-			newest, tagged := newestRelease(t, root, directory)
-			if !tagged {
-				// A checkout without tags cannot answer this. CI fetches them
-				// for exactly that reason; an export from a tarball never will.
-				continue
-			}
-			if pinned != newest {
-				t.Errorf("%s/go.mod requires %s %s, and %s is released; "+
-					"a require is what a consumer resolves, so raise it",
-					module, required, pinned, newest)
-			}
+		for _, failure := range requirementReleaseFailures(module, string(content), versions) {
+			t.Error(failure)
 		}
 	}
 }
 
-// newestRelease reports a module's newest release tag, and whether the checkout
-// has any. Tags carry the directory as a prefix, which is how a module that is
-// not at the repository root is versioned, and the prefix is not part of the
-// version a require names.
-func newestRelease(t *testing.T, root, directory string) (string, bool) {
-	t.Helper()
+func requirementReleaseFailures(directory, manifest string, versions map[string]string) []string {
+	var failures []string
+	for _, match := range ownRequirement.FindAllStringSubmatch(manifest, -1) {
+		required, pinned := match[1], match[2]
+		if newest := versions[required]; newest != "" && pinned != newest {
+			failures = append(failures,
+				fmt.Sprintf("%s/go.mod requires %s %s, expected %s", directory, required, pinned, newest))
+		}
+	}
+	return failures
+}
 
+func newestRelease(root, directory, rootTag string) string {
 	prefix := ""
 	if directory != "." {
 		prefix = directory + "/"
 	}
-	list := exec.Command("git", "tag", "--list", prefix+"v*", "--sort=-v:refname")
+	list := exec.Command("git", releaseTagArguments(prefix, rootTag)...)
 	list.Dir = root
 	found, err := list.Output()
 	if err != nil {
-		return "", false
+		return ""
 	}
-	newest, _, _ := strings.Cut(strings.TrimSpace(string(found)), "\n")
-	if newest == "" {
-		return "", false
+	return firstReleaseVersion(string(found), prefix, rootTag)
+}
+
+func releaseTagArguments(prefix, rootTag string) []string {
+	args := []string{"tag", "--list", prefix + "v*", "--sort=-v:refname"}
+	if rootTag != "" {
+		args = append(args, "--merged", "HEAD")
 	}
-	return strings.TrimPrefix(newest, prefix), true
+	return args
+}
+
+func firstReleaseVersion(tags, prefix, rootTag string) string {
+	for tag := range strings.FieldsSeq(tags) {
+		if tag != rootTag {
+			return strings.TrimPrefix(tag, prefix)
+		}
+	}
+	return ""
+}
+
+func TestReleaseRequirementsFollowPublicationStage(t *testing.T) {
+	t.Parallel()
+
+	const recentTags = "v0.1.4\nv0.1.3\nv0.1.2\n"
+	for _, test := range []struct {
+		name, rootTag, directory, pin, wantVersion string
+		wantFailure                                bool
+	}{
+		{"root tag", "v0.1.4", "workspace", "v0.1.3", "v0.1.3", false},
+		{"root tag still detects stale consumers", "v0.1.4", "mcp", "v0.1.2", "v0.1.3", true},
+		{"intermediate workspace commit", "", "mcp", "v0.1.3", "v0.1.4", true},
+		{"completed release", "", "benchmarks", "v0.1.4", "v0.1.4", false},
+		{"completed release with stale benchmark", "", "benchmarks", "v0.1.3", "v0.1.4", true},
+		{"ordinary pull request", "", "examples", "v0.1.3", "v0.1.4", true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			args := releaseTagArguments("", test.rootTag)
+			if merged := slices.Contains(args, "--merged"); merged != (test.rootTag != "") {
+				t.Errorf("tag arguments = %q, must restrict reachability only on the root tag", args)
+			}
+			newest := firstReleaseVersion(recentTags, "", test.rootTag)
+			if newest != test.wantVersion {
+				t.Errorf("expected release version = %q, want %q", newest, test.wantVersion)
+			}
+			manifest := "require " + tmuxModulePath + " " + test.pin + "\n"
+			failures := requirementReleaseFailures(test.directory, manifest, map[string]string{tmuxModulePath: newest})
+			if failed := len(failures) != 0; failed != test.wantFailure {
+				t.Errorf("requirement failures = %q, want a failure: %t", failures, test.wantFailure)
+			}
+			if test.wantFailure && len(failures) != 0 && (!strings.Contains(failures[0], test.pin) ||
+				!strings.Contains(failures[0], test.wantVersion) || !strings.Contains(failures[0], test.directory+"/go.mod")) {
+				t.Errorf("requirement diagnostic omitted the file or version: %q", failures)
+			}
+		})
+	}
 }
 
 // longestModulePrefix returns the published module containing a package path.

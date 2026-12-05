@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "featureFloor": "3.3a",
-  "featureCeiling": "3.7",
-  "sourceTag": "3.7b",
+  "featureCeiling": "3.8",
+  "sourceTag": "3.8",
   "aliases": [
     {
       "name": "clock-mode-color",
@@ -23,6 +23,10 @@
     {
       "name": "pane-colors",
       "canonical": "pane-colours"
+    },
+    {
+      "name": "prompt-command-cursor-color",
+      "canonical": "prompt-command-cursor-colour"
     },
     {
       "name": "prompt-cursor-color",
@@ -302,6 +306,25 @@
       ]
     },
     {
+      "name": "clear-on-attach",
+      "goName": "ClearOnAttach",
+      "goType": "bool",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "FLAG",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
       "name": "clock-mode-colour",
       "goName": "ClockModeColour",
       "goType": "string",
@@ -311,6 +334,16 @@
         {
           "since": "3.2a",
           "tmuxKind": "COLOUR",
+          "scopes": [
+            "window"
+          ],
+          "choices": [
+
+          ]
+        },
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
           "scopes": [
             "window"
           ],
@@ -419,6 +452,25 @@
       "variants": [
         {
           "since": "3.7",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "window"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "copy-mode-current-line-style",
+      "goName": "CopyModeCurrentLineStyle",
+      "goType": "string",
+      "array": false,
+      "style": true,
+      "variants": [
+        {
+          "since": "3.8",
           "tmuxKind": "STRING",
           "scopes": [
             "window"
@@ -603,6 +655,17 @@
           "choices": [
 
           ]
+        },
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+
+          ]
         }
       ]
     },
@@ -628,6 +691,196 @@
             "underline",
             "blinking-bar",
             "bar"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dark-theme-black",
+      "goName": "DarkThemeBlack",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dark-theme-blue",
+      "goName": "DarkThemeBlue",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dark-theme-cyan",
+      "goName": "DarkThemeCyan",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dark-theme-dark-grey",
+      "goName": "DarkThemeDarkGrey",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dark-theme-green",
+      "goName": "DarkThemeGreen",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dark-theme-light-grey",
+      "goName": "DarkThemeLightGrey",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dark-theme-magenta",
+      "goName": "DarkThemeMagenta",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dark-theme-red",
+      "goName": "DarkThemeRed",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dark-theme-white",
+      "goName": "DarkThemeWhite",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dark-theme-yellow",
+      "goName": "DarkThemeYellow",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
           ]
         }
       ]
@@ -810,6 +1063,35 @@
           "choices": [
 
           ]
+        },
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "window"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "display-panes-border-style",
+      "goName": "DisplayPanesBorderStyle",
+      "goType": "string",
+      "array": false,
+      "style": true,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "window"
+          ],
+          "choices": [
+
+          ]
         }
       ]
     },
@@ -825,6 +1107,35 @@
           "tmuxKind": "COLOUR",
           "scopes": [
             "session"
+          ],
+          "choices": [
+
+          ]
+        },
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "window"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "display-panes-format",
+      "goName": "DisplayPanesFormat",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "window"
           ],
           "choices": [
 
@@ -845,6 +1156,16 @@
           "tmuxKind": "NUMBER",
           "scopes": [
             "session"
+          ],
+          "choices": [
+
+          ]
+        },
+        {
+          "since": "3.8",
+          "tmuxKind": "NUMBER",
+          "scopes": [
+            "window"
           ],
           "choices": [
 
@@ -1162,6 +1483,196 @@
           "tmuxKind": "STRING",
           "scopes": [
             "session"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "light-theme-black",
+      "goName": "LightThemeBlack",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "light-theme-blue",
+      "goName": "LightThemeBlue",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "light-theme-cyan",
+      "goName": "LightThemeCyan",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "light-theme-dark-grey",
+      "goName": "LightThemeDarkGrey",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "light-theme-green",
+      "goName": "LightThemeGreen",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "light-theme-light-grey",
+      "goName": "LightThemeLightGrey",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "light-theme-magenta",
+      "goName": "LightThemeMagenta",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "light-theme-red",
+      "goName": "LightThemeRed",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "light-theme-white",
+      "goName": "LightThemeWhite",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "light-theme-yellow",
+      "goName": "LightThemeYellow",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "server"
           ],
           "choices": [
 
@@ -1716,6 +2227,23 @@
             "number",
             "spaces"
           ]
+        },
+        {
+          "since": "3.8",
+          "tmuxKind": "CHOICE",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+            "single",
+            "double",
+            "heavy",
+            "simple",
+            "number",
+            "spaces",
+            "none"
+          ]
         }
       ]
     },
@@ -1736,6 +2264,21 @@
             "off",
             "top",
             "bottom"
+          ]
+        },
+        {
+          "since": "3.8",
+          "tmuxKind": "CHOICE",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+            "off",
+            "top",
+            "bottom",
+            "top-floating",
+            "bottom-floating"
           ]
         }
       ]
@@ -1808,6 +2351,19 @@
             "modal",
             "on"
           ]
+        },
+        {
+          "since": "3.8",
+          "tmuxKind": "CHOICE",
+          "scopes": [
+            "window"
+          ],
+          "choices": [
+            "off",
+            "modal",
+            "on",
+            "auto-hide"
+          ]
         }
       ]
     },
@@ -1844,6 +2400,26 @@
           "scopes": [
             "window",
             "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pane-scrollbars-timeout",
+      "goName": "PaneScrollbarsTimeout",
+      "goType": "time.Duration",
+      "unit": "milliseconds",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "NUMBER",
+          "scopes": [
+            "window"
           ],
           "choices": [
 
@@ -2011,6 +2587,25 @@
       ]
     },
     {
+      "name": "prompt-command-cursor-colour",
+      "goName": "PromptCommandCursorColour",
+      "goType": "string",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "session"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
       "name": "prompt-command-cursor-style",
       "goName": "PromptCommandCursorStyle",
       "goType": "PromptCommandCursorStyle",
@@ -2045,6 +2640,16 @@
         {
           "since": "3.6",
           "tmuxKind": "COLOUR",
+          "scopes": [
+            "session"
+          ],
+          "choices": [
+
+          ]
+        },
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
           "scopes": [
             "session"
           ],
@@ -2130,6 +2735,21 @@
             "on",
             "failed",
             "key"
+          ]
+        },
+        {
+          "since": "3.8",
+          "tmuxKind": "CHOICE",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+            "off",
+            "on",
+            "failed",
+            "key",
+            "failed-key"
           ]
         }
       ]
@@ -2629,6 +3249,26 @@
       ]
     },
     {
+      "name": "switch-mode-match-style",
+      "goName": "SwitchModeMatchStyle",
+      "goType": "string",
+      "array": false,
+      "style": true,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
       "name": "synchronize-panes",
       "goName": "SynchronizePanes",
       "goType": "bool",
@@ -2687,6 +3327,28 @@
       ]
     },
     {
+      "name": "theme",
+      "goName": "Theme",
+      "goType": "Theme",
+      "array": false,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "CHOICE",
+          "scopes": [
+            "server"
+          ],
+          "choices": [
+            "detect",
+            "terminal",
+            "light",
+            "dark"
+          ]
+        }
+      ]
+    },
+    {
       "name": "tiled-layout-max-columns",
       "goName": "TiledLayoutMaxColumns",
       "goType": "int64",
@@ -2696,6 +3358,25 @@
         {
           "since": "3.6",
           "tmuxKind": "NUMBER",
+          "scopes": [
+            "window"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tree-mode-border-style",
+      "goName": "TreeModeBorderStyle",
+      "goType": "string",
+      "array": false,
+      "style": true,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "STRING",
           "scopes": [
             "window"
           ],
@@ -2734,6 +3415,25 @@
       "variants": [
         {
           "since": "3.7",
+          "tmuxKind": "STRING",
+          "scopes": [
+            "window"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tree-mode-selection-style",
+      "goName": "TreeModeSelectionStyle",
+      "goType": "string",
+      "array": false,
+      "style": true,
+      "variants": [
+        {
+          "since": "3.8",
           "tmuxKind": "STRING",
           "scopes": [
             "window"
@@ -3533,6 +4233,16 @@
           "choices": [
 
           ]
+        },
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+
+          ],
+          "choices": [
+
+          ]
         }
       ]
     },
@@ -3879,6 +4589,25 @@
       ]
     },
     {
+      "name": "after-swap-window",
+      "goName": "AfterSwapWindow",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "session"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
       "name": "after-unbind-key",
       "goName": "AfterUnbindKey",
       "goType": "SparseArray[string]",
@@ -3982,6 +4711,44 @@
       "variants": [
         {
           "since": "3.2a",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "session"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "client-closed",
+      "goName": "ClientClosed",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "session"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "client-created",
+      "goName": "ClientCreated",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
           "tmuxKind": "COMMAND",
           "scopes": [
             "session"
@@ -4145,6 +4912,125 @@
       ]
     },
     {
+      "name": "marked-pane-changed",
+      "goName": "MarkedPaneChanged",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "session"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pane-activity",
+      "goName": "PaneActivity",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pane-bell",
+      "goName": "PaneBell",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pane-command-finished",
+      "goName": "PaneCommandFinished",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pane-command-started",
+      "goName": "PaneCommandStarted",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pane-created",
+      "goName": "PaneCreated",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
       "name": "pane-died",
       "goName": "PaneDied",
       "goType": "SparseArray[string]",
@@ -4245,6 +5131,126 @@
       ]
     },
     {
+      "name": "pane-mode-entered",
+      "goName": "PaneModeEntered",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pane-mode-exited",
+      "goName": "PaneModeExited",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pane-moved",
+      "goName": "PaneMoved",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pane-prompt-closed",
+      "goName": "PanePromptClosed",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pane-prompt-opened",
+      "goName": "PanePromptOpened",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pane-resized",
+      "goName": "PaneResized",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
       "name": "pane-set-clipboard",
       "goName": "PaneSetClipboard",
       "goType": "SparseArray[string]",
@@ -4253,6 +5259,26 @@
       "variants": [
         {
           "since": "3.2a",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window",
+            "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pane-shell-prompt",
+      "goName": "PaneShellPrompt",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
           "tmuxKind": "COMMAND",
           "scopes": [
             "window",
@@ -4277,6 +5303,25 @@
           "scopes": [
             "window",
             "pane"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "session-added-to-group",
+      "goName": "SessionAddedToGroup",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "session"
           ],
           "choices": [
 
@@ -4323,6 +5368,25 @@
       ]
     },
     {
+      "name": "session-removed-from-group",
+      "goName": "SessionRemovedFromGroup",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "session"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
       "name": "session-renamed",
       "goName": "SessionRenamed",
       "goType": "SparseArray[string]",
@@ -4353,6 +5417,44 @@
           "tmuxKind": "COMMAND",
           "scopes": [
             "session"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "window-closed",
+      "goName": "WindowClosed",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "window-created",
+      "goName": "WindowCreated",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window"
           ],
           "choices": [
 
@@ -4487,6 +5589,44 @@
           "tmuxKind": "COMMAND",
           "scopes": [
             "session"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "window-unzoomed",
+      "goName": "WindowUnzoomed",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window"
+          ],
+          "choices": [
+
+          ]
+        }
+      ]
+    },
+    {
+      "name": "window-zoomed",
+      "goName": "WindowZoomed",
+      "goType": "SparseArray[string]",
+      "array": true,
+      "style": false,
+      "variants": [
+        {
+          "since": "3.8",
+          "tmuxKind": "COMMAND",
+          "scopes": [
+            "window"
           ],
           "choices": [
 

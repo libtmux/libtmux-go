@@ -33,7 +33,8 @@ $ mise install tmux@3.3a tmux@3.8
 From the repository root, run the benchmarks module against both binaries:
 
 ```console
-$ LIBTMUX_TMUX_MATRIX="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/installs/tmux" \
+$ tmux_prefix=$(mise where tmux@3.3a)
+$ LIBTMUX_TMUX_MATRIX="$(dirname "$tmux_prefix")" \
     LIBTMUX_MATRIX_REQUIRED=1 LIBTMUX_MATRIX_VERSIONS="3.3a 3.8" \
     LIBTMUX_MATRIX_MODULES=benchmarks uv run scripts/matrix/matrix.py
 ```

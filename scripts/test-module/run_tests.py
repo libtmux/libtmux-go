@@ -86,6 +86,8 @@ def skip_pattern(module: str, version: str) -> str:
     skip = ""
     if before(version, CONTROL_FLOOR):
         skip = SKIPPED_BEFORE_37.get(module, "")
+    if module == "." and before(version, (3, 8, "")):
+        skip = "|".join(filter(None, (skip, "^ExampleServer_SetTheme$")))
     if version == "3.3a" and module == ".":
         skip += "|^ExamplePane_CaptureToFile$"
     return skip

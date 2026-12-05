@@ -5,6 +5,7 @@ package integration
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -13,8 +14,185 @@ import (
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
+
+func TestCreationNamesFollowNativeFormatExpansion(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	anchor, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "format-anchor"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []struct {
+		name   string
+		native func(name, tag string) []string
+		create func(name, tag string) (string, error)
+	}{
+		{
+			"session name",
+			func(name, _ string) []string {
+				return []string{"new-session", "-d", "-P", "-F", "#{session_name}", "-s", name}
+			},
+			func(name, _ string) (string, error) {
+				session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: name})
+				actual, _ := session.Name()
+				return actual, err
+			},
+		},
+		{
+			"initial window name",
+			func(name, tag string) []string {
+				return []string{"new-session", "-d", "-P", "-F", "#{window_name}", "-s", "initial-" + tag, "-n", name}
+			},
+			func(name, tag string) (string, error) {
+				session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "initial-" + tag, WindowName: name})
+				if err != nil {
+					return "", err
+				}
+				window, err := session.ResolveActiveWindow(ctx)
+				actual, _ := window.Name()
+				return actual, err
+			},
+		},
+		{
+			"new window name",
+			func(name, _ string) []string {
+				return []string{"new-window", "-d", "-P", "-F", "#{window_name}", "-t", anchor.ID().String(), "-n", name}
+			},
+			func(name, _ string) (string, error) {
+				window, err := anchor.NewWindow(ctx, tmux.NewWindowRequest{Name: &name})
+				actual, _ := window.Name()
+				return actual, err
+			},
+		},
+	} {
+		t.Run(field.name, func(t *testing.T) {
+			for index, format := range []string{"#{?version,ready,missing}", "#{version}"} {
+				nativeTag, goTag := "native-"+strconv.Itoa(index), "go-"+strconv.Itoa(index)
+				native, err := server.Cmd(ctx, field.native(nativeTag+"-"+format, nativeTag)...)
+				if err != nil {
+					t.Fatal(err)
+				}
+				name, err := field.create(goTag+"-"+format, goTag)
+				if native.ExitCode != 0 && index != 0 {
+					if err == nil {
+						t.Errorf("native refused %q, library created %q", format, name)
+					}
+					t.Logf("native refused %s: %v", format, native.Stderr)
+					continue
+				}
+				expansion := strings.TrimPrefix(strings.TrimSpace(string(native.RawStdout)), nativeTag+"-")
+				if index == 0 && expansion != "ready" {
+					t.Fatalf("native positive control: %q", expansion)
+				}
+				want := goTag + "-" + expansion
+				if err != nil || name != want {
+					t.Errorf("create with %q = %q, %v, want %q", format, name, err, want)
+				}
+				t.Logf("%s expanded to %s", format, expansion)
+			}
+		})
+	}
+}
+
+func TestExpandedSessionNameWithPeriodKeepsItsID(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+
+	_, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "literal.period"})
+	if !errors.Is(err, tmux.ErrInvalidRequest) {
+		t.Fatalf("Go new-session with a supplied period = %v, want ErrInvalidRequest", err)
+	}
+	native, err := server.Cmd(ctx, "new-session", "-d", "-s", "literal.period")
+	if err != nil || native.ExitCode != 0 {
+		t.Fatalf("native new-session = %v, %v", native, err)
+	}
+
+	created, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "expanded-#{version}"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	name, ok := created.Name()
+	if !ok || !strings.Contains(name, ".") {
+		t.Fatalf("expanded name = %q, want a period", name)
+	}
+	if _, err := server.SessionByName(ctx, name); !errors.Is(err, tmux.ErrInvalidRequest) {
+		t.Errorf("SessionByName(%q) = %v, want ErrInvalidRequest", name, err)
+	}
+	if _, err := server.HasSession(ctx, tmux.HasSessionRequest{Target: name}); !errors.Is(err, tmux.ErrInvalidRequest) {
+		t.Errorf("HasSession(%q) = %v, want ErrInvalidRequest", name, err)
+	}
+	found, err := server.Session(ctx, created.ID())
+	foundName, _ := found.Name()
+	if err != nil || found.ID() != created.ID() || foundName != name {
+		t.Errorf("Session(%q) = %q, %v, want %q, nil", created.ID(), foundName, err, name)
+	}
+}
+
+func TestCreationDirectoriesExpandFormats(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	version, err := server.Version(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	literal := filepath.Join(root, "cwd-#{version}")
+	expanded := filepath.Join(root, "cwd-"+version.String())
+	for _, path := range []string{literal, expanded} {
+		if err := os.Mkdir(path, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	session, err := server.NewSession(ctx, tmux.NewSessionRequest{
+		Name: "directory-probe", StartDirectory: literal, Command: "sleep 30",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	initial, err := session.ResolveActiveWindow(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pane, err := initial.ResolveActivePane(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertRealPaneLaunch(ctx, t, server, pane.ID(), expanded)
+
+	window, err := session.NewWindow(ctx, tmux.NewWindowRequest{
+		Name: new("explicit-window"), StartDirectory: literal, Command: "sleep 30",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pane, err = window.ResolveActivePane(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertRealPaneLaunch(ctx, t, server, pane.ID(), expanded)
+	pane, err = window.SplitPane(ctx, tmux.SplitPaneRequest{StartDirectory: literal, Command: "sleep 30"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertRealPaneLaunch(ctx, t, server, pane.ID(), expanded)
+
+	t.Run("floating pane", func(t *testing.T) {
+		tmuxtest.RequireVersion(ctx, t, server, "3.7")
+		pane, err := window.NewPane(ctx, tmux.NewPaneRequest{StartDirectory: literal, Command: "sleep 30"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertRealPaneLaunch(ctx, t, server, pane.ID(), expanded)
+	})
+	t.Logf("each pane started in cwd-%s", version)
+}
 
 func TestLifecycleOperationsAgainstRealTmux(t *testing.T) {
 	server := tmuxtest.NewServer(context.Background(), t)
@@ -243,7 +421,8 @@ func TestLifecycleCreationOptionsAgainstRealTmux(t *testing.T) {
 			Command:    "sleep 30",
 		})
 		if err != nil {
-			t.Fatalf("SplitPane(Percentage) error = %v", err)
+			t.Fatalf("SplitPane(Percentage) error = %v\n%s", err,
+				diagnoseRefusedSplit(ctx, server, percentageWindow.ID()))
 		}
 		if active, _ := percentagePane.Active(); !active {
 			t.Fatal("attached percentage pane active = false, want true")
@@ -312,7 +491,7 @@ func TestNewSessionScrubsAmbientTMUXAgainstRealTmux(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewServer() error = %v", err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
 	defer cancel()
 
 	session, err := ambient.NewSession(ctx, tmux.NewSessionRequest{
@@ -346,7 +525,7 @@ func TestNewSessionKeepsTheSocketSelectedByTMUX(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), hangguard.Wait)
 		defer cleanupCancel()
 		_ = distractor.Kill(cleanupCtx)
 	})
@@ -390,7 +569,7 @@ func assertRealPaneLaunch(
 	if err != nil {
 		t.Fatalf("Server.Pane(%s) error = %v", paneID, err)
 	}
-	waitCtx, cancel := context.WithTimeout(ctx, time.Second)
+	waitCtx, cancel := context.WithTimeout(ctx, hangguard.Wait)
 	defer cancel()
 	var path, command string
 	var pathOK, commandOK bool
@@ -483,7 +662,7 @@ func TestStartKeepsAnEmptyServerOnlyThroughTheConfigFile(t *testing.T) {
 		t.Fatalf("NewServer() error = %v", err)
 	}
 	t.Cleanup(func() {
-		killCtx, killCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		killCtx, killCancel := context.WithTimeout(context.Background(), hangguard.Wait)
 		defer killCancel()
 		_ = server.Kill(killCtx)
 	})
@@ -498,4 +677,22 @@ func TestStartKeepsAnEmptyServerOnlyThroughTheConfigFile(t *testing.T) {
 	if !alive {
 		t.Fatal("an empty server with exit-empty off in its config did not survive Start")
 	}
+}
+
+// diagnoseRefusedSplit reports what tmux says about a refused percentage
+// split. The library's own error for a request that carries a command keeps
+// only the exit code, so the reason is otherwise lost. It repeats the split
+// against the window, which is harmless in a test that is already failing.
+func diagnoseRefusedSplit(ctx context.Context, server tmux.Server, window tmux.WindowID) string {
+	target := window.String()
+	var report strings.Builder
+	for _, arguments := range [][]string{
+		{"display-message", "-p", "-t", target, "window #{window_width}x#{window_height} panes #{window_panes} clients #{session_attached}"},
+		{"split-window", "-d", "-v", "-p", "25", "-t", target, "sleep 30"},
+	} {
+		result, err := server.Cmd(ctx, arguments...)
+		fmt.Fprintf(&report, "tmux %v: err=%v exit=%d stdout=%q stderr=%q\n",
+			arguments, err, result.ExitCode, result.Stdout, result.Stderr)
+	}
+	return report.String()
 }

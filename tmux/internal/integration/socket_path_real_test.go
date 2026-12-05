@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
 
@@ -142,7 +143,7 @@ func TestAnAbsentSocketDirectoryStillReadsAsNoServer(t *testing.T) {
 func TestNamedSocketExecutionKeepsConstructorFallback(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
 	defer cancel()
 	missingRoot := filepath.Join(t.TempDir(), "appears-later")
 	// t.TempDir()'s own basename is not fit for this: within one test it
@@ -170,7 +171,7 @@ func TestNamedSocketExecutionKeepsConstructorFallback(t *testing.T) {
 	// started the daemon would otherwise leave it running, outside the suite
 	// root where no end-of-run scan looks.
 	t.Cleanup(func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), hangguard.Wait)
 		defer cleanupCancel()
 		_ = server.Kill(cleanupCtx)
 		// The frozen path is in the user's own socket directory, outside the
