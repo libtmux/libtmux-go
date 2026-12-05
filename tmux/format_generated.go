@@ -106,6 +106,7 @@ var generatedFormatFields = [...]formatField{
 	{name: "pane_input_off", scope: formatScopePane, kind: formatKindBool, minimum: Version{}},
 	{name: "pane_key_mode", scope: formatScopePane, kind: formatKindString, minimum: Version{raw: "3.5", major: 3, minor: 5, patch: 0}},
 	{name: "pane_last", scope: formatScopePane, kind: formatKindBool, minimum: Version{}},
+	{name: "pane_last_output_time", scope: formatScopePane, kind: formatKindTime, minimum: Version{raw: "3.8", major: 3, minor: 8, patch: 0}},
 	{name: "pane_left", scope: formatScopePane, kind: formatKindInt, minimum: Version{}},
 	{name: "pane_marked", scope: formatScopePane, kind: formatKindBool, minimum: Version{}},
 	{name: "pane_marked_set", scope: formatScopePane, kind: formatKindBool, minimum: Version{}},
@@ -507,6 +508,11 @@ func (v FormatValues) PaneKeyMode() (string, bool) { return v.values.getString("
 
 // PaneLast returns tmux #{pane_last} as bool from materialized pane-scoped fields.
 func (v FormatValues) PaneLast() (bool, bool) { return v.values.getBool("pane_last") }
+
+// PaneLastOutputTime returns tmux #{pane_last_output_time} as time.Time from materialized pane-scoped fields (tmux 3.8 or later).
+func (v FormatValues) PaneLastOutputTime() (time.Time, bool) {
+	return v.values.getTime("pane_last_output_time")
+}
 
 // PaneLeft returns tmux #{pane_left} as int from materialized pane-scoped fields.
 func (v FormatValues) PaneLeft() (int, bool) { return v.values.getInt("pane_left") }
@@ -1230,6 +1236,9 @@ func (p Pane) KeyMode() (string, bool) { return p.formats.getString("pane_key_mo
 
 // Last returns tmux #{pane_last} as bool from this Pane's materialized pane-scoped fields.
 func (p Pane) Last() (bool, bool) { return p.formats.getBool("pane_last") }
+
+// LastOutputTime returns tmux #{pane_last_output_time} as time.Time from this Pane's materialized pane-scoped fields (tmux 3.8 or later).
+func (p Pane) LastOutputTime() (time.Time, bool) { return p.formats.getTime("pane_last_output_time") }
 
 // Left returns tmux #{pane_left} as int from this Pane's materialized pane-scoped fields.
 func (p Pane) Left() (int, bool) { return p.formats.getInt("pane_left") }
