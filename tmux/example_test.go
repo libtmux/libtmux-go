@@ -442,6 +442,41 @@ func ExampleServer_CheckAlive() {
 	// absent: true
 }
 
+func ExampleServer_PinDaemon() {
+	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
+	defer cancel()
+	server, err := tmux.NewServer(tmux.ServerOptions{
+		SocketName: "libtmux-go-example-pin-daemon",
+	})
+	if err != nil {
+		fmt.Println("server:", err)
+		return
+	}
+	defer killExampleServer(server)
+	if _, err := server.NewSession(
+		ctx,
+		tmux.NewSessionRequest{Name: "review"},
+	); err != nil {
+		fmt.Println("create session:", err)
+		return
+	}
+
+	pinned, release, err := server.PinDaemon(ctx)
+	if err != nil {
+		fmt.Println("pin daemon:", err)
+		return
+	}
+	defer func() { _ = release() }()
+	session, err := pinned.SessionByName(ctx, "review")
+	if err != nil {
+		fmt.Println("look up session:", err)
+		return
+	}
+	name, _ := session.Name()
+	fmt.Println(name)
+	// Output: review
+}
+
 func ExampleDisplayMessageRequest() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
