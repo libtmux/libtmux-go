@@ -77,8 +77,9 @@ def test_run_writes_the_failure_and_peak_reports(
     monkeypatch.setattr(stress, "sample", lambda: next(samples))
     monkeypatch.setattr(stress, "pty_limit", lambda: "512")
 
-    summary = stress.run(tmp_path, "Linux, local", 2, ("mcp",), {})
+    summary, failed = stress.run(tmp_path, "Linux, local", 2, ("mcp",), {})
 
+    assert failed
     with (tmp_path / "stress-failures.csv").open(newline="", encoding="utf-8") as handle:
         assert list(csv.DictReader(handle)) == [
             {
@@ -114,8 +115,9 @@ def test_module_timeout_is_reported_after_a_test_failure(
     monkeypatch.setattr(stress, "sample", lambda: (0, 0))
     monkeypatch.setattr(stress, "pty_limit", lambda: "")
 
-    summary = stress.run(tmp_path, "Linux", 2, ("mcp",), {})
+    summary, failed = stress.run(tmp_path, "Linux", 2, ("mcp",), {})
 
+    assert failed
     with (tmp_path / "stress-failures.csv").open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
     assert [(row["test"], row["failed"], row["planned_repetitions"]) for row in rows] == [
@@ -125,32 +127,80 @@ def test_module_timeout_is_reported_after_a_test_failure(
     assert "| mcp (module timeout) | 2 | 2 |" in summary
 
 
-def test_interrupted_command_leaves_its_completed_module_reports(tmp_path: Path) -> None:
+def stress_environ(tmp_path: Path, go_script: str) -> dict[str, str]:
     go = tmp_path / "go"
-    go.write_text(
-        "#!/bin/sh\n"
+    go.write_text("#!/bin/sh\n" + go_script, encoding="utf-8")
+    go.chmod(0o700)
+    tmux = tmp_path / "tmux"
+    tmux.write_text("#!/bin/sh\nprintf 'tmux 3.8\\n'\n", encoding="utf-8")
+    tmux.chmod(0o700)
+    return os.environ | {
+        "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"],
+        "LIBTMUX_TEST_TMUX": str(tmux),
+        "LIBTMUX_STRESS_MODULES": "mcp",
+        "LIBTMUX_STRESS_REPEAT": "2",
+        "LIBTMUX_STRESS_OUT": str(tmp_path / "reports"),
+        "LIBTMUX_STRESS_LABEL": "fixture",
+        "TMUX_TMPDIR": str(tmp_path / "sockets"),
+        "GITHUB_STEP_SUMMARY": str(tmp_path / "summary.md"),
+    }
+
+
+@pytest.mark.parametrize(("first_action", "expected_status"), [("fail", 1), ("pass", 0)])
+def test_cli_reports_all_repetitions_before_exiting(
+    tmp_path: Path, first_action: str, expected_status: int
+) -> None:
+    first = json.dumps(
+        {"Action": first_action, "Package": "api", "Test": "TestWait", "Elapsed": 2.5}
+    )
+    environ = stress_environ(
+        tmp_path,
+        'if [ ! -f "$STRESS_TEST_STARTED" ]; then\n'
+        '    : > "$STRESS_TEST_STARTED"\n'
+        f"    printf '%s\\n' '{first}'\n"
+        f"    exit {expected_status}\n"
+        "fi\n"
+        """printf '%s\\n' '{"Action":"pass","Package":"api","Test":"TestWait","Elapsed":4.25}'\n""",
+    ) | {"STRESS_TEST_STARTED": str(tmp_path / "first-repetition")}
+
+    result = subprocess.run(
+        [sys.executable, stress.__file__],
+        env=environ,
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+
+    reports = tmp_path / "reports"
+    with (reports / "stress-events.jsonl").open(encoding="utf-8") as handle:
+        events = [json.loads(line) for line in handle]
+    assert [(event["rep"], event["Action"]) for event in events] == [(1, first_action), (2, "pass")]
+    with (reports / "stress-runs.csv").open(newline="", encoding="utf-8") as handle:
+        assert [row["repetition"] for row in csv.DictReader(handle)] == ["1", "2"]
+    failures = [("api TestWait", "1", "2")] if first_action == "fail" else []
+    with (reports / "stress-failures.csv").open(newline="", encoding="utf-8") as handle:
+        assert [
+            (row["test"], row["failed"], row["planned_repetitions"])
+            for row in csv.DictReader(handle)
+        ] == failures
+    assert (tmp_path / "summary.md").read_text(encoding="utf-8") == result.stdout
+    assert result.returncode == expected_status, result.stderr
+
+
+def test_interrupted_command_leaves_its_completed_module_reports(tmp_path: Path) -> None:
+    ready = tmp_path / "second-module"
+    directory = tmp_path / "reports"
+    environ = stress_environ(
+        tmp_path,
         'if [ "${PWD##*/}" = mcp ]; then\n'
         """    printf '%s\\n' '{"Action":"fail","Package":"api","Test":"TestWait","Elapsed":2.5}'\n"""
         "    exit 1\n"
         "fi\n"
         ': > "$STRESS_TEST_READY"\n'
         "sleep 15\n",
-        encoding="utf-8",
-    )
-    go.chmod(0o700)
-    tmux = tmp_path / "tmux"
-    tmux.write_text("#!/bin/sh\nprintf 'tmux 3.8\\n'\n", encoding="utf-8")
-    tmux.chmod(0o700)
-    ready = tmp_path / "second-module"
-    directory = tmp_path / "reports"
-    environ = os.environ | {
-        "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"],
-        "LIBTMUX_TEST_TMUX": str(tmux),
+    ) | {
         "LIBTMUX_STRESS_MODULES": "mcp workspace",
-        "LIBTMUX_STRESS_REPEAT": "2",
-        "LIBTMUX_STRESS_OUT": str(directory),
-        "LIBTMUX_STRESS_LABEL": "fixture",
-        "TMUX_TMPDIR": str(tmp_path / "sockets"),
         "STRESS_TEST_READY": str(ready),
     }
     with subprocess.Popen(

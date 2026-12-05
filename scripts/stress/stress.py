@@ -206,7 +206,7 @@ def run(
     repetitions: int,
     modules: Sequence[str],
     environ: Mapping[str, str],
-) -> str:
+) -> tuple[str, bool]:
     directory.mkdir(parents=True, exist_ok=True)
     limit = pty_limit()
     reports = Reports()
@@ -256,7 +256,7 @@ def run(
             runs_writer.writerow((label, *row, limit))
             runs_file.flush()
 
-    return "\n\n".join(
+    summary = "\n\n".join(
         (
             f"### Real-tmux suites on {label}, {repetitions} repetitions",
             table(("Test", "Failed", "Of"), failures) if failures else "No test failed.",
@@ -277,6 +277,7 @@ def run(
             table(("Slowest test", "Longest seconds"), slowest[:10]),
         )
     )
+    return summary, bool(failures)
 
 
 def main() -> int:
@@ -304,7 +305,7 @@ def main() -> int:
     environ["TMUX_TMPDIR"] = environ.get("TMUX_TMPDIR") or "/tmp/libtmux-go-stress"
     try:
         Path(environ["TMUX_TMPDIR"]).mkdir(parents=True, exist_ok=True)
-        summary = run(directory, label, repetitions, modules, environ)
+        summary, failed = run(directory, label, repetitions, modules, environ)
         print(summary)
         if summary_path := environ.get("GITHUB_STEP_SUMMARY"):
             with Path(summary_path).open("a", encoding="utf-8") as handle:
@@ -312,7 +313,7 @@ def main() -> int:
     except (OSError, subprocess.SubprocessError) as error:
         print(f"stress: {error}", file=sys.stderr)
         return 1
-    return 0
+    return int(failed)
 
 
 if __name__ == "__main__":
