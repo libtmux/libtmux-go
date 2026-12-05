@@ -76,10 +76,6 @@ an existing server. For example, `planned-build` creates a session named
 global `status` option and `client-attached` hook on the selected server.
 Set `TMUX_TMPDIR` to a fresh directory to isolate a named-socket run.
 
-- `quickstart` and `fast-path` own new temporary socket directories.
-- Other programs use dedicated socket names: choose an unused name before
-  running one, since an existing server on that socket can be modified or
-  killed.
 - `any-slice` needs no tmux, and `testing-a-program` is a test, which runs in a
   server the test harness owns.
 
