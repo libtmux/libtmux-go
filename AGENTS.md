@@ -37,6 +37,7 @@ subprocess transport, the checked-in generators, and `internal/integration`.
   [.github/SCRIPTS.md](.github/SCRIPTS.md)
 - Building, testing, linting, the Go floor, the tmux matrix, and pull requests:
   [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md)
+- Design, planning, and pull request review decisions: [REVIEW.md](REVIEW.md)
 - Anything under `mcp/`: [mcp/AGENTS.md](mcp/AGENTS.md)
 - Reporting or assessing a vulnerability:
   [`libtmux/.github/SECURITY.md`](https://github.com/libtmux/.github/blob/main/SECURITY.md)
