@@ -668,11 +668,6 @@ func commandFailure(operation string, result tmux.CommandResult) error {
 	return harnessFailure(operation, cause)
 }
 
-// daemonDeathWait bounds how long cleanup waits for a daemon to exit after
-// kill-server. Tests that make kill-server fail shorten it, since expiry is
-// what they exercise.
-var daemonDeathWait = hangguard.Wait
-
 func cleanupServer(record *serverRecord) error {
 	if record.daemonStopped {
 		return removeServerArtifacts(record)
@@ -688,7 +683,12 @@ func cleanupServer(record *serverRecord) error {
 	record.pid = currentPID
 
 	result := runCleanupCommand(record.server, "kill-server")
-	if !waitForProcessDeath(currentPID, time.Now().Add(daemonDeathWait)) {
+	wait := hangguard.Wait
+	// A lost reply can follow a delivered kill.
+	if result.ExitCode > 0 && !serverUnavailable(result) {
+		wait = cleanupTimeout
+	}
+	if !waitForProcessDeath(currentPID, time.Now().Add(wait)) {
 		return errors.Join(
 			commandFailure("kill-server", result),
 			harnessFailure("stop tmux server", errInvalidHarnessState),
