@@ -641,3 +641,131 @@ func TestCommandMetadataAndDocumentation(t *testing.T) {
 		}
 	}
 }
+
+func TestParseDirectCommand(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name string
+		line string
+		want []string
+	}{
+		{"unquoted_redirection", "python3 record.py first 10<input last", []string{"python3", "record.py", "first", "10<input", "last"}},
+		{"quoted_redirection", "python3 record.py first '10<input' last", []string{"python3", "record.py", "first", "10<input", "last"}},
+		{"empty_double_quoted", `python3 record.py first "" last`, []string{"python3", "record.py", "first", "", "last"}},
+		{"empty_single_quoted", "python3 record.py first '' last", []string{"python3", "record.py", "first", "", "last"}},
+		{"adjacent_empty_quotes", `cmd foo""bar`, []string{"cmd", "foobar"}},
+		{"unquoted_escapes", `cmd a\ b c\td`, []string{"cmd", "a b", "ctd"}},
+		{"double_quoted_escapes", `cmd "a\tb" "a\"b" "a\\b" "a\$b"`, []string{"cmd", `a\tb`, `a"b`, `a\b`, `a\$b`}},
+		{"single_quoted_escapes", `cmd 'a\tb' 'a\b'`, []string{"cmd", `a\tb`, `a\b`}},
+		{"shell_operators_literal", "cmd a)b (c) a;b a|b #tag", []string{"cmd", "a)b", "(c)", "a;b", "a|b", "#tag"}},
+		{"whitespace_only", "   \t\n  ", nil},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := parseDirectCommand(test.line)
+			if err != nil {
+				t.Fatalf("parseDirectCommand(%q) error = %v", test.line, err)
+			}
+			if !slices.Equal(got, test.want) {
+				t.Fatalf("parseDirectCommand(%q) = %q, want %q", test.line, got, test.want)
+			}
+		})
+	}
+
+	for _, invalid := range []string{
+		"cmd 'unterminated",
+		`cmd "unterminated`,
+		`cmd trailing\`,
+		`cmd "trailing\`,
+	} {
+		if got, err := parseDirectCommand(invalid); err == nil {
+			t.Fatalf("parseDirectCommand(%q) = %q, want error", invalid, got)
+		}
+	}
+}
+
+func TestDirectCommandArgvPreservesRedirectionAndEmptyArgs(t *testing.T) {
+	dir := t.TempDir()
+	workspace := filepath.Join(dir, "project.yaml")
+	if err := os.WriteFile(workspace, []byte("session_name: sample\nwindows:\n  - panes: [blank]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	record := filepath.Join(dir, "recorded.txt")
+	recorder := filepath.Join(dir, "record.sh")
+	script := "#!/bin/sh\n: > " + strconv.Quote(record) + "\nfor a in \"$@\"; do\n  printf 'arg:%s\\n' \"$a\" >> " + strconv.Quote(record) + "\ndone\nexit \"${RECORD_EXIT:-0}\"\n"
+	if err := os.WriteFile(recorder, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	readRecorded := func(t *testing.T) []string {
+		t.Helper()
+		data, err := os.ReadFile(record)
+		if err != nil {
+			t.Fatal(err)
+		}
+		lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+		got := make([]string, 0, len(lines))
+		for _, line := range lines {
+			arg, ok := strings.CutPrefix(line, "arg:")
+			if !ok {
+				t.Fatalf("unexpected recorder line %q in %q", line, string(data))
+			}
+			got = append(got, arg)
+		}
+		return got
+	}
+
+	for _, tc := range []struct {
+		name string
+		args string
+		want []string
+	}{
+		{"unquoted_redirection", "first 10<input last", []string{"first", "10<input", "last"}},
+		{"quoted_redirection", "first '10<input' last", []string{"first", "10<input", "last"}},
+		{"empty_argument", `first "" last`, []string{"first", "", "last"}},
+	} {
+		t.Run("edit/"+tc.name, func(t *testing.T) {
+			_ = os.Remove(record)
+			t.Setenv("RECORD_EXIT", "0")
+			t.Setenv("EDITOR", recorder+" "+tc.args)
+			code, _, diagnostic := invoke(t, "edit", workspace, "--json")
+			if code != 0 || diagnostic != "" {
+				t.Fatalf("edit failed: code=%d diagnostic=%q", code, diagnostic)
+			}
+			want := append(slices.Clone(tc.want), workspace)
+			if got := readRecorded(t); !slices.Equal(got, want) {
+				t.Fatalf("edit argv = %q, want %q", got, want)
+			}
+		})
+
+		t.Run("before_script/"+tc.name, func(t *testing.T) {
+			_ = os.Remove(record)
+			t.Setenv("RECORD_EXIT", "23")
+			doc, err := json.Marshal(document{
+				"session_name":  "sample",
+				"before_script": recorder + " " + tc.args,
+				"windows":       []any{document{"panes": []any{nil}}},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			docPath := filepath.Join(dir, "before-"+tc.name+".json")
+			if err := os.WriteFile(docPath, doc, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			code, out, diagnostic := invoke(t, "load", docPath, "-d", "--yes", "--json")
+			if code != 1 || !strings.Contains(diagnostic, "script_failed") {
+				t.Fatalf("load before_script: code=%d out=%q diagnostic=%q", code, out, diagnostic)
+			}
+			if got := readRecorded(t); !slices.Equal(got, tc.want) {
+				t.Fatalf("before_script argv = %q, want %q", got, tc.want)
+			}
+		})
+	}
+
+	t.Setenv("EDITOR", recorder+" 'unterminated")
+	code, out, diagnostic := invoke(t, "edit", workspace, "--json")
+	if code != 2 || out != "" || !strings.Contains(diagnostic, "EDITOR") {
+		t.Fatalf("malformed EDITOR: code=%d out=%q diagnostic=%q", code, out, diagnostic)
+	}
+}

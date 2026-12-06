@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
-	"github.com/mattn/go-shellwords"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -420,7 +419,7 @@ func normalizeDocument(doc document, base string, lines sourceLines) (loadPlan, 
 		plan.ScriptDirectory = plan.Directory
 	}
 	if script := expand(textValue(doc["before_script"])); script != "" && !plan.Bridge {
-		plan.BeforeScript, err = shellwords.Parse(script)
+		plan.BeforeScript, err = parseDirectCommand(script)
 		if err != nil {
 			return plan, lines.at("before_script", fmt.Errorf("before_script: %w", err))
 		}
