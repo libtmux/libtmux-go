@@ -237,7 +237,7 @@ queue, so a hook selecting or adding another pane does not transfer ownership.
 These methods require `program-lifetime`, qualified on tmux 3.8. Retention and
 exit signaling are armed before launch. Launch and a pending `pane-created`
 event waiter share one daemon command group. A later respawn consumes that
-waiter. Cleanup, termination and keyboard input must consume the still-pending
+waiter. Pane removal, termination and keyboard input consume the still-pending
 waiter in the same command group as the operation, so a client-side check does
 not authorize a later effect. `program-argv` records the independently
 available literal-argument primitive at the supported core floor; it alone
@@ -256,12 +256,14 @@ lanes, so waiting cannot occupy the lane needed for input or `Kill`.
 Closing the connection ends observation; it does not prove application exit.
 
 A canceled `Wait` leaves the owner available for another wait. `RunProgram`
-attempts bounded pane cleanup on cancellation or error, regardless of `Keep`,
-and returns cleanup failures alongside the primary error. Closing the pane's
-PTY does not prove application exit: even the main process may survive if it
-ignores terminal hangup. Use `StartProgram`, explicit `Kill`, and `Wait` when
-the main process's exit must be observed. `Keep` retains a
-completed pane and releases its witness. Cleanup removes only the owned pane,
+attempts bounded pane cleanup after a failed startup or an interrupted wait
+before completion, regardless of `Keep`. Once completion starts, `Keep`
+retains the pane. Completion releases observation even if capture or pane
+removal fails. A removal error names the pane and accompanies the primary
+error. An application may survive
+closing the pane's terminal if it ignores terminal hangup. Use `StartProgram`,
+explicit `Kill`, and `Wait` to observe the main process's exit.
+Cleanup removes only the owned pane,
 preserving panes others added to its window; the window disappears when its
 last pane is removed. `Running.SendKeys`, `SendKeySequence`, `Enter` and
 `Writer` preserve input ownership. Client key-table routing is rejected.

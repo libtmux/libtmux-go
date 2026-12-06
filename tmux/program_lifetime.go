@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -24,8 +25,11 @@ type programLifetime struct {
 	session  Session
 	pane     Pane
 	gate     chan struct{}
-	current  *programWitness
 	birthPID string
+
+	witnessMu     sync.Mutex
+	current       *programWitness
+	stopOperation context.CancelFunc
 }
 
 func openProgramWitness(ctx context.Context, session Session, pane Pane, launch [][]string) (*programWitness, error) {
@@ -135,15 +139,48 @@ func (l *programLifetime) acquire(ctx context.Context) error {
 	}
 }
 
+func (l *programLifetime) activeWitness() *programWitness {
+	l.witnessMu.Lock()
+	defer l.witnessMu.Unlock()
+	return l.current
+}
+
+func (l *programLifetime) replaceWitness(old, next *programWitness) bool {
+	l.witnessMu.Lock()
+	defer l.witnessMu.Unlock()
+	if l.current != old {
+		return false
+	}
+	l.current = next
+	return true
+}
+
+// release ends observation of a kept pane without waiting for the command
+// gate. An in-flight operation cannot adopt a successor after retirement.
+func (l *programLifetime) release() error {
+	l.witnessMu.Lock()
+	witness, stop := l.current, l.stopOperation
+	l.current = nil
+	l.witnessMu.Unlock()
+	if stop != nil {
+		stop()
+	}
+	if witness == nil {
+		return nil
+	}
+	return witness.close()
+}
+
 func (l *programLifetime) changed(ctx context.Context) (<-chan struct{}, error) {
 	if err := l.acquire(ctx); err != nil {
 		return nil, err
 	}
 	defer func() { <-l.gate }()
-	if l.current == nil {
+	witness := l.activeWitness()
+	if witness == nil {
 		return nil, ErrProgramReplaced
 	}
-	return l.current.finished, nil
+	return witness.finished, nil
 }
 
 func (l *programLifetime) check(ctx context.Context) error {
@@ -151,19 +188,23 @@ func (l *programLifetime) check(ctx context.Context) error {
 		return err
 	}
 	defer func() { <-l.gate }()
-	if l.current == nil {
+	witness := l.activeWitness()
+	if witness == nil {
 		return ErrProgramReplaced
 	}
-	pending, err := l.current.pending(ctx, l.session.server)
+	pending, err := witness.pending(ctx, l.session.server)
 	if err != nil || !pending {
 		if err == nil {
 			err = ErrProgramReplaced
 		}
 		if errors.Is(err, ErrProgramReplaced) {
-			err = errors.Join(err, l.current.close())
-			l.current = nil
+			l.replaceWitness(witness, nil)
+			err = errors.Join(err, witness.close())
 		}
 		return err
+	}
+	if l.activeWitness() != witness {
+		return ErrProgramReplaced
 	}
 	return nil
 }
@@ -173,25 +214,37 @@ func (l *programLifetime) operation(ctx context.Context, rollover bool, argument
 		return CommandResult{}, err
 	}
 	defer func() { <-l.gate }()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	l.witnessMu.Lock()
 	old := l.current
+	if old != nil {
+		l.stopOperation = cancel
+	}
+	l.witnessMu.Unlock()
 	if old == nil {
 		return CommandResult{}, ErrProgramReplaced
 	}
+	defer func() {
+		l.witnessMu.Lock()
+		l.stopOperation = nil
+		l.witnessMu.Unlock()
+	}()
 	select {
 	case <-old.finished:
-		l.current = nil
+		l.replaceWitness(old, nil)
 		return CommandResult{}, errors.Join(ErrProgramReplaced, old.err, old.close())
 	default:
 	}
 	var next *programWitness
+	adopted := false
 	if rollover {
-		var err error
 		next, err = openProgramWitness(ctx, l.session, l.pane, nil)
 		if err != nil {
 			return CommandResult{}, err
 		}
 		defer func() {
-			if l.current != next {
+			if !adopted {
 				err = errors.Join(err, next.close())
 			}
 		}()
@@ -199,10 +252,12 @@ func (l *programLifetime) operation(ctx context.Context, rollover bool, argument
 	if err := ctx.Err(); err != nil {
 		return CommandResult{}, err
 	}
-	// Dispatch can consume old even when the caller gets no reply. Keep next
-	// private until tmux confirms the handoff and next still observes the pane.
-	l.current = nil
-	defer func() { err = errors.Join(err, old.close()) }()
+	// Dispatch can consume old even when the caller gets no reply. Retire it
+	// unless the guarded command confirms the handoff to a pending successor.
+	defer func() {
+		l.replaceWitness(old, nil)
+		err = errors.Join(err, old.close())
+	}()
 	condition := "#{==:#{window_id}," + l.pane.windowID.String() + "}"
 	consume := []string{"wait-for", "-E", "-w", old.client.clientName.String(), "pane-created"}
 	if next == nil {
@@ -221,7 +276,10 @@ func (l *programLifetime) operation(ctx context.Context, rollover bool, argument
 	if err != nil || !pending {
 		return result, errors.Join(ErrProgramReplaced, err)
 	}
-	l.current = next
+	adopted = l.replaceWitness(old, next)
+	if !adopted {
+		return result, ErrProgramReplaced
+	}
 	return result, nil
 }
 
@@ -270,7 +328,9 @@ func (l *programLifetime) launch(ctx context.Context, arguments []string) (Pane,
 		}
 		observeCommand(observer, arguments, started, CommandTransportConnection, exitCode, err)
 	}
+	l.witnessMu.Lock()
 	l.current = witness
+	l.witnessMu.Unlock()
 	if witness != nil {
 		l.birthPID = ""
 	}

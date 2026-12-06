@@ -172,8 +172,10 @@ func waitForRun(ctx context.Context, running *Running, err error) (RunResult, er
 // results; terminal stdout and stderr are merged. Capture and stream limits
 // are those of [RunResult] and [Running.StreamTo].
 //
-// Cancellation attempts bounded pane/PTY cleanup; an application that ignores
-// terminal hangup may survive. Use [Session.StartProgram], [Running.Kill] and
+// Failed startup and an interrupted wait before completion attempt bounded
+// pane cleanup. Once completion starts, [RunOptions.Keep] retains the pane
+// even if capture fails. An application that ignores terminal hangup may
+// survive cleanup. Use [Session.StartProgram], [Running.Kill] and
 // [Running.Wait] to observe the main process's exit. Cleanup refuses a changed
 // generation with [ErrProgramReplaced], preserving the replacement.
 // A partial result identifies the intended pane for inspection after failure.
@@ -391,8 +393,8 @@ func (r *Running) Pane() Pane {
 // StartProgram removes its owned pane, preserving panes added by others.
 // A command whose process tmux never reaps has no outcome to report, and
 // Wait ends with [ErrOutcomeUnrecorded] rather than the zero status that would
-// make a failed command look successful. A window removal failure names the
-// window ID and is joined to any error from reading the outcome.
+// make a failed command look successful. A removal failure names the window
+// or owned pane ID and is joined to any error from reading the outcome.
 //
 // Wait may be called more than once and concurrently; every call observes the
 // same completion. The outcome is read once, as soon as any call sees the
@@ -678,17 +680,20 @@ func (r *Running) askForAReap(ctx context.Context) {
 	_, _ = r.session.server.Cmd(ctx, "run-shell", "-b", "true")
 }
 
-// finish reads the command's outcome after tmux has signaled its pane-died
-// hook and removes the window unless Keep was set. A Keep'd window that Start
-// piped for compatibility keeps that pipe only until here: its job is done
-// once the outcome is read, and a caller can hold the window indefinitely.
+// finish reads the outcome after the pane-died hook. It retires managed
+// observation and removes the pane from StartProgram or the window from Start
+// unless Keep was set. A kept window loses any compatibility pipe from Start.
 func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 	defer func() {
-		if errors.Is(outcome.err, ErrProgramReplaced) {
-			return
-		}
-		if r.keep && r.lifetime != nil {
-			_, outcome.cleanupErr = r.lifetime.operation(ctx, false)
+		if r.lifetime != nil {
+			if !r.keep && !errors.Is(outcome.err, ErrProgramReplaced) {
+				cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+				defer cancel()
+				if err := r.remove(cleanupCtx); err != nil {
+					outcome.cleanupErr = fmt.Errorf("remove pane %s: %w", r.pane.ID(), err)
+				}
+			}
+			outcome.cleanupErr = errors.Join(outcome.cleanupErr, r.lifetime.release())
 			return
 		}
 		if r.keep {
@@ -699,14 +704,6 @@ func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 				stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
 				defer cancel()
 				_ = r.pane.Pipe(stopCtx, PipePaneRequest{})
-			}
-			return
-		}
-		if r.lifetime != nil {
-			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
-			defer cancel()
-			if err := r.remove(cleanupCtx); err != nil {
-				outcome.cleanupErr = fmt.Errorf("remove pane: %w", err)
 			}
 			return
 		}
@@ -861,8 +858,7 @@ func (r *Running) StreamTo(
 func (r *Running) Kill(ctx context.Context) error {
 	if r.lifetime != nil {
 		if r.exited.Load() {
-			outcome := r.outcome()
-			return withRunCleanupError(outcome.err, outcome.cleanupErr)
+			return nil
 		}
 		_, err := r.lifetime.operation(ctx, true, "run-shell", "-b", "-t", r.pane.ID().String(), "--", `[ -n "#{pane_pid}" ] && kill -s KILL -- -#{pane_pid} 2>/dev/null; true`)
 		return err

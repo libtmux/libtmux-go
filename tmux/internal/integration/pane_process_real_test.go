@@ -732,6 +732,23 @@ func TestManagedProgramBirthPreservesHookPanes(t *testing.T) {
 }
 
 func TestManagedProgramCaptureFailureKeepsItsCause(t *testing.T) {
+	for _, trial := range []struct {
+		name string
+		keep bool
+		kill bool
+	}{
+		{name: "remove"},
+		{name: "keep", keep: true},
+		{name: "kill-after-wait", keep: true, kill: true},
+	} {
+		t.Run(trial.name, func(t *testing.T) {
+			testManagedProgramCaptureFailure(t, trial.keep, trial.kill)
+		})
+	}
+}
+
+func testManagedProgramCaptureFailure(t *testing.T, keep, kill bool) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
 	base := tmuxtest.NewServer(ctx, t)
@@ -757,16 +774,138 @@ func TestManagedProgramCaptureFailureKeepsItsCause(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, runErr := sessions[0].RunProgram(ctx, "sh", []string{"-c", "exit 7"}, tmux.RunOptions{})
+	options := tmux.RunOptions{Keep: keep}
+	var result tmux.RunResult
+	var runErr error
+	if kill {
+		running, err := sessions[0].StartProgram(ctx, "sh", []string{"-c", "exit 7"}, options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, runErr = running.Wait(ctx)
+		if err := running.Kill(ctx); err != nil {
+			t.Errorf("Kill after completed capture failure = %v, want nil", err)
+		}
+	} else {
+		result, runErr = sessions[0].RunProgram(ctx, "sh", []string{"-c", "exit 7"}, options)
+	}
 	if result.Pane == "" || result.Status != 7 || !errors.Is(runErr, os.ErrNotExist) {
 		t.Fatalf("result after failed capture = %#v, %v", result, runErr)
 	}
 	after, err := server.Windows(ctx)
-	if err != nil || len(after) != len(before) {
+	wantWindows := len(before)
+	if keep {
+		wantWindows++
+	}
+	if err != nil || len(after) != wantWindows {
 		t.Fatalf("windows after failed capture = %v, %v; before = %v", after, err, before)
 	}
 	if errors.Is(runErr, tmux.ErrProgramReplaced) {
 		t.Fatalf("successful owned cleanup added a generation-loss error: %v", runErr)
+	}
+}
+
+//libtmux:real-tmux
+func TestManagedProgramReleasesWitnessAfterCaptureTimeout(t *testing.T) {
+	for _, keep := range []bool{true, false} {
+		t.Run("keep="+strconv.FormatBool(keep), func(t *testing.T) {
+			testManagedProgramCaptureTimeout(t, keep)
+		})
+	}
+}
+
+func testManagedProgramCaptureTimeout(t *testing.T, keep bool) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	base := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, base, "3.8")
+	realBinary, err := exec.LookPath("tmux")
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	proxy := filepath.Join(directory, "tmux")
+	started := filepath.Join(directory, "capture-started")
+	inputStarted := filepath.Join(directory, "input-started")
+	if err := os.WriteFile(proxy, []byte(`#!/bin/sh
+for argument do
+    case "$argument" in
+        capture-pane)
+            printf started > "$LT_CAPTURE_STARTED"
+            exec sleep 30
+            ;;
+        __libtmux_program_moved_*)
+            [ -f "$LT_CAPTURE_STARTED" ] || continue
+            printf started > "$LT_INPUT_STARTED"
+            exec sleep 30
+            ;;
+    esac
+done
+exec "$LT_REAL_TMUX" "$@"
+`), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	server, err := tmux.NewServer(tmux.ServerOptions{
+		Binary: proxy, SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(),
+		ProcessEnvironment: append(base.ProcessEnvironment(), "LT_REAL_TMUX="+realBinary,
+			"LT_CAPTURE_STARTED="+started, "LT_INPUT_STARTED="+inputStarted),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions = %v, %v", sessions, err)
+	}
+	before, err := base.Clients(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	running, err := sessions[0].StartProgram(ctx, "sh", []string{"-c", "exit 7"}, tmux.RunOptions{Keep: keep})
+	if err != nil {
+		t.Fatal(err)
+	}
+	waited := make(chan error, 1)
+	go func() {
+		_, err := running.Wait(ctx)
+		waited <- err
+	}()
+	waitForProcessFile(ctx, t, started)
+	inputCtx, stopInput := context.WithCancel(ctx)
+	defer stopInput()
+	sent := make(chan error, 1)
+	go func() { sent <- running.Enter(inputCtx) }()
+	waitForProcessFile(ctx, t, inputStarted)
+	waitErr := <-waited
+	if !errors.Is(waitErr, context.DeadlineExceeded) || !errors.Is(waitErr, tmux.ErrOutcomeUnknown) ||
+		errors.Is(waitErr, tmux.ErrProgramReplaced) {
+		t.Fatalf("Wait after capture timeout = %v", waitErr)
+	}
+	paneID := running.Pane().ID().String()
+	if !keep && !strings.Contains(waitErr.Error(), "remove pane "+paneID+": context deadline exceeded") {
+		t.Errorf("cleanup error did not name the owned pane: %v", waitErr)
+	}
+	select {
+	case err := <-sent:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("pending input during retirement = %v, want cancellation", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Error("completion did not cancel in-flight input")
+		stopInput()
+		<-sent
+	}
+	after, err := base.Clients(ctx)
+	if err != nil || len(after) != len(before) {
+		t.Errorf("clients after capture timeout = %v, %v; before = %v", after, err, before)
+	}
+	pane, err := running.Pane().Refresh(ctx)
+	if status, ok := pane.DeadStatus(); err != nil || !ok || status != 7 {
+		t.Errorf("remaining pane's exit status = %d, %t, %v; want 7", status, ok, err)
+	}
+	if err := running.Enter(ctx); !errors.Is(err, tmux.ErrProgramReplaced) {
+		t.Errorf("Enter after timed-out completion = %v, want ErrProgramReplaced", err)
 	}
 }
 
