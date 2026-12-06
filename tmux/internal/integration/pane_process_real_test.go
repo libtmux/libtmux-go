@@ -730,3 +730,42 @@ func TestManagedProgramBirthPreservesHookPanes(t *testing.T) {
 		})
 	}
 }
+
+func TestManagedProgramCaptureFailureKeepsItsCause(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	base := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, base, "3.8")
+	missing := filepath.Join(t.TempDir(), "missing")
+	server, err := tmux.NewServer(tmux.ServerOptions{
+		SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(),
+		ProcessEnvironment: base.ProcessEnvironment(),
+		CommandObserver: func(trace tmux.CommandTrace) {
+			if trace.Subcommand == "respawn-pane" && trace.Err == nil {
+				t.Setenv("TMPDIR", missing)
+			}
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions = %v, %v", sessions, err)
+	}
+	before, err := server.Windows(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, runErr := sessions[0].RunProgram(ctx, "sh", []string{"-c", "exit 7"}, tmux.RunOptions{})
+	if result.Pane == "" || result.Status != 7 || !errors.Is(runErr, os.ErrNotExist) {
+		t.Fatalf("result after failed capture = %#v, %v", result, runErr)
+	}
+	after, err := server.Windows(ctx)
+	if err != nil || len(after) != len(before) {
+		t.Fatalf("windows after failed capture = %v, %v; before = %v", after, err, before)
+	}
+	if errors.Is(runErr, tmux.ErrProgramReplaced) {
+		t.Fatalf("successful owned cleanup added a generation-loss error: %v", runErr)
+	}
+}

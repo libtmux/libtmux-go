@@ -152,6 +152,10 @@ func waitForRun(ctx context.Context, running *Running, err error) (RunResult, er
 		if result.Pane == "" {
 			result = RunResult{Status: -1, Pane: running.pane.ID()}
 		}
+		// Once completion starts, finish owns removal or witness release.
+		if running.exited.Load() || errors.Is(waitErr, ErrProgramReplaced) {
+			return result, waitErr
+		}
 		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
 		defer cancel()
 		return result, errors.Join(waitErr, running.remove(cleanupCtx))
