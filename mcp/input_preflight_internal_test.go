@@ -965,12 +965,8 @@ func TestConfiguredMembershipResultPaths(t *testing.T) {
 	if err := panes[0].SetOption(ctx, "synchronize-panes", "off", tmux.SetOptionOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	// The refusal keys off the foreground command's basename, not off any real
-	// shell, so name a program that exists everywhere `fish` rather than
-	// depending on fish being installed. It is this test binary, which stays
-	// alive in its fixture mode. A system utility cannot stand in: where the
-	// core utilities are one multi-call program, cat run as fish refuses to
-	// start, and the pane is gone before the case reads it.
+	// Run the test binary as fish. A multicall utility can exit when invoked
+	// under an unfamiliar name.
 	fishDir := t.TempDir()
 	testBinary, err := os.Executable()
 	if err != nil {
@@ -979,17 +975,13 @@ func TestConfiguredMembershipResultPaths(t *testing.T) {
 	if err := os.Symlink(testBinary, filepath.Join(fishDir, "fish")); err != nil {
 		t.Fatal(err)
 	}
-	// tmux does not name the replacement the same way everywhere: Linux
-	// reports the name it was invoked by and macOS the executable behind the
-	// symlink, so the refusal reads "fish" on one and "cat" on the other.
-	// Assert it names whichever tmux reports rather than hard-coding either.
 	var installedShell string
 	instance.runtime.deps.beforeRunDispatch = func(barrierCtx context.Context) error {
 		before, err := panePID(barrierCtx, panes[0])
 		if err != nil {
 			return err
 		}
-		fish := "exec " + filepath.Join(fishDir, "fish")
+		fish := "cd " + shellQuote(fishDir) + " && PATH=. exec fish"
 		if _, respawnErr := panes[0].Respawn(barrierCtx, tmux.RespawnRequest{
 			Command: &fish, Kill: true,
 			Environment: map[string]string{
@@ -1002,11 +994,13 @@ func TestConfiguredMembershipResultPaths(t *testing.T) {
 		if err := waitForPaneReplacement(barrierCtx, panes[0], before); err != nil {
 			return err
 		}
-		// Until the replacement is running, tmux reports its own name for
-		// the pane, which is not the name the refusal will carry.
+		// After exec, tmux can report the symlink or its target.
 		return waitForForeground(barrierCtx, panes[0], func(name string) bool {
+			if name != "fish" && name != filepath.Base(testBinary) {
+				return false
+			}
 			installedShell = name
-			return name != "" && name != "tmux"
+			return true
 		})
 	}
 	_, ran, err = instance.tools.runCommand(callCtx, nil, runCommandInput{
@@ -1023,7 +1017,7 @@ func TestConfiguredMembershipResultPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cat := "exec /bin/cat"
+	cat := "PATH=/bin exec cat"
 	if _, err := panes[0].Respawn(ctx, tmux.RespawnRequest{
 		Command: &cat, Kill: true,
 	}); err != nil {
@@ -1032,11 +1026,15 @@ func TestConfiguredMembershipResultPaths(t *testing.T) {
 	if err := waitForPaneReplacement(ctx, panes[0], beforeCat); err != nil {
 		t.Fatal(err)
 	}
+	if err := waitForForeground(ctx, panes[0], func(name string) bool { return name == "cat" }); err != nil {
+		t.Fatal(err)
+	}
 	instance.runtime.deps.beforeRunDispatch = func(context.Context) error { return nil }
 	_, ran, err = instance.tools.runCommand(callCtx, nil, runCommandInput{
 		PaneID: panes[0].ID().String(), Command: "true", TimeoutSeconds: 1,
 	})
-	if err == nil || !strings.Contains(err.Error(), "POSIX-compatible pane shell") || sendCalls != 0 ||
+	if err == nil || !strings.Contains(err.Error(), "POSIX-compatible pane shell") ||
+		!strings.Contains(err.Error(), "is running cat;") || sendCalls != 0 ||
 		!slices.Equal(ran.ResolvedPaneIDs, []string{panes[0].ID().String()}) {
 		t.Fatalf("unknown foreground run refusal = (%+v, %v, sends=%d)", ran, err, sendCalls)
 	}
