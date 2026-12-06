@@ -166,6 +166,12 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Examples
 
+- `window-rename` reads back the renamed window and verifies its ID. (#286)
+- `window-move` verifies the destination session and index after moving a
+  window. (#286)
+- `layout` and `environment` start private servers and report their socket
+  paths if shutdown fails. `layout` reads back both pane widths, and
+  `environment` prints the window it creates. (#286)
 - A `Session.NewWindow` example uses the returned window ID and
   `Window.Refresh` to recover after cancellation during creation. (#250)
 - Two copies of the `run-to-completion` example can run side by side. Each
