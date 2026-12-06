@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -392,22 +393,19 @@ func TestDiscoveryReprobesWhenItsCandidateDisappears(t *testing.T) {
 func TestToolSurfaceHoldsItsUnboundLeaseThroughTheHandler(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	target, err := tmux.NewServer(tmux.ServerOptions{
-		SocketPath: filepath.Join(t.TempDir(), "runtime-surface-lease.sock"),
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	target := tmuxtest.NewServerWithOptions(ctx, t, tmuxtest.ServerOptions{})
 	runtime := newRuntime(ctx, target)
 	registry := &tools{runtime: runtime}
-	entered := make(chan struct{})
+	entered := make(chan *runtimeAcquisition, 1)
 	finish := make(chan struct{})
+	finishHandler := sync.OnceFunc(func() { close(finish) })
+	defer finishHandler()
 	handler := withRequestRuntime(registry, false, func(
-		_ context.Context,
+		handlerCtx context.Context,
 		_ *sdk.CallToolRequest,
 		_ struct{},
 	) (*sdk.CallToolResult, struct{}, error) {
-		close(entered)
+		entered <- acquiredServerFromContext(handlerCtx)
 		<-finish
 		return nil, struct{}{}, nil
 	})
@@ -416,7 +414,17 @@ func TestToolSurfaceHoldsItsUnboundLeaseThroughTheHandler(t *testing.T) {
 		_, _, handlerErr := handler(ctx, nil, struct{}{})
 		handled <- handlerErr
 	}()
-	<-entered
+	var lease *runtimeAcquisition
+	select {
+	case lease = <-entered:
+	case err := <-handled:
+		t.Fatalf("handler returned before receiving a lease: %v", err)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	if !lease.liveUnbound() {
+		t.Fatal("handler context has no live unbound lease")
+	}
 
 	type createdResult struct {
 		session tmux.Session
@@ -441,9 +449,12 @@ func TestToolSurfaceHoldsItsUnboundLeaseThroughTheHandler(t *testing.T) {
 	if !errors.Is(result.err, context.Canceled) || result.session.ID() != "" {
 		t.Fatalf("canceled create = (%s, %v), want empty session and context canceled", result.session.ID(), result.err)
 	}
-	close(finish)
+	finishHandler()
 	if err := <-handled; err != nil {
 		t.Fatal(err)
+	}
+	if lease.liveUnbound() {
+		t.Error("handler returned with a live unbound lease")
 	}
 	if err := runtime.Close(); err != nil {
 		t.Fatal(err)
