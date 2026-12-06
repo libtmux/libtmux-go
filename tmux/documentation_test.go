@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
 
@@ -188,6 +189,7 @@ func TestPublishedExamplesUsePrivateSockets(t *testing.T) {
 // A reference page listing types and methods with nothing runnable beside them
 // leaves the question it was opened to answer -- what do I write -- unanswered,
 // and nothing about the page says an example was meant to be there.
+// A standalone example must use imports a reader can access from a new module.
 func TestEveryPublicPackageHasAnExample(t *testing.T) {
 	t.Parallel()
 
@@ -210,13 +212,37 @@ func TestEveryPublicPackageHasAnExample(t *testing.T) {
 				if err != nil {
 					t.Fatalf("parse %s: %v", path, err)
 				}
-				examples += len(doc.Examples(file))
+				for _, example := range doc.Examples(file) {
+					examples++
+					checkExampleImports(t, entry.Name(), example)
+				}
 			}
 			if examples == 0 {
 				t.Errorf("%s has no example, so its reference page shows no usage", directory)
 			}
 		})
 	}
+}
+
+func checkExampleImports(t *testing.T, file string, example *doc.Example) {
+	t.Helper()
+	if example.Play == nil {
+		return
+	}
+	ast.Inspect(example.Play, func(node ast.Node) bool {
+		spec, ok := node.(*ast.ImportSpec)
+		if !ok {
+			return true
+		}
+		importPath, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			t.Fatalf("parse import in %s: %v", file, err)
+		}
+		if slices.Contains(strings.Split(importPath, "/"), "internal") {
+			t.Errorf("%s: Example%s renders with internal import %q", file, example.Name, importPath)
+		}
+		return false
+	})
 }
 
 // exampleTestFiles returns every test file in the repository that may declare
@@ -722,7 +748,7 @@ func TestExampleWorkflowsBuildAndRun(t *testing.T) {
 			// leaked never exits, so waiting for the socket to go quiet still
 			// fails on the defect this guards, and stops reporting the
 			// teardown.
-			deadline := time.Now().Add(5 * time.Second)
+			deadline := time.Now().Add(hangguard.Wait)
 			var output []byte
 			for {
 				probe := exec.Command("tmux", "list-sessions")

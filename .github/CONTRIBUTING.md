@@ -343,6 +343,8 @@ The tests in `tmux/internal/generate/docs` hold a page to its source:
   program under `mcp/` or `workspace/` cannot be built that way without the
   network, so a test beside it runs it and compares its output, and this
   check holds it to being a single file.
+- `TestCompleteAPIExamplesRunAlone` runs each `_complete` API reference
+  example in its own module with `go test -count=1 -v example_test.go`.
 - `TestPublishedRegionsCompileAlone` compiles each region alone with its
   `given:` list as its only bindings. A region under `mcp/` or `workspace/`
   is left to that module's suite instead, because compiling it alone would
@@ -407,8 +409,8 @@ at a time with `go fix -<analyzer>` does not.
 ## What CI covers
 
 CI runs Linux, including WSL, and compiles and tests executable lookup on
-Windows. It does not run macOS. macOS is supported on a best-effort basis, and
-CI coverage for it is highly limited.
+Windows. macOS is supported on a best-effort basis. The real-tmux suites run
+weekly on macOS and Ubuntu in the [stress workflow](workflows/stress.yml).
 
 A push or pull request tests the oldest and the newest supported tmux. The
 whole table, tmux master and the refused releases run for a `v*` tag and for a
@@ -502,12 +504,11 @@ reaching for a dependency can never put that dependency in the tmux module's
 
 ## Flaky, or broken?
 
-Some real-tmux tests are load-sensitive. A single failure is worth re-running in
-isolation before blaming a change, and worth investigating rather than shrugging
-at: several have turned out to be real defects in the test. Three signs it is
-the machine and not the code — the failing test moves between runs, the failure
-reads as `no server running` or `WaitDelay expired` rather than a wrong value,
-and the file it is in is not one the change touched.
+Some real-tmux tests are load-sensitive. Rerun a failure in isolation and
+compare the test and its diagnostics across repetitions. If tmux reports
+`no server running`, check whether the fixture started or lost its server.
+
+macOS: see [MACOS_CI.md](MACOS_CI.md).
 
 ## Done means
 

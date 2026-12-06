@@ -97,6 +97,7 @@ import (
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
 )
 
 // ServerOptions configures a harness-owned [tmux.Server]. All inputs are copied
@@ -514,7 +515,7 @@ func newServerWithOptions(
 	if options.InitialSession == nil {
 		return server, record
 	}
-	startupCtx, cancel := context.WithTimeout(ctx, cleanupTimeout)
+	startupCtx, cancel := context.WithTimeout(ctx, hangguard.Wait)
 	defer cancel()
 	_, err = server.NewSession(startupCtx, *options.InitialSession)
 	if err != nil {
@@ -646,7 +647,7 @@ func runCommand(ctx context.Context, server tmux.Server, args ...string) tmux.Co
 }
 
 func runCleanupCommand(server tmux.Server, args ...string) tmux.CommandResult {
-	ctx, cancel := context.WithTimeout(context.Background(), cleanupTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
 	defer cancel()
 	return runCommand(ctx, server, args...)
 }
@@ -682,7 +683,12 @@ func cleanupServer(record *serverRecord) error {
 	record.pid = currentPID
 
 	result := runCleanupCommand(record.server, "kill-server")
-	if !waitForProcessDeath(currentPID, time.Now().Add(cleanupTimeout)) {
+	wait := hangguard.Wait
+	// A lost reply can follow a delivered kill.
+	if result.ExitCode > 0 && !serverUnavailable(result) {
+		wait = cleanupTimeout
+	}
+	if !waitForProcessDeath(currentPID, time.Now().Add(wait)) {
 		return errors.Join(
 			commandFailure("kill-server", result),
 			harnessFailure("stop tmux server", errInvalidHarnessState),

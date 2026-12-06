@@ -66,7 +66,7 @@ func (s *exampleTestServer) close() {
 		s.closeOwned()
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
 	for _, session := range s.sessions {
 		if err := session.Kill(ctx); err != nil {
@@ -459,7 +459,7 @@ func ExampleServer_OpenControl() {
 		return
 	}
 	defer func() {
-		closeCtx, closeCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		closeCtx, closeCancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 		defer closeCancel()
 		_ = client.CloseContext(closeCtx)
 	}()

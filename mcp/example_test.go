@@ -425,7 +425,7 @@ func newExampleServer() (tmux.Server, func(), error) {
 		return tmux.Server{}, nil, errors.Join(err, os.Remove(directory))
 	}
 	return target, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		if err := target.Kill(ctx); err != nil {
 			fmt.Fprintf(

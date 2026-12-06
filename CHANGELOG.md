@@ -58,6 +58,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
   live daemon. Use the alias for the work that must stay on that daemon,
   then call the release function to remove the alias. (#8)
 
+- `Pane.LastOutputTime` reports the last time a pane wrote output on tmux
+  3.8 and later. A pane with no recorded output time returns false. (#38)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
@@ -78,6 +80,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
   executable from `LIBTMUX_TEST_TMUX` before falling back to `LIBTMUX_TMUX` and
   `PATH`. An empty or whitespace-only value counts as unset, and
   `ServerOptions.Binary` still overrides the environment. (#190)
+- Harness cleanup retries an explicit `kill-server` failure after waiting up
+  to three seconds for the daemon to exit. (#38)
 
 ### Development
 
@@ -104,6 +108,12 @@ span modules, such as documentation, CI and release tooling, are listed here.
   arm64 and amd64. (#258)
 - The contributor guide describes how to publish and verify one stable Go
   release note for the three module tags. It includes a v0.1.3 draft. (#235)
+- The stress workflow repeats the real-tmux suites on macOS and Ubuntu and
+  reports failure rates, the slowest tests, and sampled peak counts of
+  controlling terminals and live tmux processes. It keeps completed modules’
+  reports if a run is interrupted and fails the job after all repetitions
+  finish if it recorded a failure. The
+  [macOS CI guide](.github/MACOS_CI.md) describes the test constraints. (#38)
 - CI checks that the support scripts handle captured subprocess output as
   bytes or text according to the selected mode. (#201)
 - The support scripts require ruff 0.17.6 or newer.
@@ -165,6 +175,10 @@ span modules, such as documentation, CI and release tooling, are listed here.
   path and keeps its directory. (#234)
 - The public `tmux` Go examples start local daemons on private sockets.
   If shutdown fails, the example reports its socket path for recovery. (#8)
+- The complete Go API examples run as standalone files with
+  `go test -count=1 -v example_test.go`. (#38)
+- The `mcp` and `workspace` examples on pkg.go.dev compile in a separate
+  module. (#38)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
