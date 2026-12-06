@@ -36,7 +36,6 @@ func start() error {
 	return run(ctx, server)
 }
 
-// run accepts injected server state so tests can isolate the example.
 func run(ctx context.Context, server tmux.Server) (err error) {
 	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "libtmux-control"})
 	defer func() {
