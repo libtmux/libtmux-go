@@ -492,6 +492,7 @@ func effectiveSocketSelector(options ServerOptions) (flag string, value string) 
 }
 
 func effectiveSocketSelectorValues(socketPath, socketName string) (flag string, value string) {
+	// Prefer explicit -S socket paths over -L socket names.
 	if socketPath != "" {
 		return "-S", socketPath
 	}
