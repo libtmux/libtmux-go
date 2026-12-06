@@ -30,6 +30,8 @@ documentation, CI and release tooling, are in the core changelog.
 
 ### Development
 
+- The MCP request lease test uses a private socket and checks that the
+  handler holds its lease through the call and releases it on return. (#290)
 - The `run_shell_command` dispatch test waits for the respawned program
   before checking which foreground command the tool refuses. (#285)
 
