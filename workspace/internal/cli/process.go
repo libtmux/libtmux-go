@@ -16,7 +16,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/libtmux/libtmux-go/tmux"
-	"github.com/mattn/go-shellwords"
 	"github.com/spf13/cobra"
 )
 
@@ -386,6 +385,96 @@ func statusWord(status int) string {
 	return "error"
 }
 
+// parseDirectCommand splits a direct-execution command line into argv words
+// using POSIX shell quoting without interpreting shell redirections,
+// pipelines, comments, or operators.
+func parseDirectCommand(line string) ([]string, error) {
+	const (
+		unquoted = iota
+		singleQuoted
+		doubleQuoted
+	)
+	var args []string
+	var current strings.Builder
+	state := unquoted
+	inToken := false
+
+	for i := 0; i < len(line); {
+		ch := line[i]
+		switch state {
+		case unquoted:
+			switch ch {
+			case ' ', '\t', '\r', '\n':
+				if inToken {
+					args = append(args, current.String())
+					current.Reset()
+					inToken = false
+				}
+				i++
+			case '\'':
+				state = singleQuoted
+				inToken = true
+				i++
+			case '"':
+				state = doubleQuoted
+				inToken = true
+				i++
+			case '\\':
+				if i+1 >= len(line) {
+					return nil, errors.New("unterminated escape")
+				}
+				r, width := utf8.DecodeRuneInString(line[i+1:])
+				current.WriteRune(r)
+				inToken = true
+				i += 1 + width
+			default:
+				current.WriteByte(ch)
+				inToken = true
+				i++
+			}
+		case singleQuoted:
+			if ch == '\'' {
+				state = unquoted
+			} else {
+				current.WriteByte(ch)
+			}
+			i++
+		case doubleQuoted:
+			switch ch {
+			case '"':
+				state = unquoted
+				i++
+			case '\\':
+				if i+1 >= len(line) {
+					return nil, errors.New("unterminated double quote")
+				}
+				next := line[i+1]
+				if next == '"' || next == '\\' {
+					current.WriteByte(next)
+					i += 2
+				} else {
+					current.WriteByte('\\')
+					i++
+				}
+			default:
+				current.WriteByte(ch)
+				i++
+			}
+		}
+	}
+
+	switch state {
+	case singleQuoted:
+		return nil, errors.New("unterminated single quote")
+	case doubleQuoted:
+		return nil, errors.New("unterminated double quote")
+	}
+	if inToken {
+		args = append(args, current.String())
+	}
+	return args, nil
+}
+
 func (r *invocation) edit(_ *cobra.Command, _ *options, args []string) error {
 	path, err := resolveFile(args[0], "")
 	if err != nil {
@@ -395,7 +484,7 @@ func (r *invocation) edit(_ *cobra.Command, _ *options, args []string) error {
 	if editor == "" {
 		editor = "vi"
 	}
-	argv, err := shellwords.Parse(editor)
+	argv, err := parseDirectCommand(editor)
 	if err != nil || len(argv) == 0 {
 		return usage("invalid EDITOR argument quoting")
 	}
