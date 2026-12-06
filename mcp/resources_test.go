@@ -1,9 +1,11 @@
 package mcp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"reflect"
 	"slices"
 	"strings"
@@ -211,12 +213,14 @@ func TestResourceReadsAnswerWhatTheirToolsAnswer(t *testing.T) {
 						t.Errorf("%s: %q is not what %s returned (%q)", test.uri, read.Contents[0].Text, test.tool, textOf(called))
 					}
 				} else {
-					var got any
-					if err := json.Unmarshal([]byte(read.Contents[0].Text), &got); err != nil {
-						t.Fatalf("%s: %v", test.uri, err)
+					got := decodeJSONNumbers(t, []byte(read.Contents[0].Text))
+					encoded, err := json.Marshal(called.StructuredContent)
+					if err != nil {
+						t.Fatalf("%s: marshal tool result: %v", test.tool, err)
 					}
-					if !reflect.DeepEqual(got, called.StructuredContent) {
-						t.Errorf("%s: read %v, but %s returned %v", test.uri, got, test.tool, called.StructuredContent)
+					want := decodeJSONNumbers(t, encoded)
+					if !reflect.DeepEqual(got, want) {
+						t.Errorf("%s: read %#v, but %s returned %#v", test.uri, got, test.tool, want)
 					}
 				}
 				if version == "2026-07-28" && read.CacheScope != "private" {
@@ -274,4 +278,41 @@ func textOf(result *sdk.CallToolResult) string {
 		}
 	}
 	return strings.Join(text, "\n")
+}
+
+func decodeJSONNumbers(t *testing.T, data []byte) any {
+	t.Helper()
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	var value any
+	if err := dec.Decode(&value); err != nil {
+		t.Fatalf("decode JSON: %v", err)
+	}
+	var trailing any
+	if err := dec.Decode(&trailing); !errors.Is(err, io.EOF) {
+		t.Fatalf("unexpected trailing JSON token: %v", err)
+	}
+	return value
+}
+
+func TestDecodeJSONNumbers(t *testing.T) {
+	t.Parallel()
+
+	left := decodeJSONNumbers(t, []byte(`{"id":9007199254740993,"total":1}`))
+	right := decodeJSONNumbers(t, []byte(`{"id":9007199254740993,"total":1}`))
+	if !reflect.DeepEqual(left, right) {
+		t.Fatalf("equal payloads differed: %#v vs %#v", left, right)
+	}
+	changed := decodeJSONNumbers(t, []byte(`{"id":9007199254740993,"total":2}`))
+	if reflect.DeepEqual(left, changed) {
+		t.Fatalf("differing totals compared equal: %#v", changed)
+	}
+	fields, ok := left.(map[string]any)
+	if !ok {
+		t.Fatalf("decoded type = %T, want map[string]any", left)
+	}
+	id, ok := fields["id"].(json.Number)
+	if !ok || id != "9007199254740993" {
+		t.Fatalf("id = %#v (%T), want json.Number(\"9007199254740993\")", fields["id"], fields["id"])
+	}
 }
