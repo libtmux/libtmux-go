@@ -37,6 +37,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 - `TypeAndWait` handles commands ending in a semicolon or shell comment. It
   waits for the completion marker after control returns to the shell. (#243)
+- `WaitForScreen` reports the last known pane screen after a canceled wait. If
+  the initial capture never completed, it attempts one bounded diagnostic read
+  and reports whether the screen is unavailable. (#246)
 - `NewServer`, `NewServerWithOptions`, and `Main` now select the `tmux`
   executable from `LIBTMUX_TEST_TMUX` before falling back to `LIBTMUX_TMUX` and
   `PATH`. An empty or whitespace-only value counts as unset, and
