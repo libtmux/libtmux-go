@@ -14,6 +14,7 @@ on:
     branches: [master]
     tags: ['v*']
   pull_request:
+  merge_group:
   workflow_dispatch:
     inputs:
       scope:
@@ -32,8 +33,8 @@ on:
       os:
         description: Runner image for the test and tmux jobs
         type: choice
-        options: [ubuntu-latest, ubuntu-24.04, ubuntu-22.04]
-        default: ubuntu-latest
+        options: [ubuntu-latest, ubuntu-24.04, ubuntu-22.04, ubuntu-24.04-arm]
+        default: ubuntu-24.04-arm
       tmate:
         description: Open a tmate session on the one tmux lane, which needs a single tmux-ref
         type: choice
@@ -43,15 +44,15 @@ on:
 permissions:
   contents: read
 
-# A superseded push should not keep a matrix this wide running to completion:
-# nothing reads the result once a newer commit exists on the same pull request.
-# Cancelling is scoped to pull requests so a master push is never interrupted,
-# and the SHA in the group key keeps consecutive master pushes in groups of
-# their own rather than queued behind one another. A dispatch is a request for
-# that run, so its run id keeps one from cancelling or queueing behind another.
+# Collapse superseded PR and non-tag trunk pushes while leaving `v*` release tags,
+# merge_group, and explicit dispatches uncancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.ref || github.event_name == 'workflow_dispatch' && github.run_id || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: >-
+    ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref
+    || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v')) && github.ref
+    || github.event_name == 'workflow_dispatch' && github.run_id
+    || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v')) }}
 
 # Every job below names its modules one at a time. `go test ./...` stops at a
 # module boundary, so the consumer modules and the benchmarks are invisible to
@@ -65,7 +66,7 @@ env:
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     outputs:
       root-release-tag: ${{ steps.plan.outputs.root-release-tag }}
@@ -74,13 +75,20 @@ jobs:
       go-versions: ${{ steps.plan.outputs.go-versions }}
       os: ${{ steps.plan.outputs.os }}
       skip: ${{ steps.plan.outputs.skip }}
+      test-groups: ${{ steps.plan.outputs.test-groups }}
+      lint-modules: ${{ steps.plan.outputs.lint-modules }}
+      tmux-modules: ${{ steps.plan.outputs.tmux-modules }}
+      run-scripts: ${{ steps.plan.outputs.run-scripts }}
+      run-generated: ${{ steps.plan.outputs.run-generated }}
+      run-api-diff: ${{ steps.plan.outputs.run-api-diff }}
+      run-lint: ${{ steps.plan.outputs.run-lint }}
+      run-windows: ${{ steps.plan.outputs.run-windows }}
+      run-fuzz: ${{ steps.plan.outputs.run-fuzz }}
+      run-benchmarks: ${{ steps.plan.outputs.run-benchmarks }}
     steps:
       - uses: actions/checkout@v7
-
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: '0.12.0'
-          enable-cache: false
+          fetch-depth: ${{ github.event_name != 'pull_request' && 1 || 0 }}
 
       # Inputs reach the script through the environment, never inline.
       - name: Plan the tmux lanes
@@ -91,7 +99,8 @@ jobs:
           INPUT_GO_VERSION: ${{ inputs.go-version }}
           INPUT_OS: ${{ inputs.os }}
           INPUT_TMATE: ${{ inputs.tmate }}
-        run: uv run scripts/ci-plan/ci_plan.py
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/ci-plan/ci_plan.py
 
   # One check to require. A job the plan left out of scope may be skipped; every
   # other job has to have passed. Matrices shrink through the plan, not through
@@ -100,24 +109,21 @@ jobs:
     name: required
     if: ${{ always() }}
     needs: [plan, scripts, test, generated, api-diff, lint, windows-resolver, fuzz, benchmarks, tmux-matrix, tmux-rejected]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          version: '0.12.0'
-          enable-cache: false
 
       - name: Require every planned job to have passed
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
           ALLOW_SKIPPED: ${{ needs.plan.outputs.skip }}
-        run: uv run scripts/ci-plan/ci_plan.py verify
+        run: python3 scripts/ci-plan/ci_plan.py verify
 
   test:
+    name: test (${{ matrix.group.name }}, ${{ matrix.go-version }})
     needs: plan
+    if: ${{ needs.plan.outputs.test-groups != '[]' }}
     runs-on: ${{ needs.plan.outputs.os }}
     timeout-minutes: 10
     env:
@@ -125,7 +131,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [".", "examples", "workspace", "mcp", "benchmarks", "internal/tools"]
+        group: ${{ fromJSON(needs.plan.outputs.test-groups) }}
         go-version: ${{ fromJSON(needs.plan.outputs.go-versions) }}
     steps:
       # Whole history, because the gates on staleness compare what is written
@@ -141,12 +147,13 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: ${{ matrix.go-version }}
-          cache-dependency-path: ${{ matrix.module }}/go.mod
-
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          version: '0.12.0'
-          enable-cache: false
+          cache-dependency-path: |
+            go.mod
+            examples/go.mod
+            workspace/go.mod
+            mcp/go.mod
+            benchmarks/go.mod
+            internal/tools/go.mod
 
       - name: Install tmux
         uses: libtmux/.github/actions/apt-get@30f81842b1e639ea4e25f93f1f2543504178e228
@@ -154,59 +161,46 @@ jobs:
           update: "true"
           args: install --yes tmux
 
-      - name: Create the tmux socket directory
-        run: mkdir -p "$TMUX_TMPDIR"
-
-      # Coverage names the core module explicitly rather than defaulting to the
-      # package under test. The tests that exercise the core live in
-      # internal/integration, so counting only the package under test would
-      # report the core as uncovered by the tests that cover it.
-      #
-      # The workspace stays on. GOWORK=off answers whether a module resolves
-      # for a stranger, which is a real question answered by the standalone
-      # module-metadata test. It cannot also answer whether this tree works,
-      # because mcp carries no replace
-      # directive and so resolves the core from the proxy. Asking one run both
-      # questions is how nineteen commits of core reached the mcp job as a
-      # release nobody had built against it.
       - name: Report the tmux version
         run: tmux -V
 
       # The floor is only tested if the go command cannot leave it. Left to its
       # default, a go.mod requiring more than the matrix version makes the go
       # command fetch that newer toolchain and pass, so the oldest entry would
-      # prove nothing. Both Go steps below set GOTOOLCHAIN for that reason.
-      - name: Vet ${{ matrix.module }}
-        working-directory: ${{ matrix.module }}
+      # prove nothing. Both Go steps set GOTOOLCHAIN for that reason.
+      - name: Vet and test ${{ matrix.group.name }}
         env:
           GOTOOLCHAIN: local
-        run: go vet ./...
-
-      - name: Test ${{ matrix.module }}
-        working-directory: ${{ matrix.module }}
-        env:
-          GOTOOLCHAIN: local
-        run: uv run "$GITHUB_WORKSPACE/scripts/test-module/run_tests.py" "${{ matrix.module }}" -race -count=1 -coverpkg=./... -coverprofile=coverage.out
-
-      # An artifact name cannot contain a path separator, and one module is
-      # nested, so the separator becomes a dash.
-      - name: Name the coverage artifact
-        id: coverage
-        env:
-          MODULE: ${{ matrix.module }}
-        run: echo "name=coverage-${MODULE//\//-}" >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          mkdir -p coverage
+          for mod in ${{ join(matrix.group.modules, ' ') }}; do
+            slug="${mod//\//-}"
+            [ "$slug" = "." ] && slug="root"
+            mod_tmp="$TMUX_TMPDIR/$slug"
+            mkdir -p "$mod_tmp"
+            echo "--- $mod (Go ${{ matrix.go-version }}) ---"
+            (
+              cd "$mod"
+              export TMUX_TMPDIR="$mod_tmp"
+              go vet ./...
+              python3 "$GITHUB_WORKSPACE/scripts/test-module/run_tests.py" "$mod" -race -count=1 -coverpkg=./... -coverprofile="$GITHUB_WORKSPACE/coverage/coverage-$slug.out"
+            )
+          done
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ steps.coverage.outputs.name }}
-          path: ${{ matrix.module }}/coverage.out
+          name: coverage-${{ matrix.group.name }}-${{ matrix.go-version }}
+          path: coverage/
           if-no-files-found: ignore
 
   # The support scripts under scripts/ are typed Python with tests. The jobs
   # that call one only run it; this job formats, lints, type-checks and tests
   # them.
   scripts:
-    runs-on: ubuntu-latest
+    needs: plan
+    if: ${{ needs.plan.outputs.run-scripts == 'true' }}
+    runs-on: ${{ needs.plan.outputs.os }}
     timeout-minutes: 10
     env:
       UV_PYTHON: '3.12'
@@ -237,7 +231,9 @@ jobs:
   # nothing. The Go in the README is generated from the examples, which is what
   # stops a snippet drifting from the program it was copied from.
   generated:
-    runs-on: ubuntu-latest
+    needs: plan
+    if: ${{ needs.plan.outputs.run-generated == 'true' }}
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -268,7 +264,9 @@ jobs:
   # summary rather than failing on it, because a `0.1.N` module breaks its API
   # on purpose and a gate that forbids it would be turned off.
   api-diff:
-    runs-on: ubuntu-latest
+    needs: plan
+    if: ${{ needs.plan.outputs.run-api-diff == 'true' }}
+    runs-on: ${{ needs.plan.outputs.os }}
     timeout-minutes: 10
     steps:
       # Whole history: the comparison needs the tag the last release carries.
@@ -284,23 +282,16 @@ jobs:
             workspace/go.mod
             mcp/go.mod
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          version: '0.12.0'
-          enable-cache: false
-
       - name: Report the exported API difference since each module's last tag
         env:
           GORELEASE: golang.org/x/exp/cmd/gorelease@v0.0.0-20250620022241-b7579e27df2b
-        run: uv run scripts/api-diff/api_diff.py
+        run: python3 scripts/api-diff/api_diff.py
 
   lint:
-    runs-on: ubuntu-latest
+    needs: plan
+    if: ${{ needs.plan.outputs.run-lint == 'true' }}
+    runs-on: ${{ needs.plan.outputs.os }}
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        module: [".", "examples", "workspace", "mcp", "benchmarks", "internal/tools"]
     steps:
       - uses: actions/checkout@v7
 
@@ -308,34 +299,43 @@ jobs:
         with:
           go-version: '>=1.27.3'
           check-latest: true
-          cache-dependency-path: ${{ matrix.module }}/go.mod
+          cache-dependency-path: |
+            go.mod
+            examples/go.mod
+            workspace/go.mod
+            mcp/go.mod
+            benchmarks/go.mod
+            internal/tools/go.mod
 
-      # -d prints the diff of each file that is not gofumpt-formatted and exits
-      # nonzero, so this step fails with what to change.
-      - name: Check formatting
-        working-directory: ${{ matrix.module }}
-        run: go run mvdan.cc/gofumpt@v0.12.0 -d .
-
-      # verify is off here and run explicitly below. Each module has its own
-      # configuration, including module-specific directive policy, so each one
-      # must be checked from the directory where lint selects it.
-      # The linter must understand the toolchain's compiler export data.
       - uses: golangci/golangci-lint-action@v9
         with:
           version: v2.14.0
-          working-directory: ${{ matrix.module }}
-          verify: false
+          install-only: true
 
-      # Worth keeping despite the network: golangci-lint run ignores a
-      # configuration key it does not recognise and reports no issues, so a
-      # misspelled linter setting silently does nothing without this.
-      - name: Verify the lint configuration
-        working-directory: ${{ matrix.module }}
-        run: golangci-lint config verify
+      - name: Install gofumpt and govulncheck once
+        run: |
+          set -euo pipefail
+          go install mvdan.cc/gofumpt@v0.12.0
+          go install golang.org/x/vuln/cmd/govulncheck@v1.6.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
-      - name: Report known vulnerabilities
-        working-directory: ${{ matrix.module }}
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.6.0 ./...
+      - name: Check formatting, lint config, lint, and vulnerabilities across selected modules
+        run: |
+          set -euo pipefail
+          for mod in ${{ needs.plan.outputs.lint-modules }}; do
+            echo "--- lint: $mod ---"
+            (
+              cd "$mod"
+              diff="$(gofumpt -d .)"
+              if [ -n "$diff" ]; then
+                printf '%s\n' "$diff"
+                exit 1
+              fi
+              golangci-lint config verify
+              golangci-lint run
+              govulncheck ./...
+            )
+          done
 
   # tmux itself does not run on Windows, but constructor-time executable
   # resolution follows Windows PATH, PATHEXT, and current-directory rules.
@@ -343,6 +343,8 @@ jobs:
   # also the only job that compiles workspace/internal/cli's "!unix" files:
   # every other job runs on Linux, where "unix" wins instead.
   windows-resolver:
+    needs: plan
+    if: ${{ needs.plan.outputs.run-windows == 'true' }}
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -368,7 +370,9 @@ jobs:
   # engine keep searching without turning an open-ended fuzz run into a gate
   # that never completes.
   fuzz:
-    runs-on: ubuntu-latest
+    needs: plan
+    if: ${{ needs.plan.outputs.run-fuzz == 'true' }}
+    runs-on: ${{ needs.plan.outputs.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -378,25 +382,22 @@ jobs:
           go-version: stable
           cache-dependency-path: go.mod
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          version: '0.12.0'
-          enable-cache: false
-
       # go test exits zero with only a warning when -fuzz matches no target, so
       # the script lists the targets first and a rename cannot silently disable
       # this job.
       - name: Fuzz escaped option values
-        run: uv run scripts/fuzz-targets/fuzz_targets.py ./tmux FuzzDecodeArgsEscapedValueRoundTrip --seconds 30
+        run: python3 scripts/fuzz-targets/fuzz_targets.py ./tmux FuzzDecodeArgsEscapedValueRoundTrip --seconds 30
 
       - name: Fuzz format records
-        run: uv run scripts/fuzz-targets/fuzz_targets.py ./tmux FuzzDecodeFormatRecordsRoundTrip --seconds 30
+        run: python3 scripts/fuzz-targets/fuzz_targets.py ./tmux FuzzDecodeFormatRecordsRoundTrip --seconds 30
 
   # The benchmarks module prints the table BENCHMARKS.md holds. Publishing it
   # here is what lets the checked-in numbers be compared against a run other
   # than the one they were recorded on.
   benchmarks:
-    runs-on: ubuntu-latest
+    needs: plan
+    if: ${{ needs.plan.outputs.run-benchmarks == 'true' }}
+    runs-on: ${{ needs.plan.outputs.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -463,12 +464,13 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: ${{ matrix.go-version }}
-          cache-dependency-path: go.mod
-
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          version: '0.12.0'
-          enable-cache: false
+          cache-dependency-path: |
+            go.mod
+            examples/go.mod
+            workspace/go.mod
+            mcp/go.mod
+            benchmarks/go.mod
+            internal/tools/go.mod
 
       - name: Setup tmux ${{ matrix.tmux-version }}
         id: tmux
@@ -493,8 +495,9 @@ jobs:
         env:
           TMUX_PREFIX: ${{ steps.tmux.outputs.prefix }}
           TMUX_EXPECT: ${{ matrix.expect }}
+          TMUX_MODULES: ${{ needs.plan.outputs.tmux-modules }}
         # The expected version is a glob: master reports next-X.Y.
-        run: uv run scripts/lane-tests/lane_tests.py suite --prefix "$TMUX_PREFIX" --expect "$TMUX_EXPECT"
+        run: python3 scripts/lane-tests/lane_tests.py suite --prefix "$TMUX_PREFIX" --expect "$TMUX_EXPECT" --modules "$TMUX_MODULES"
 
       # These tests skip on every release but the one they exercise, and the
       # step above is not verbose, so a lane that stopped running its own would
@@ -502,11 +505,11 @@ jobs:
       # if one does not run and pass. 3.3a is the oldest supported release and
       # runs on every push; the others run with the whole table.
       - name: Run the tests that need exactly tmux ${{ matrix.tmux-version }}
-        if: contains(fromJSON('["3.3a", "3.4", "3.5", "3.6", "3.7"]'), matrix.tmux-version)
+        if: contains(format(',{0},', needs.plan.outputs.tmux-modules), ',.,') && contains(fromJSON('["3.3a", "3.4", "3.5", "3.6", "3.7"]'), matrix.tmux-version)
         env:
           TMUX_VERSION: ${{ matrix.tmux-version }}
           TMUX_PREFIX: ${{ steps.tmux.outputs.prefix }}
-        run: uv run scripts/lane-tests/lane_tests.py exact --prefix "$TMUX_PREFIX" --version "$TMUX_VERSION"
+        run: python3 scripts/lane-tests/lane_tests.py exact --prefix "$TMUX_PREFIX" --version "$TMUX_VERSION"
 
       # Tests that put a 3.3a daemon beside this lane's newer client skip
       # without a 3.3a build, and a lane that skips them proves nothing. Lanes
@@ -514,25 +517,19 @@ jobs:
       # if any of the tests does not run and pass.
       - name: Setup tmux 3.3a for the older-daemon tests
         id: older
-        if: ${{ matrix.control }}
+        if: ${{ matrix.control && (contains(format(',{0},', needs.plan.outputs.tmux-modules), ',.,') || contains(format(',{0},', needs.plan.outputs.tmux-modules), ',workspace,') || contains(format(',{0},', needs.plan.outputs.tmux-modules), ',mcp,')) }}
         uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
         with:
           version: '3.3a'
           add-to-path: false
 
-      - name: Install the libevent that older tmux builds link
-        if: ${{ matrix.control }}
-        uses: libtmux/.github/actions/apt-get@30f81842b1e639ea4e25f93f1f2543504178e228
-        with:
-          update: "true"
-          args: install --yes libevent-2.1-7
-
       - name: Run the older-daemon tests against tmux ${{ matrix.tmux-version }}
-        if: ${{ matrix.control }}
+        if: ${{ matrix.control && (contains(format(',{0},', needs.plan.outputs.tmux-modules), ',.,') || contains(format(',{0},', needs.plan.outputs.tmux-modules), ',workspace,') || contains(format(',{0},', needs.plan.outputs.tmux-modules), ',mcp,')) }}
         env:
           TMUX_PREFIX: ${{ steps.tmux.outputs.prefix }}
           OLDER_PREFIX: ${{ steps.older.outputs.prefix }}
-        run: uv run scripts/lane-tests/lane_tests.py older-daemon --prefix "$TMUX_PREFIX" --older-prefix "$OLDER_PREFIX"
+          TMUX_MODULES: ${{ needs.plan.outputs.tmux-modules }}
+        run: python3 scripts/lane-tests/lane_tests.py older-daemon --prefix "$TMUX_PREFIX" --older-prefix "$OLDER_PREFIX" --modules "$TMUX_MODULES"
 
       - name: Open a tmate session after a failure
         if: ${{ failure() && matrix.tmate == 'on-failure' }}
@@ -557,10 +554,6 @@ jobs:
         with:
           go-version: stable
           cache-dependency-path: go.mod
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          version: '0.12.0'
-          enable-cache: false
       - name: Setup the supported floor tmux
         id: floor
         uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
@@ -589,7 +582,7 @@ jobs:
           REJECTED_PREFIX: ${{ steps.rejected.outputs.prefix }}
           NEWER_PREFIX: ${{ steps.newer.outputs.prefix }}
         run: >-
-          uv run scripts/lane-tests/lane_tests.py rejected
+          python3 scripts/lane-tests/lane_tests.py rejected
           --version "$REJECTED_VERSION"
           --floor-prefix "$FLOOR_PREFIX"
           --rejected-prefix "$REJECTED_PREFIX"

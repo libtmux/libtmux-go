@@ -11,6 +11,12 @@ name: docs
 
 on:
   pull_request:
+    paths:
+      - 'README.md'
+      - '**/README.md'
+      - 'docs/**'
+      - 'examples/**'
+      - '.github/workflows/docs.yml'
   push:
     branches: [master]
     tags: ['v*']
@@ -49,9 +55,18 @@ permissions:
   contents: read
 
 jobs:
-  # A pull request builds `latest` without publishing; this port has no
-  # preview role.
+  # Pull requests have no preview role, so only docs-affecting PRs build
+  # `latest`. Build concurrency collapses superseded PR and trunk commits
+  # while keeping `v*` tags and dispatches isolated; `publish` keeps `queue:
+  # max` so a new push never interrupts an in-flight publish.
   build:
+    concurrency:
+      group: >-
+        ${{ github.event_name == 'pull_request' && format('docs-build-pr-{0}', github.event.pull_request.number)
+        || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v')) && 'docs-build-master'
+        || github.event_name == 'workflow_dispatch' && format('docs-build-dispatch-{0}', github.run_id)
+        || format('docs-build-tag-{0}', github.ref) }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v')) }}
     uses: libtmux/docs/.github/workflows/port-docs.yml@6e47aa143726238d3e276161e012073c5d1b08ed
     with:
       port: go

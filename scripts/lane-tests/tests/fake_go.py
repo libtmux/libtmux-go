@@ -30,6 +30,7 @@ def main() -> int:
         "argv": arguments,
         "cwd": str(Path.cwd()),
         "path": os.environ["PATH"].split(os.pathsep)[0],
+        "tmpdir": os.environ.get("TMUX_TMPDIR", ""),
         "env": {name: value for name, value in os.environ.items() if name.startswith("LIBTMUX_")},
     }
     with Path(os.environ["FAKE_GO_LOG"]).open("a") as log:
@@ -49,6 +50,8 @@ def main() -> int:
         for name in selected(arguments[arguments.index("-run") + 1]):
             if name not in omitted:
                 print(f"--- PASS: {name} (0.00s)")
+    if os.environ.get("FAKE_GO_FAIL_MODULE") == Path.cwd().name:
+        return 2
     return int(os.environ.get("FAKE_GO_STATUS", "0"))
 
 

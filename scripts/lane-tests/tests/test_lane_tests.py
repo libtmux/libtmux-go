@@ -84,7 +84,7 @@ def test_the_suite_runs_every_module_in_go_work_order(
     lane: Lane, capsys: pytest.CaptureFixture[str]
 ) -> None:
     prefix = lane.prefix("tmux", "3.8")
-    assert lane.run("suite", "--prefix", prefix, "--expect", "tmux 3.8") == 0
+    assert lane.run("suite", "--prefix", prefix, "--expect", "tmux 3.8", "--jobs", "1") == 0
     calls = lane.calls()
     assert [call["cwd"] for call in calls] == [
         str((ROOT / module).resolve()) for module in lane_tests.MODULES
@@ -93,9 +93,65 @@ def test_the_suite_runs_every_module_in_go_work_order(
     assert all(env_of(call)["LIBTMUX_TEST_TMUX"] == f"{prefix}/bin/tmux" for call in calls)
     assert calls[0]["argv"] == ["test", "-count=1", "./..."]
     assert Path(lane.environ["TMUX_TMPDIR"]).is_dir()
+    tmpdirs = [str(call["tmpdir"]) for call in calls]
+    assert len(set(tmpdirs)) == len(lane_tests.MODULES)
+    assert all(Path(path).is_dir() for path in tmpdirs)
     out = capsys.readouterr().out
     assert out.startswith("tmux 3.8\n--- .: full suite ---\n")
     assert out.count("full suite ---") == len(lane_tests.MODULES)
+
+
+def test_the_parallel_suite_isolates_tmpdirs_filters_modules_and_reports_failures(
+    lane: Lane, capsys: pytest.CaptureFixture[str]
+) -> None:
+    prefix = lane.prefix("tmux", "3.8")
+    assert lane.run("suite", "--prefix", prefix, "--expect", "tmux 3.8", "--jobs", "2") == 0
+    calls = lane.calls()
+    assert {call["cwd"] for call in calls} == {
+        str((ROOT / module).resolve()) for module in lane_tests.MODULES
+    }
+    assert len({call["tmpdir"] for call in calls}) == len(lane_tests.MODULES)
+    out = capsys.readouterr().out
+    headers = [line for line in out.splitlines() if line.endswith(": full suite ---")]
+    assert headers == [f"--- {module}: full suite ---" for module in lane_tests.MODULES]
+
+    lane.log.unlink()
+    assert (
+        lane.run(
+            "suite",
+            "--prefix",
+            prefix,
+            "--expect",
+            "tmux 3.8",
+            "--modules",
+            "mcp,workspace",
+            "--jobs",
+            "2",
+        )
+        == 0
+    )
+    filtered = lane.calls()
+    assert {call["cwd"] for call in filtered} == {
+        str((ROOT / "workspace").resolve()),
+        str((ROOT / "mcp").resolve()),
+    }
+    assert "run_tests.py mcp exited with status 2" in (
+        capsys.readouterr().err
+        if lane.run(
+            "suite",
+            "--prefix",
+            prefix,
+            "--expect",
+            "tmux 3.8",
+            "--modules",
+            ".,mcp",
+            "--jobs",
+            "2",
+            FAKE_GO_FAIL_MODULE="mcp",
+        )
+        == 1
+        else ""
+    )
 
 
 @pytest.mark.parametrize(
