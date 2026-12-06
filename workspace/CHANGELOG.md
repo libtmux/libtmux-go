@@ -33,6 +33,12 @@ documentation, CI and release tooling, are in the core changelog.
   directory containing a `.tmuxp` workspace takes precedence. Pass the listed
   global path when a local workspace shadows the name or the command reports
   `workspace_ambiguous`. (#252)
+- `tmux-workspace load` reports `child_status: null` in script events and
+  summaries when startup fails. Consumers should accept a nullable integer.
+  Zero denotes a successful child exit. (#256)
+- `tmux-workspace` documents the nested directory records in `debug-info`,
+  the offline `validate` result, and the order of `load` and `shell -c`
+  events. (#256)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
