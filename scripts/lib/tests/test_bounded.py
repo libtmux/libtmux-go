@@ -5,7 +5,9 @@ import os
 import select
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from threading import Event
 from typing import assert_type
 
 import pytest
@@ -48,20 +50,29 @@ def test_a_timeout_stops_the_children_of_the_command() -> None:
         os.close(reader)
 
 
-def test_a_streamed_command_echoes_lines_and_a_timeout_stops_its_children() -> None:
+def test_a_streamed_command_echoes_lines_and_a_timeout_stops_its_children(
+    timeout_after_ready: Callable[[Callable[[float], bool]], None],
+) -> None:
     """The line printed before the limit arrives; the limit then kills the group."""
     reader, writer = os.pipe()
     seen: list[str] = []
+    started = Event()
+    timeout_after_ready(started.wait)
+
+    def on_line(line: str) -> None:
+        seen.append(line)
+        started.set()
+
     try:
         with pytest.raises(subprocess.TimeoutExpired):
             bounded.stream(
                 [sys.executable, "-c", PARENT, str(writer)],
                 timeout=0.5,
-                on_line=seen.append,
+                on_line=on_line,
                 pass_fds=[writer],
             )
-        assert seen == ["started\n"]
         assert children_died(reader, writer), "a child of the timed-out command is still running"
+        assert seen == ["started\n"]
     finally:
         os.close(reader)
 
