@@ -37,7 +37,7 @@ func (p *paneTexts) WaitFor(
 
 func TestPaneWaitDoesNotCallAStreamFailureIdle(t *testing.T) {
 	want := errors.New("notification stream failed")
-	result := watchPane(t.Context(), &paneTexts{err: want}, nil, nil, nil, time.Minute)
+	result := watchPane(t.Context(), &paneTexts{err: want}, nil, nil, nil, time.Minute, nil)
 	if result.outcome != "" || !errors.Is(result.err, want) ||
 		!errors.Is(result.err, errPaneObservationLost) {
 		t.Fatalf("watchPane() = (%q, %v), want classified stream failure",
