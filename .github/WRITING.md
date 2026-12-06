@@ -105,8 +105,11 @@ Change it in all of them together.
   with the linter version pinned in `.github/workflows/tests.yml`.
 - **Not formatted:** private test fixtures use gofumpt and can keep long
   lines.
-- **Runs, compiles, exempt:** a Go `Example` with `// Output:` runs under
-  `go test`. Any compile-only example needs a reason in
+- **Runs, compiles, exempt:** put Go `Example` functions in `example_test.go`
+  or `*_example_test.go` so the width check reads them. Use the suffix form
+  beside a standalone program under `examples/`.
+  A Go `Example` with `// Output:` runs under `go test`.
+  Any compile-only example needs a reason in
   `examplesWithoutOutput` in `tmux/documentation_test.go`. A Go block
   between `docs:` markers is quoted from code a suite runs.
 - **Compared output and copied blocks:** keep `// Output:` text and

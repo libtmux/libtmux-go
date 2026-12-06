@@ -120,7 +120,16 @@ func TestEveryExampleRuns(t *testing.T) {
 				t.Errorf("%s has %d functions, want one for a _complete example", relative, functions)
 			}
 		}
-		for _, example := range doc.Examples(file) {
+		examples := doc.Examples(file)
+		filename := filepath.Base(relative)
+		standalone := filepath.Dir(filepath.Dir(relative)) == "examples"
+		checked := strings.HasSuffix(filename, "_example_test.go") ||
+			filename == "example_test.go" && !standalone
+		if len(examples) != 0 && !checked {
+			t.Errorf("%s: move Go examples to a *_example_test.go file for the width check",
+				filepath.ToSlash(relative))
+		}
+		for _, example := range examples {
 			name := "Example" + example.Suffix
 			if example.Name != "" {
 				name = "Example" + example.Name
