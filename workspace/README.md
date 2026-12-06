@@ -340,6 +340,9 @@ More: [why][contract-directories].
 | pane | `shell_command`, `shell_command_before`, `start_directory`, `shell`, `focus`, `suppress_history`, `environment`, `enter`, `sleep_before`, `sleep_after` |
 | command | `cmd`, `sleep_before`, `sleep_after`, `enter` |
 
+- **Each window is a mapping.** `windows` requires at least one. A window
+  with omitted, null or empty `panes` creates one pane. A `null` entry in a
+  pane list creates a pane with no settings of its own.
 - **A pane may be a bare string,** and `shell_command` takes one command or a
   list.
 - **Booleans accept tmuxp's quoted spellings,** so `focus: "true"` and

@@ -25,6 +25,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - A foreground `Server.RunShell` on a connection with `AsTmuxCommand` set
   reports `ErrCommand` for parser diagnostics in tmux `next-3.9`'s parent
   reply. Output in child command replies stays available. (#240)
+- `SelectLayoutRequest.ValidateForPanes` checks layout syntax and classic pane
+  capacity without starting tmux. (#241)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
@@ -74,6 +76,18 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 - The README links the per-feature tmux requirements and the JSON capability
   manifest, including which operations require a newer server. (#237)
+
+### workspace
+
+- `workspace.Parse` rejects null window entries and preserves the positions of
+  null entries in a pane list. Native `tmux-workspace load` accepts a null
+  `panes` field as one implicit pane. (#241)
+- `tmux-workspace load` checks the pane forms accepted by the delegated Python
+  builder. Use omitted `panes` or `panes: [null]` for a blank pane in the
+  default builder. (#241)
+- `tmux-workspace validate` applies the loader's structural checks to the
+  document as written, offline. The CLI guide shows its single NDJSON
+  result. (#241)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 

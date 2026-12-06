@@ -66,6 +66,73 @@ func TestJSONExtensionUsesJSONSyntax(t *testing.T) {
 	}
 }
 
+func TestValidateSharesLoadStructureWithoutExecuting(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	t.Setenv("LIBTMUX_TMUX_BIN", filepath.Join(dir, "missing-tmux"))
+	marker := filepath.Join(dir, "helper-ran")
+	for _, test := range []struct{ name, fields, want string }{
+		{"omitted windows", "", "windows must be a nonempty sequence"},
+		{"null windows", "windows: null\n", "windows must be a nonempty sequence"},
+		{"empty windows", "windows: []\n", "windows must be a nonempty sequence"},
+		{"boolean windows", "windows: true\n", "windows must be a nonempty sequence"},
+		{"mixed window items", "windows: [{window_name: valid}, null]\n", "window 1 must be a mapping"},
+		{"short layout", "windows: [{layout: 'b25d,80x24,0,0,0', panes: [null, null]}]\n", "fewer cells"},
+		{"unwrapped command", "windows: [{panes: [{cmd: run}]}]\n", `unknown field "cmd"`},
+		{"omitted panes", "windows: [{}]\n", ""},
+		{"null panes", "windows: [{panes: null}]\n", ""},
+		{"empty panes", "windows: [{panes: []}]\n", ""},
+		{"mapped command", "windows: [{panes: [{shell_command: {cmd: run, enter: false}}]}]\n", ""},
+		{"delegated null panes", "plugins: [test.Plugin]\nwindows: [{panes: null}]\n", "panes must be omitted or a sequence for tmuxp"},
+		{"plugin with empty panes", "plugins: [test.Plugin]\nwindows: [{panes: []}]\n", "classic builder requires at least one pane"},
+		{"named classic with empty panes", "workspace_builder: classic\nwindows: [{panes: []}]\n", "classic builder requires at least one pane"},
+		{"custom builder with empty panes", "workspace_builder: example:Builder\nwindows: [{panes: []}]\n", ""},
+		{"delegated omitted panes", "plugins: [test.Plugin]\nwindows: [{}]\n", ""},
+		{"delegated blank pane", "plugins: [test.Plugin]\nwindows: [{panes: [null]}]\n", ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "source.yaml")
+			content := "session_name: example\nbefore_script: /bin/touch " + marker + "\n" + test.fields
+			if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			code, out, diagnostic := invoke(t, "validate", "--json", path)
+			if test.want == "" {
+				if code != 0 || diagnostic != "" || !strings.Contains(out, `"status":"ok"`) {
+					t.Errorf("validate accepted structure: %d %q %q", code, out, diagnostic)
+				}
+				return
+			}
+			loadCode, loadOut, loadDiagnostic := invoke(t, "load", "-d", "--json", path)
+			var failureRecord failure
+			if code != 1 || loadCode != code || out != "" || loadOut != "" || json.Unmarshal([]byte(diagnostic), &failureRecord) != nil || !strings.Contains(failureRecord.Message, test.want) || loadDiagnostic != diagnostic {
+				t.Errorf("want shared failure %q: validate %d %q %q, load %d %q %q", test.want, code, out, diagnostic, loadCode, loadOut, loadDiagnostic)
+			}
+			if code, _, diagnostic := invoke(t, "convert", "--json", path); code != 0 || diagnostic != "" {
+				t.Errorf("convert should still read the document: %d %q", code, diagnostic)
+			}
+		})
+	}
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Errorf("validation ran the helper: %v", err)
+	}
+}
+
+func TestValidateNDJSONWithoutTmux(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv("PATH", dir)
+	t.Setenv("LIBTMUX_TMUX_BIN", filepath.Join(dir, "missing-tmux"))
+	if err := os.WriteFile(filepath.Join(dir, "project.yaml"), []byte("session_name: demo\nwindows: [{}]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, out, diagnostic := invoke(t, "validate", "--ndjson", "~/project.yaml")
+	const want = `{"command":"validate","path":"~/project.yaml","schema_version":1,"status":"ok","warnings":null}` + "\n"
+	if code != 0 || out != want || diagnostic != "" {
+		t.Fatalf("validate --ndjson: got %d %q %q, want 0 %q and no diagnostic", code, out, diagnostic, want)
+	}
+}
+
 func TestMachineCompletionEnvelope(t *testing.T) {
 	code, out, diagnostic := invoke(t, "--json", "--generate-completion", "bash")
 	if code != 0 || !json.Valid([]byte(out)) || diagnostic != "" {
@@ -234,7 +301,7 @@ func TestAppendResolvesItsServerBeforeThePreflight(t *testing.T) {
 
 func TestHelpWithoutTmux(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	for _, path := range []string{"", "load", "ls", "search", "edit", "freeze", "convert", "import", "import teamocil", "import tmuxinator", "shell", "debug-info"} {
+	for _, path := range []string{"", "load", "ls", "search", "edit", "freeze", "convert", "validate", "import", "import teamocil", "import tmuxinator", "shell", "debug-info"} {
 		args := append(strings.Fields(path), "--help")
 		code, out, diagnostic := invoke(t, args...)
 		if code != 0 || !strings.Contains(out, "Usage:") || diagnostic != "" {
