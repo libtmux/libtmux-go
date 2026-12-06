@@ -116,8 +116,5 @@ func coldLayoutEndpoint(result CommandResult) bool {
 	if result.ExitCode != 1 || len(result.Stderr) != 1 {
 		return false
 	}
-	reason := result.Stderr[0]
-	return strings.HasPrefix(reason, "no server running on ") ||
-		(strings.HasPrefix(reason, "error connecting to ") &&
-			strings.HasSuffix(reason, " (No such file or directory)"))
+	return commandSocketAbsent(result.Stderr[0])
 }

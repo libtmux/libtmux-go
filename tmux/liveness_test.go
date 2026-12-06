@@ -5,12 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
 	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
@@ -20,6 +23,7 @@ import (
 func TestMain(m *testing.M) {
 	for _, argument := range os.Args[1:] {
 		if argument == "-test.run=^TestServerCommandHelperProcess$" {
+			os.Args = slices.DeleteFunc(os.Args, func(value string) bool { return strings.HasPrefix(value, "-S") })
 			os.Exit(m.Run())
 		}
 	}
@@ -78,6 +82,47 @@ func TestServerLivenessDistinguishesDeadFromTransportFailure(t *testing.T) {
 	}
 }
 
+func TestServerIsAliveRejectsInaccessibleSocket(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	path := server.SocketPath()
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(path, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chmod(path, info.Mode().Perm()); err != nil {
+			t.Errorf("restore socket access: %v", err)
+		}
+	})
+	probe, err := (&net.Dialer{Timeout: time.Second}).DialContext(ctx, "unix", path)
+	if err == nil {
+		_ = probe.Close()
+		t.Skip("effective user can connect to a socket without permissions")
+	}
+	if !errors.Is(err, os.ErrPermission) {
+		t.Fatalf("connect to inaccessible socket: %v, want permission error", err)
+	}
+
+	alive, err := server.IsAlive(ctx)
+	var commandErr *tmux.CommandError
+	if alive || !errors.As(err, &commandErr) || !strings.Contains(err.Error(), "Permission denied") {
+		t.Errorf("IsAlive() = (%t, %v), want an access error", alive, err)
+	}
+	if err := server.CheckAlive(ctx); !errors.Is(err, tmux.ErrNoServer) {
+		t.Errorf("CheckAlive() = %v, want ErrNoServer", err)
+	}
+	if err := os.Chmod(path, info.Mode().Perm()); err != nil {
+		t.Fatal(err)
+	}
+	if alive, err := server.IsAlive(ctx); err != nil || !alive {
+		t.Fatalf("IsAlive() after restoring access = (%t, %v), want (true, nil)", alive, err)
+	}
+}
+
 func TestServerIsAliveReturnsContextError(t *testing.T) {
 	server := tmuxtest.NewServer(context.Background(), t)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -131,6 +176,15 @@ func TestServerSessionsReportsEveryUnusableSocket(t *testing.T) {
 	if err := os.WriteFile(unreadable, []byte("not a socket"), 0o000); err != nil {
 		t.Fatalf("write unreadable file: %v", err)
 	}
+	stale := filepath.Join(directory, "stale.sock")
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: stale, Net: "unix"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	listener.SetUnlinkOnClose(false)
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
 	subdirectory := filepath.Join(directory, "directory")
 	if err := os.Mkdir(subdirectory, 0o755); err != nil {
 		t.Fatalf("make directory: %v", err)
@@ -141,6 +195,7 @@ func TestServerSessionsReportsEveryUnusableSocket(t *testing.T) {
 		socketPath string
 	}{
 		{name: "absent socket", socketPath: filepath.Join(directory, "absent.sock")},
+		{name: "stale socket", socketPath: stale},
 		{name: "regular file", socketPath: regular},
 		{name: "unreadable file", socketPath: unreadable},
 		{name: "directory", socketPath: subdirectory},

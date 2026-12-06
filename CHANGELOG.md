@@ -83,6 +83,24 @@ span modules, such as documentation, CI and release tooling, are listed here.
   accepts until then, so a command sent straight after `Kill` could read
   `server exited unexpectedly` instead of starting a replacement daemon. `Kill`
   reports a daemon still accepting connections after ten seconds.
+- `Server.IsAlive` reports an access error for an inaccessible live
+  socket and checks an unexpected disconnect once. If a lookup loses
+  its reply, `Ensure`, `FindOrCreate` and `FindOrCreateSession`
+  check the endpoint before creating resources. (#49)
+- `Server.Ensure` makes the configured tmux endpoint available. It reuses
+  a running daemon and starts one when the endpoint is absent. Use
+  `Adopt` to take explicit cleanup ownership. (#49)
+- `Owned` handles cleanup for adopted or created servers, sessions,
+  windows and panes. `CloseInto` keeps cleanup errors with the caller's
+  error, and a cleanup can be retried after a failure. (#49)
+- `OwnSession`, `OwnWindow` and `OwnPane` roll back a known creation after
+  failure. `AcquisitionError` carries the result and any cleanup still
+  available to retry. (#49)
+- `FindOrCreate` and the session, window and pane variants report whether
+  the result was created or borrowed. A caller can cancel its wait for
+  another operation on the same server. (#49)
+- `Discover` searches socket directories within caller-supplied bounds and
+  reports per-path failures, duplicate endpoints and truncation. (#49)
 
 ### tmux/tmuxtest
 
@@ -189,6 +207,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Examples
 
+- `lifecycle` demonstrates explicit resource ownership, daemon discovery,
+  find-or-create, and joined cleanup errors on a disposable endpoint. (#49)
 - `pane-io` uses a private socket and reports its path if tmux refuses
   shutdown. (#266)
 - `window-rename` reads back the renamed window and verifies its ID. (#286)
