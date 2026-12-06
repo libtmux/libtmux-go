@@ -166,6 +166,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Examples
 
+- `pane-io` uses a private socket and reports its path if tmux refuses
+  shutdown. (#266)
 - `window-rename` reads back the renamed window and verifies its ID. (#286)
 - `window-move` verifies the destination session and index after moving a
   window. (#286)
