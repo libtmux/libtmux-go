@@ -23,6 +23,7 @@ request ignores them. CI_MATRIX names another manifest, for the tests.
 import json
 import os
 import re
+import subprocess
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -33,16 +34,26 @@ from typing import Any, NoReturn
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
+import bounded
 from releases import is_release, release_key
 
 MANIFEST = Path(__file__).resolve().parents[2] / ".github" / "ci-matrix.txt"
+ROOT = Path(__file__).resolve().parents[2]
 
 REF = re.compile(r"[A-Za-z0-9._/-]{1,64}")
 TOOLCHAIN = re.compile(r"[A-Za-z0-9._-]{1,32}")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 
-RUNNERS = ("ubuntu-latest", "ubuntu-24.04", "ubuntu-22.04")
+RUNNERS = ("ubuntu-latest", "ubuntu-24.04", "ubuntu-22.04", "ubuntu-24.04-arm")
 TMATE_MODES = ("off", "before-tests", "on-failure")
+ALL_MODULES = (".", "examples", "workspace", "mcp", "benchmarks", "internal/tools")
+SMALL_MODULES = ("examples", "workspace", "benchmarks", "internal/tools")
+SCRIPT_INFRA_PREFIXES = (
+    "scripts/ci-plan/",
+    "scripts/lane-tests/",
+    "scripts/test-module/",
+    "scripts/lib/",
+)
 
 
 class PlanError(Exception):
@@ -162,6 +173,169 @@ def parse_manifest(text: str) -> Manifest:
     return manifest
 
 
+@dataclass(frozen=True)
+class PathScope:
+    """Jobs and modules selected from changed paths."""
+
+    test_modules: tuple[str, ...]
+    lint_modules: tuple[str, ...]
+    tmux_modules: tuple[str, ...]
+    run_scripts: bool
+    run_generated: bool
+    run_api_diff: bool
+    run_windows: bool
+    run_fuzz: bool
+
+
+FULL_PR_SCOPE = PathScope(
+    test_modules=ALL_MODULES,
+    lint_modules=ALL_MODULES,
+    tmux_modules=ALL_MODULES,
+    run_scripts=True,
+    run_generated=True,
+    run_api_diff=True,
+    run_windows=True,
+    run_fuzz=True,
+)
+
+
+def ordered_modules(selected: set[str]) -> tuple[str, ...]:
+    """Return selected modules in repository order."""
+    return tuple(module for module in ALL_MODULES if module in selected)
+
+
+def build_test_groups(modules: Sequence[str]) -> list[dict[str, object]]:
+    """Group selected Go modules into balanced CI test jobs."""
+    selected = set(modules)
+    groups: list[dict[str, object]] = []
+    if "." in selected:
+        groups.append({"name": "core", "modules": ["."]})
+    if "mcp" in selected:
+        groups.append({"name": "mcp", "modules": ["mcp"]})
+    small = [module for module in SMALL_MODULES if module in selected]
+    if small:
+        name = "consumers" if len(small) > 1 else small[0].replace("/", "-")
+        groups.append({"name": name, "modules": small})
+    return groups
+
+
+def read_changed_files(environ: Mapping[str, str], root: Path = ROOT) -> list[str] | None:
+    """Return changed repository paths when available, or None to fail safe to full scope."""
+    if "CHANGED_FILES" in environ:
+        files = [line.strip() for line in environ["CHANGED_FILES"].splitlines() if line.strip()]
+        return files or None
+    base_sha = environ.get("PR_BASE_SHA", "").strip()
+    if not base_sha or not COMMIT.fullmatch(base_sha):
+        return None
+    try:
+        result = bounded.run(
+            ["git", "diff", "--name-only", base_sha, "HEAD"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if result.returncode != 0:
+        return None
+    files = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    return files or None
+
+
+def classify_paths(paths: Sequence[str] | None) -> PathScope:
+    """Classify changed paths into affected modules and workflow jobs."""
+    if paths is None:
+        return FULL_PR_SCOPE
+
+    test_mods: set[str] = set()
+    lint_mods: set[str] = set()
+    tmux_mods: set[str] = set()
+    run_scripts = False
+    run_generated = False
+    run_api_diff = False
+    run_windows = False
+    run_fuzz = False
+
+    for raw in paths:
+        path = raw.strip().removeprefix("./")
+        if not path:
+            continue
+        if path.startswith(".github/"):
+            return FULL_PR_SCOPE
+        if path in (".golangci.yml",):
+            lint_mods.update(ALL_MODULES)
+            continue
+        if path in ("LICENSE", ".gitignore", ".editorconfig"):
+            continue
+        if path.endswith(".md") or path.startswith("docs/"):
+            run_generated = True
+            continue
+        if path.startswith("scripts/"):
+            run_scripts = True
+            if path.startswith(SCRIPT_INFRA_PREFIXES):
+                test_mods.update(ALL_MODULES)
+                lint_mods.update(ALL_MODULES)
+                tmux_mods.update(ALL_MODULES)
+                run_generated = True
+                run_api_diff = True
+                run_windows = True
+                run_fuzz = True
+            elif path.startswith("scripts/fuzz-targets/"):
+                run_fuzz = True
+            elif path.startswith("scripts/api-diff/"):
+                run_api_diff = True
+            continue
+        if path.startswith("mcp/"):
+            test_mods.add("mcp")
+            lint_mods.add("mcp")
+            tmux_mods.add("mcp")
+            run_generated = True
+            run_api_diff = True
+            continue
+        if path.startswith("workspace/"):
+            test_mods.add("workspace")
+            lint_mods.add("workspace")
+            tmux_mods.add("workspace")
+            run_api_diff = True
+            run_windows = True
+            continue
+        if path.startswith("examples/"):
+            test_mods.add("examples")
+            lint_mods.add("examples")
+            tmux_mods.add("examples")
+            run_generated = True
+            continue
+        if path.startswith("benchmarks/"):
+            test_mods.add("benchmarks")
+            lint_mods.add("benchmarks")
+            continue
+        if path.startswith("internal/tools/"):
+            test_mods.add("internal/tools")
+            lint_mods.add("internal/tools")
+            continue
+        # Core, shared workspace manifests, or any unrecognized root file fail safe to all Go modules.
+        test_mods.update(ALL_MODULES)
+        lint_mods.update(ALL_MODULES)
+        tmux_mods.update(ALL_MODULES)
+        run_generated = True
+        run_api_diff = True
+        run_windows = True
+        run_fuzz = True
+
+    return PathScope(
+        test_modules=ordered_modules(test_mods),
+        lint_modules=ordered_modules(lint_mods),
+        tmux_modules=ordered_modules(tmux_mods),
+        run_scripts=run_scripts,
+        run_generated=run_generated,
+        run_api_diff=run_api_diff,
+        run_windows=run_windows,
+        run_fuzz=run_fuzz,
+    )
+
+
 @dataclass
 class Plan:
     """The matrices and job list one run needs."""
@@ -173,6 +347,16 @@ class Plan:
     os: str
     refs: list[str]
     root_release_tag: str
+    test_groups: list[dict[str, object]]
+    lint_modules: tuple[str, ...]
+    tmux_modules: tuple[str, ...]
+    run_scripts: bool
+    run_generated: bool
+    run_api_diff: bool
+    run_lint: bool
+    run_windows: bool
+    run_fuzz: bool
+    run_benchmarks: bool
 
     @property
     def jobs(self) -> int:
@@ -181,6 +365,22 @@ class Plan:
     @property
     def skip(self) -> str:
         skipped = []
+        if not self.test_groups:
+            skipped.append("test")
+        if not self.run_scripts:
+            skipped.append("scripts")
+        if not self.run_generated:
+            skipped.append("generated")
+        if not self.run_api_diff:
+            skipped.append("api-diff")
+        if not self.run_lint:
+            skipped.append("lint")
+        if not self.run_windows:
+            skipped.append("windows-resolver")
+        if not self.run_fuzz:
+            skipped.append("fuzz")
+        if not self.run_benchmarks:
+            skipped.append("benchmarks")
         if not self.lanes:
             skipped.append("tmux-matrix")
         if not self.rejected:
@@ -206,7 +406,7 @@ def make_plan(
         case "push":
             if ref.startswith("refs/tags/"):
                 scope = "full"
-        case "pull_request":
+        case "pull_request" | "merge_group":
             pass
         case "workflow_dispatch":
             scope = environ.get("INPUT_SCOPE") or "edges"
@@ -215,14 +415,23 @@ def make_plan(
     if scope not in ("edges", "full", "custom"):
         die(f"scope must be edges, full or custom, got: {scope}")
 
-    runner = "ubuntu-latest"
+    path_scope = FULL_PR_SCOPE
+    run_benchmarks = True
+    if event == "pull_request":
+        path_scope = classify_paths(read_changed_files(environ))
+        run_benchmarks = False
+
+    runner = "ubuntu-24.04-arm"
     tmate = "off"
     lane_go = ["stable"]
-    tests_go = list(manifest.go_versions)
+    tests_go = [manifest.go_versions[0]] if event == "pull_request" else list(manifest.go_versions)
     if dispatch:
         if requested := environ.get("INPUT_OS"):
             if requested not in RUNNERS:
-                die(f"os must be ubuntu-latest, ubuntu-24.04 or ubuntu-22.04, got: {requested}")
+                die(
+                    "os must be ubuntu-latest, ubuntu-24.04, ubuntu-22.04 or ubuntu-24.04-arm, "
+                    f"got: {requested}"
+                )
             runner = requested
         tmate = environ.get("INPUT_TMATE") or "off"
         if tmate not in TMATE_MODES:
@@ -238,9 +447,10 @@ def make_plan(
     rejected: list[str] = []
     match scope:
         case "edges":
-            refs = [manifest.supported[0]]
-            if manifest.supported[-1] != manifest.supported[0]:
-                refs.append(manifest.supported[-1])
+            if path_scope.tmux_modules:
+                refs = [manifest.supported[0]]
+                if manifest.supported[-1] != manifest.supported[0]:
+                    refs.append(manifest.supported[-1])
         case "full":
             refs = [*manifest.supported, *manifest.development]
             rejected = list(manifest.refused)
@@ -287,11 +497,33 @@ def make_plan(
         tag = ref.removeprefix("refs/tags/")
         if "/" not in tag:
             root_release_tag = tag
-    return Plan(scope, lanes, rejected, tests_go, runner, refs, root_release_tag)
+    return Plan(
+        scope=scope,
+        lanes=lanes,
+        rejected=rejected,
+        go_versions=tests_go,
+        os=runner,
+        refs=refs,
+        root_release_tag=root_release_tag,
+        test_groups=build_test_groups(path_scope.test_modules),
+        lint_modules=path_scope.lint_modules,
+        tmux_modules=path_scope.tmux_modules,
+        run_scripts=path_scope.run_scripts,
+        run_generated=path_scope.run_generated,
+        run_api_diff=path_scope.run_api_diff,
+        run_lint=bool(path_scope.lint_modules),
+        run_windows=path_scope.run_windows,
+        run_fuzz=path_scope.run_fuzz,
+        run_benchmarks=run_benchmarks,
+    )
 
 
 def compact(value: object) -> str:
     return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+
+
+def flag(value: bool) -> str:
+    return "true" if value else "false"
 
 
 def render_outputs(plan: Plan) -> str:
@@ -307,6 +539,16 @@ def render_outputs(plan: Plan) -> str:
             ("skip", plan.skip),
             ("jobs", plan.jobs),
             ("root-release-tag", plan.root_release_tag),
+            ("test-groups", compact(plan.test_groups)),
+            ("lint-modules", " ".join(plan.lint_modules)),
+            ("tmux-modules", ",".join(plan.tmux_modules)),
+            ("run-scripts", flag(plan.run_scripts)),
+            ("run-generated", flag(plan.run_generated)),
+            ("run-api-diff", flag(plan.run_api_diff)),
+            ("run-lint", flag(plan.run_lint)),
+            ("run-windows", flag(plan.run_windows)),
+            ("run-fuzz", flag(plan.run_fuzz)),
+            ("run-benchmarks", flag(plan.run_benchmarks)),
         )
     )
 
@@ -319,6 +561,7 @@ def render_summary(plan: Plan) -> str:
         f"- refused releases: `{' '.join(plan.rejected)}`\n"
         f"- Go: `{' '.join(plan.go_versions)}`\n"
         f"- planned tmux jobs: {plan.jobs}\n"
+        f"- skipped jobs: `{plan.skip}`\n"
     )
 
 

@@ -36,6 +36,7 @@ go 1.27
 
 PUSH = {"GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/master"}
 PULL_REQUEST = {"GITHUB_EVENT_NAME": "pull_request", "GITHUB_REF": "refs/pull/7/merge"}
+MERGE_GROUP = {"GITHUB_EVENT_NAME": "merge_group", "GITHUB_REF": "refs/heads/master"}
 TAG = {"GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/tags/v0.1.1"}
 DISPATCH = {"GITHUB_EVENT_NAME": "workflow_dispatch"}
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
@@ -51,6 +52,16 @@ class Planned:
     skip: str
     jobs: str
     root_release_tag: str
+    test_groups: list[dict[str, object]]
+    lint_modules: list[str]
+    tmux_modules: list[str]
+    run_scripts: bool
+    run_generated: bool
+    run_api_diff: bool
+    run_lint: bool
+    run_windows: bool
+    run_fuzz: bool
+    run_benchmarks: bool
 
     @property
     def versions(self) -> list[str]:
@@ -66,6 +77,8 @@ def run_plan(
     manifest_path = tmp_path / "ci-matrix.txt"
     manifest_path.write_text(manifest)
     output = tmp_path / "output"
+    if output.exists():
+        output.unlink()
     status = ci_plan.run(
         [], {**environ, "CI_MATRIX": str(manifest_path), "GITHUB_OUTPUT": str(output)}
     )
@@ -85,6 +98,16 @@ def run_plan(
             skip=fields["skip"],
             jobs=fields["jobs"],
             root_release_tag=fields["root-release-tag"],
+            test_groups=json.loads(fields["test-groups"]),
+            lint_modules=fields["lint-modules"].split() if fields["lint-modules"] else [],
+            tmux_modules=fields["tmux-modules"].split(",") if fields["tmux-modules"] else [],
+            run_scripts=fields["run-scripts"] == "true",
+            run_generated=fields["run-generated"] == "true",
+            run_api_diff=fields["run-api-diff"] == "true",
+            run_lint=fields["run-lint"] == "true",
+            run_windows=fields["run-windows"] == "true",
+            run_fuzz=fields["run-fuzz"] == "true",
+            run_benchmarks=fields["run-benchmarks"] == "true",
         ),
     )
 
@@ -122,14 +145,24 @@ def refusal(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> RefusalFixtur
     return refusal
 
 
-@pytest.mark.parametrize("event", [PUSH, PULL_REQUEST], ids=["push", "pull request"])
-def test_push_and_pull_request_run_only_the_edges(plan: PlanFixture, event: dict[str, str]) -> None:
+@pytest.mark.parametrize(
+    ("event", "want_go", "want_skip"),
+    [
+        (PUSH, ["1.26", "1.27"], "tmux-rejected"),
+        (MERGE_GROUP, ["1.26", "1.27"], "tmux-rejected"),
+        (PULL_REQUEST, ["1.26"], "benchmarks tmux-rejected"),
+    ],
+    ids=["push", "merge group", "pull request"],
+)
+def test_push_and_pull_request_run_only_the_edges(
+    plan: PlanFixture, event: dict[str, str], want_go: list[str], want_skip: str
+) -> None:
     planned = plan(event)
     assert planned.versions == ["3.3a", "3.8"]
     assert planned.rejected == []
-    assert (planned.scope, planned.jobs, planned.skip) == ("edges", "2", "tmux-rejected")
-    assert planned.go == ["1.26", "1.27"]
-    assert planned.os == "ubuntu-latest"
+    assert (planned.scope, planned.jobs, planned.skip) == ("edges", "2", want_skip)
+    assert planned.go == want_go
+    assert planned.os == "ubuntu-24.04-arm"
 
 
 @pytest.mark.parametrize(
@@ -188,7 +221,7 @@ def test_a_push_ignores_dispatch_inputs(plan: PlanFixture) -> None:
     )
     assert planned.versions == ["3.3a", "3.8"]
     assert {(lane["tmate"], lane["go-version"]) for lane in planned.lanes} == {("off", "stable")}
-    assert (planned.os, planned.go) == ("ubuntu-latest", ["1.26", "1.27"])
+    assert (planned.os, planned.go) == ("ubuntu-24.04-arm", ["1.26", "1.27"])
 
 
 def test_custom_scope_runs_the_named_refs(plan: PlanFixture) -> None:
@@ -410,10 +443,20 @@ def test_the_plan_is_appended_to_the_output_and_summarised(
         ),
         "rejected=[]",
         'go-versions=["1.26"]',
-        "os=ubuntu-latest",
-        "skip=tmux-rejected",
+        "os=ubuntu-24.04-arm",
+        "skip=benchmarks tmux-rejected",
         "jobs=2",
         "root-release-tag=",
+        'test-groups=[{"name":"core","modules":["."]},{"name":"mcp","modules":["mcp"]},{"name":"consumers","modules":["examples","workspace","benchmarks","internal/tools"]}]',
+        "lint-modules=. examples workspace mcp benchmarks internal/tools",
+        "tmux-modules=.,examples,workspace,mcp,benchmarks,internal/tools",
+        "run-scripts=true",
+        "run-generated=true",
+        "run-api-diff=true",
+        "run-lint=true",
+        "run-windows=true",
+        "run-fuzz=true",
+        "run-benchmarks=false",
     ]
     assert summary.read_text() == (
         "### tmux plan\n\n"
@@ -422,8 +465,61 @@ def test_the_plan_is_appended_to_the_output_and_summarised(
         "- refused releases: ``\n"
         "- Go: `1.26`\n"
         "- planned tmux jobs: 2\n"
+        "- skipped jobs: `benchmarks tmux-rejected`\n"
     )
     assert capsys.readouterr().err == ""
+
+
+def test_changed_files_scope_pull_request_jobs(plan: PlanFixture) -> None:
+    mcp_only = plan({**PULL_REQUEST, "CHANGED_FILES": "mcp/server.go\n"})
+    assert mcp_only.test_groups == [{"name": "mcp", "modules": ["mcp"]}]
+    assert mcp_only.lint_modules == ["mcp"]
+    assert mcp_only.tmux_modules == ["mcp"]
+    assert (mcp_only.run_scripts, mcp_only.run_generated, mcp_only.run_api_diff) == (
+        False,
+        True,
+        True,
+    )
+    assert (mcp_only.run_windows, mcp_only.run_fuzz, mcp_only.run_benchmarks) == (
+        False,
+        False,
+        False,
+    )
+    assert mcp_only.skip == "scripts windows-resolver fuzz benchmarks tmux-rejected"
+
+    workspace_only = plan({**PULL_REQUEST, "CHANGED_FILES": "workspace/build.go\n"})
+    assert workspace_only.test_groups == [{"name": "workspace", "modules": ["workspace"]}]
+    assert (workspace_only.run_windows, workspace_only.run_generated) == (True, False)
+
+    docs_only = plan({**PULL_REQUEST, "CHANGED_FILES": "README.md\n"})
+    assert docs_only.test_groups == []
+    assert docs_only.lanes == []
+    assert docs_only.run_generated is True
+    assert "test" in docs_only.skip.split()
+    assert "tmux-matrix" in docs_only.skip.split()
+
+    core_change = plan({**PULL_REQUEST, "CHANGED_FILES": "tmux/server.go\n"})
+    assert len(core_change.test_groups) == 3
+    assert core_change.run_fuzz is True
+    assert core_change.run_windows is True
+    assert core_change.run_scripts is False
+
+    unknown_file = plan({**PULL_REQUEST, "CHANGED_FILES": "some-new-root-config.toml\n"})
+    assert len(unknown_file.test_groups) == 3
+    assert unknown_file.run_fuzz is True
+
+    github_file = plan({**PULL_REQUEST, "CHANGED_FILES": ".github/workflows/tests.yml\n"})
+    assert len(github_file.test_groups) == 3
+    assert github_file.run_scripts is True
+    assert github_file.run_fuzz is True
+
+    golangci = plan({**PULL_REQUEST, "CHANGED_FILES": ".golangci.yml\n"})
+    assert golangci.run_lint is True
+    assert len(golangci.lint_modules) == 6
+    assert golangci.test_groups == []
+
+    arm_dispatch = plan({**DISPATCH, "INPUT_OS": "ubuntu-24.04-arm"})
+    assert arm_dispatch.os == "ubuntu-24.04-arm"
 
 
 def verify(needs: str, allow: str, capsys: pytest.CaptureFixture[str]) -> tuple[int, str]:

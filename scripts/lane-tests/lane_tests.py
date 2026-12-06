@@ -21,6 +21,7 @@ with its children after RUN_TIMEOUT seconds.
 """
 
 import argparse
+import concurrent.futures
 import fnmatch
 import os
 import subprocess
@@ -193,8 +194,69 @@ def run_tests(module: str, flags: Sequence[str], environ: Mapping[str, str]) -> 
     return run([sys.executable, str(RUN_TESTS), module, *flags], environ, f"run_tests.py {module}")
 
 
-def suite(environ: Mapping[str, str], prefix: str, expect: str) -> None:
-    """Run every module's full suite against the tmux in a prefix."""
+def parse_modules(raw: str | None) -> tuple[str, ...]:
+    """Parse a comma-separated module list and preserve go.work order.
+
+    >>> parse_modules("mcp, .")
+    ('.', 'mcp')
+    """
+    if raw is None:
+        return MODULES
+    chosen = [item.strip() for item in raw.split(",") if item.strip()]
+    if not chosen:
+        raise LaneError("modules list is empty")
+    unknown = [item for item in chosen if item not in MODULES]
+    if unknown:
+        raise LaneError(f"unknown module(s): {', '.join(unknown)}")
+    selected = set(chosen)
+    return tuple(module for module in MODULES if module in selected)
+
+
+def default_jobs(module_count: int) -> int:
+    """Choose default parallel workers for suite execution."""
+    return min(max(1, module_count), 2)
+
+
+def run_module_captured(
+    module: str, base_env: Mapping[str, str], workers: int = 1
+) -> tuple[list[str], LaneError | None]:
+    """Run one module's suite with its own TMUX_TMPDIR and capture stdout lines."""
+    slug = "root" if module == "." else module.replace("/", "-")
+    tmpdir = Path(base_env["TMUX_TMPDIR"]) / slug
+    tmpdir.mkdir(parents=True, exist_ok=True)
+    env = {**base_env, "TMUX_TMPDIR": str(tmpdir)}
+    if workers > 1 and "GOMAXPROCS" not in env:
+        env["GOMAXPROCS"] = str(max(1, (os.cpu_count() or 2) // workers))
+    lines: list[str] = []
+    command = [sys.executable, str(RUN_TESTS), module, "-count=1"]
+    label = f"run_tests.py {module}"
+    try:
+        status, _ = bounded.stream(
+            command,
+            timeout=RUN_TIMEOUT,
+            on_line=lines.append,
+            cwd=ROOT,
+            env=env,
+        )
+    except subprocess.TimeoutExpired:
+        return lines, LaneError(f"{label} ran past {RUN_TIMEOUT} s")
+    if status:
+        return lines, LaneError(f"{label} exited with status {status}")
+    return lines, None
+
+
+def suite(
+    environ: Mapping[str, str],
+    prefix: str,
+    expect: str,
+    modules: str | None = None,
+    jobs: int | None = None,
+) -> None:
+    """Run selected modules' full suites against the tmux in a prefix."""
+    selected = parse_modules(modules)
+    workers = default_jobs(len(selected)) if jobs is None else jobs
+    if workers < 1:
+        raise LaneError(f"--jobs must be at least 1, got {workers}")
     lane = with_prefix(environ, prefix)
     actual = reported("tmux", lane)
     # The expected release is a glob: tmux's master branch reports next-X.Y.
@@ -203,9 +265,43 @@ def suite(environ: Mapping[str, str], prefix: str, expect: str) -> None:
         raise LaneError(f"expected {expect}, got {actual}")
     print(actual)
     make_socket_directory(lane)
-    for module in MODULES:
+
+    def run_solo(module: str) -> None:
         print(f"--- {module}: full suite ---", flush=True)
-        run_tests(module, ["-count=1"], lane)
+        lines, error = run_module_captured(module, lane)
+        if lines:
+            sys.stdout.write("".join(lines))
+            sys.stdout.flush()
+        if error is not None:
+            raise error
+
+    if "." in selected:
+        run_solo(".")
+    consumers = [module for module in selected if module != "."]
+    if not consumers:
+        return
+    consumer_workers = min(workers, len(consumers))
+    if consumer_workers == 1:
+        for module in consumers:
+            run_solo(module)
+        return
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=consumer_workers) as pool:
+        futures = [
+            pool.submit(run_module_captured, module, lane, consumer_workers) for module in consumers
+        ]
+        results = [future.result() for future in futures]
+
+    first_error: LaneError | None = None
+    for module, (lines, error) in zip(consumers, results, strict=True):
+        print(f"--- {module}: full suite ---", flush=True)
+        if lines:
+            sys.stdout.write("".join(lines))
+            sys.stdout.flush()
+        if error is not None and first_error is None:
+            first_error = error
+    if first_error is not None:
+        raise first_error
 
 
 def exact(environ: Mapping[str, str], prefix: str, version: str) -> None:
@@ -220,13 +316,19 @@ def exact(environ: Mapping[str, str], prefix: str, version: str) -> None:
     passed(lines, names)
 
 
-def older_daemon(environ: Mapping[str, str], prefix: str, older_prefix: str) -> None:
+def older_daemon(
+    environ: Mapping[str, str], prefix: str, older_prefix: str, modules: str | None = None
+) -> None:
     """Run the tests that put a 3.3a daemon beside this lane's client."""
+    selected = set(parse_modules(modules))
+    entries = [item for item in OLDER_DAEMON_TESTS if item[0] in selected]
+    if not entries:
+        return
     lane = with_prefix(environ, prefix)
     lane["LIBTMUX_OPTIONAL_OLD_TMUX"] = f"{older_prefix}/bin/tmux"
     expect_release(lane["LIBTMUX_OPTIONAL_OLD_TMUX"], lane, "tmux 3.3a")
     make_socket_directory(lane)
-    for module, names in OLDER_DAEMON_TESTS:
+    for module, names in entries:
         lines = run_tests(module, ["-count=1", "-v", "-run", pattern(names)], lane)
         passed(lines, names)
 
@@ -273,10 +375,13 @@ def main(argv: Sequence[str], environ: Mapping[str, str]) -> int:
         command.add_argument("--prefix", required=True)
         if name == "suite":
             command.add_argument("--expect", required=True)
+            command.add_argument("--modules")
+            command.add_argument("--jobs", type=int)
         elif name == "exact":
             command.add_argument("--version", required=True)
         else:
             command.add_argument("--older-prefix", required=True)
+            command.add_argument("--modules")
     command = commands.add_parser("rejected")
     command.add_argument("--version", required=True)
     command.add_argument("--floor-prefix", required=True)
@@ -286,11 +391,11 @@ def main(argv: Sequence[str], environ: Mapping[str, str]) -> int:
     try:
         match args.command:
             case "suite":
-                suite(environ, args.prefix, args.expect)
+                suite(environ, args.prefix, args.expect, args.modules, args.jobs)
             case "exact":
                 exact(environ, args.prefix, args.version)
             case "older-daemon":
-                older_daemon(environ, args.prefix, args.older_prefix)
+                older_daemon(environ, args.prefix, args.older_prefix, args.modules)
             case _:
                 rejected(
                     environ,
