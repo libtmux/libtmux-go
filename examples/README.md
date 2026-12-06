@@ -92,6 +92,13 @@ one the examples use when you run them:
 $ go -C examples test ./...
 ```
 
+The documentation supervisor builds example test binaries with `go test -c`.
+It supplies `LIBTMUX_ARENA_DESCRIPTOR`, `LIBTMUX_ARENA_ARTIFACT`,
+`LIBTMUX_SOCKET_PATH` and `LIBTMUX_TMUX_BIN` when it runs a selected example.
+The test checks the descriptor and daemon before running, cleans up its own
+session, then verifies the daemon and challenge before printing
+`LIBTMUX_ARENA_EVIDENCE=`.
+
 They are a module of their own, so an example's dependency never reaches the
 library's `go.mod`. [CONTRIBUTING.md](../.github/CONTRIBUTING.md#generated-documentation)
 says how the pages quote the programs.

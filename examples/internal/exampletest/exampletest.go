@@ -14,9 +14,59 @@ import (
 	"testing"
 	"time"
 
+	"github.com/libtmux/libtmux-go/internal/arenatest"
 	"github.com/libtmux/libtmux-go/tmux"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
+
+var lent arenatest.Loan
+
+// Main resolves the explicit arena loan before tmuxtest clears socket selectors.
+func Main(m *testing.M, artifact string) (code int) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	loan, err := arenatest.Open(ctx, artifact, os.LookupEnv)
+	cancel()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	lent = loan
+	defer func() {
+		if err := loan.Close(); err != nil {
+			fmt.Fprintln(os.Stderr, "arena: release socket:", err)
+			code = 1
+		}
+	}()
+	return tmuxtest.Main(m)
+}
+
+// Borrow runs against the lent server when present and reports its evidence.
+// Want holds the stable output fragments for examples whose output depends on
+// the server's existing sessions and IDs.
+func Borrow(t *testing.T, run func(context.Context, tmux.Server) error, want ...string) bool {
+	t.Helper()
+	if !lent.Active() {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	printed := Output(t, func() error { return run(ctx, lent.Server) })
+	if len(want) == 0 {
+		MatchesFile(t, printed, "output.txt")
+	}
+	for _, fragment := range want {
+		if !strings.Contains(printed, fragment) {
+			t.Fatalf("printed %q, want it to contain %q", printed, fragment)
+		}
+	}
+	if t.Failed() {
+		return true
+	}
+	if err := lent.Emit(ctx, os.Stdout, ""); err != nil {
+		t.Fatalf("emit arena evidence: %v", err)
+	}
+	return true
+}
 
 // RequireTmux skips a real-tmux example below its stated feature floor.
 func RequireTmux(

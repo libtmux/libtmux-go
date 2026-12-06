@@ -80,6 +80,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
 )
@@ -90,33 +91,7 @@ func main() {
 	}
 }
 
-func run(ctx context.Context) (err error) {
-	directory, err := os.MkdirTemp("", "libtmux-quickstart-")
-	if err != nil {
-		return fmt.Errorf("create socket directory: %w", err)
-	}
-	defer func() { err = errors.Join(err, os.RemoveAll(directory)) }()
-
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketPath: filepath.Join(directory, "tmux.sock"),
-		ConfigFile: os.DevNull,
-	})
-	if err != nil {
-		return fmt.Errorf("configure tmux: %w", err)
-	}
-	// Cleanup runs even when ctx is the reason the program is leaving.
-	defer func() {
-		cleanup := server.Kill(context.WithoutCancel(ctx))
-		if !errors.Is(cleanup, tmux.ErrNoServer) {
-			err = errors.Join(err, cleanup)
-		}
-	}()
-
-	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "demo"})
-	if err != nil {
-		return fmt.Errorf("create session: %w", err)
-	}
-
+func showGreeting(ctx context.Context, session tmux.Session) error {
 	// The command runs in a window of its own, with a terminal.
 	result, err := session.Run(ctx, "echo hello from tmux", tmux.RunOptions{})
 	if err != nil {
@@ -127,6 +102,47 @@ func run(ctx context.Context) (err error) {
 	}
 	fmt.Println("exit status:", result.Status)
 	return nil
+}
+
+func run(ctx context.Context) (err error) {
+	directory, err := os.MkdirTemp("", "libtmux-quickstart-")
+	if err != nil {
+		return fmt.Errorf("create socket directory: %w", err)
+	}
+
+	socket := filepath.Join(directory, "tmux.sock")
+	server, err := tmux.NewServer(tmux.ServerOptions{
+		SocketPath: socket,
+		ConfigFile: os.DevNull,
+	})
+	if err != nil {
+		return errors.Join(
+			fmt.Errorf("configure tmux: %w", err), os.RemoveAll(directory),
+		)
+	}
+	// Cleanup runs even when ctx is the reason the program is leaving.
+	defer func() {
+		cleanupCtx, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			30*time.Second,
+		)
+		defer cancel()
+		stopErr := server.Kill(cleanupCtx)
+		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
+			err = errors.Join(
+				err, fmt.Errorf("stop tmux on %q: %w", socket, stopErr),
+			)
+			return
+		}
+		err = errors.Join(err, os.RemoveAll(directory))
+	}()
+
+	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "demo"})
+	if err != nil {
+		return fmt.Errorf("create session: %w", err)
+	}
+
+	return showGreeting(ctx, session)
 }
 ```
 
@@ -152,8 +168,8 @@ $ go mod init demo && \
     go run .
 ```
 
-The program puts its socket in a new temporary directory, and kills its server
-and removes the directory on the way out.
+The program uses a fresh socket directory and removes it after the server
+stops. If shutdown fails, it keeps the directory and reports the socket path.
 
 With no socket in [`ServerOptions`][tmux-serveroptions], a server uses
 `LIBTMUX_SOCKET_PATH`, else `LIBTMUX_SOCKET`; with neither set it reaches the
@@ -242,10 +258,10 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		ctx,
 		tmux.NewSessionRequest{Name: "libtmux-filter"},
 	)
-	if err != nil {
-		return err
-	}
 	defer func() {
+		if session.ID() == "" {
+			return
+		}
 		cleanupCtx, cleanupCancel := context.WithTimeout(
 			context.WithoutCancel(ctx),
 			time.Second,
@@ -253,6 +269,9 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return err
+	}
 
 	if err := list(ctx, server); err != nil {
 		return err
@@ -787,10 +806,10 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		ctx,
 		tmux.NewSessionRequest{Name: "libtmux-planned"},
 	)
-	if err != nil {
-		return fmt.Errorf("create session: %w", err)
-	}
 	defer func() {
+		if session.ID() == "" {
+			return
+		}
 		cleanupCtx, cleanupCancel := context.WithTimeout(
 			context.WithoutCancel(ctx),
 			time.Second,
@@ -798,6 +817,9 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
+	if err != nil {
+		return fmt.Errorf("create session: %w", err)
+	}
 
 	window, err := session.NewWindow(
 		ctx,

@@ -5,13 +5,14 @@ import (
 	"testing"
 
 	"github.com/libtmux/libtmux-go/examples/internal/exampletest"
-	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
 
 func TestMain(m *testing.M) {
-	os.Exit(tmuxtest.Main(m))
+	os.Exit(exampletest.Main(m, "go-environment"))
 }
 
 func TestEnvironment(t *testing.T) {
-	exampletest.Server(t, run)
+	if !exampletest.Borrow(t, run) {
+		exampletest.Server(t, run)
+	}
 }

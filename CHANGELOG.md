@@ -54,6 +54,10 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - `FormatDecodeError` identifies a listing row cut short by tmux even when a
   complete row follows it. If `Session.NewWindow` returned a window ID with
   this error, use `Window.Refresh` to read the created window. (#262)
+- `Server.PinDaemon` gives a caller a private Unix socket alias for one
+  live daemon. Use the alias for the work that must stay on that daemon,
+  then call the release function to remove the alias. (#8)
+
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
@@ -131,6 +135,12 @@ span modules, such as documentation, CI and release tooling, are listed here.
   manifest, including which operations require a newer server. (#237)
 - The example guide explains which sessions the named-socket programs
   remove when they finish. (#234)
+- `LIBTMUX_ARENA_DESCRIPTOR` identifies a daemon lent to the documentation
+  examples. The tests verify its PID, socket and challenge before running
+  and remove only their own sessions. Examples that change daemon-wide
+  settings use private servers. (#8)
+- `fast-path` and `quickstart` report their temporary socket paths and keep
+  their socket directories if tmux refuses to shut down. (#8)
 
 ### workspace
 
@@ -153,6 +163,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - `queries`, `object-model`, `filter-query`, and `byte-streams` use private
   sockets for each run. If shutdown fails, the program reports the socket
   path and keeps its directory. (#234)
+- The public `tmux` Go examples start local daemons on private sockets.
+  If shutdown fails, the example reports its socket path for recovery. (#8)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 

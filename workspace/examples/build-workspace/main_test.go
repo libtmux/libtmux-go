@@ -66,6 +66,21 @@ func TestBuildWorkspacePrintsItsPublishedOutput(t *testing.T) {
 		_ = os.RemoveAll(sockets)
 	})
 
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	const formerSocket = "libtmux-build-workspace"
+	native := func(args ...string) string {
+		command := append([]string{"-L", formerSocket}, args...)
+		output, err := exec.CommandContext(ctx, tmuxBinary, command...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("tmux %v: %v\n%s", args, err, output)
+		}
+		return string(output)
+	}
+	native("-f", os.DevNull, "new-session", "-ds", "sentinel", "cat")
+	sessions := []string{"list-sessions", "-F", "#{pid}:#{session_id}:#{session_name}"}
+	before := native(sessions...)
+
 	read, write, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)
@@ -74,8 +89,6 @@ func TestBuildWorkspacePrintsItsPublishedOutput(t *testing.T) {
 	os.Stdout = write
 	t.Cleanup(func() { os.Stdout = stdout })
 
-	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
-	defer cancel()
 	runErr := run(ctx)
 	os.Stdout = stdout
 	if err := write.Close(); err != nil {
@@ -95,5 +108,8 @@ func TestBuildWorkspacePrintsItsPublishedOutput(t *testing.T) {
 	}
 	if string(printed) != string(want) {
 		t.Errorf("the program printed:\n%s\noutput.txt says it prints:\n%s", printed, want)
+	}
+	if after := native(sessions...); after != before {
+		t.Errorf("named server's sessions = %q, want %q", after, before)
 	}
 }
