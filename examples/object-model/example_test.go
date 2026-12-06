@@ -13,5 +13,5 @@ func TestMain(m *testing.M) {
 }
 
 func TestObjectModel(t *testing.T) {
-	exampletest.Program(t, run)
+	exampletest.ProgramPreservingNamedServer(t, "libtmux-object-model", run)
 }

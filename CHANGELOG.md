@@ -94,6 +94,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - Root-tag CI checks Go module pins against the newest release tags reachable
   from the checked-out commit, excluding the root tag under test. Other
   builds use the newest visible release tags. (#265)
+- Standalone example tests keep their socket directories until the suite
+  checks for tmux servers that survived cleanup. (#234)
 - The `mcp-swap` transaction-lock link-count check passes pinned lint on Linux
   arm64 and amd64. (#258)
 - CI checks that the support scripts handle captured subprocess output as
@@ -125,6 +127,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 - The README links the per-feature tmux requirements and the JSON capability
   manifest, including which operations require a newer server. (#237)
+- The example guide explains which sessions the named-socket programs
+  remove when they finish. (#234)
 
 ### workspace
 
@@ -142,6 +146,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 - A `Session.NewWindow` example uses the returned window ID and
   `Window.Refresh` to recover after cancellation during creation. (#250)
+- Two copies of the `run-to-completion` example can run side by side. Each
+  starts and stops its own tmux server. (#234)
+- `queries`, `object-model`, `filter-query`, and `byte-streams` use private
+  sockets for each run. If shutdown fails, the program reports the socket
+  path and keeps its directory. (#234)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
