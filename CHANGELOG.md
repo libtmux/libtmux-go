@@ -85,6 +85,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- Update `x/term` to v0.48.0 for the workspace CLI and `x/sys` to v0.50.0
+  for workspace and MCP. (#198)
 - Enforce the contributor guide's 80-column example limit in CI. The shared
   checker covers published Go examples, code in Go doc comments, and Markdown
   code blocks. Private test helpers use gofumpt. (#39)
