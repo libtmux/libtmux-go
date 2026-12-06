@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -20,7 +21,8 @@ import (
 // capability record.
 var paneExitDrainPipeVersion = Version{raw: "3.7", major: 3, minor: 7}
 
-// RunOptions configures [Session.Run] and [Session.Start]. Its zero value
+// RunOptions configures [Session.Run], [Session.Start], [Session.RunProgram]
+// and [Session.StartProgram]. Its zero value
 // runs the command in a window tmux names, in the session's default directory
 // and environment, and removes that window once the command has finished.
 type RunOptions struct {
@@ -45,6 +47,10 @@ type RunOptions struct {
 // is reported rather than waited out, and rather than passed off as a zero
 // exit status that would call a failed command successful.
 var ErrOutcomeUnrecorded = errors.New("tmux: command outcome was never recorded")
+
+// ErrProgramReplaced reports a changed pane generation or loss of its lifetime
+// witness. The owner refuses input and destruction without that evidence.
+var ErrProgramReplaced = errors.New("tmux: program generation or placement was lost")
 
 // RunResult reports how a command finished and what its terminal showed.
 type RunResult struct {
@@ -128,14 +134,117 @@ func (reportedSignal) Signal() {}
 // temporary file that tmux writes and this process reads.
 func (s Session) Run(ctx context.Context, command string, options RunOptions) (RunResult, error) {
 	running, err := s.Start(ctx, command, options)
+	return waitForRun(ctx, running, err)
+}
+
+func waitForRun(ctx context.Context, running *Running, err error) (RunResult, error) {
 	if err != nil {
+		if running != nil && running.lifetime != nil {
+			return RunResult{Status: -1, Pane: running.pane.ID()}, err
+		}
 		return RunResult{}, err
+	}
+	if running.lifetime != nil {
+		result, waitErr := running.Wait(ctx)
+		if waitErr == nil {
+			return result, nil
+		}
+		if result.Pane == "" {
+			result = RunResult{Status: -1, Pane: running.pane.ID()}
+		}
+		// Once completion starts, finish owns removal or witness release.
+		if running.exited.Load() || errors.Is(waitErr, ErrProgramReplaced) {
+			return result, waitErr
+		}
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+		defer cancel()
+		return result, errors.Join(waitErr, running.remove(cleanupCtx))
 	}
 	outcome := running.wait(ctx)
 	if !outcome.windowRemoved && (outcome.err != nil || outcome.cleanupErr != nil) {
 		outcome.cleanupErr = removeRunWindow(ctx, running.window)
 	}
 	return outcome.result, withRunCleanupError(outcome.err, outcome.cleanupErr)
+}
+
+// RunProgram runs an executable with literal arguments in a new terminal window.
+// It requires the program-lifetime capability (tmux 3.8). Nonzero exits are
+// results; terminal stdout and stderr are merged. Capture and stream limits
+// are those of [RunResult] and [Running.StreamTo].
+//
+// Failed startup and an interrupted wait before completion attempt bounded
+// pane cleanup. Once completion starts, [RunOptions.Keep] retains the pane
+// even if capture fails. An application that ignores terminal hangup may
+// survive cleanup. Use [Session.StartProgram], [Running.Kill] and
+// [Running.Wait] to observe the main process's exit. Cleanup refuses a changed
+// generation with [ErrProgramReplaced], preserving the replacement.
+// A partial result identifies the intended pane for inspection after failure.
+func (s Session) RunProgram(ctx context.Context, executable string, arguments []string, options RunOptions) (RunResult, error) {
+	running, err := s.StartProgram(ctx, executable, arguments, options)
+	return waitForRun(ctx, running, err)
+}
+
+// StartProgram starts an executable with literal arguments and returns its owner.
+// The executable resolves on the tmux server's PATH in the requested directory.
+// Arguments are copied before I/O; NUL and an empty executable fail before
+// creation. A singleton uses /bin/sh with a fixed positional exec script.
+// Argument values never become shell source.
+//
+// The program-lifetime capability requires tmux 3.8, a filesystem that can
+// hard-link the tmux socket, and capture files readable by this process and
+// writable by the daemon. One control client stays open until Wait
+// finishes or ownership is lost; Kill alone does not release that observation.
+// A canceled Wait leaves the program available for another wait. Keep retains
+// the completed pane; cleanup preserves other panes added to its window.
+//
+// Respawn, movement or observation loss makes owned input and destruction refuse
+// with ErrProgramReplaced. On uncertain launch, a nonnil Running may accompany
+// the error: inspect its Pane before choosing manual recovery. A dropped handle
+// or a crashed controller supplies no automatic application cleanup.
+// Final capture uses an owned private directory, removed even after a failed
+// write. Cleanup failures report their path through [os.PathError].
+func (s Session) StartProgram(ctx context.Context, executable string, arguments []string, options RunOptions) (*Running, error) {
+	operands, err := programArguments(executable, arguments)
+	if err != nil {
+		return nil, err
+	}
+	capability, err := s.server.Capability(ctx, "program-lifetime")
+	if err != nil {
+		return nil, err
+	}
+	if !capability.Supported {
+		return nil, &VersionTooLowError{Current: capability.Current, Minimum: capability.Since, Subcommand: "respawn-pane", Feature: capability.ID}
+	}
+	return s.start(ctx, RespawnRequest{}, operands, options)
+}
+
+// The sentinel preserves filename newlines that command substitution trims.
+const singletonProgramExec = `case "$1" in
+-*)
+    p=$(command -v -- "$1" && printf .) || exit 127
+    p=${p%.}
+    p=${p%?}
+    case "$p" in -*) p=./$p;; esac
+    shift
+    exec "$p" "$@"
+    ;;
+*) exec "$@";;
+esac`
+
+func programArguments(executable string, arguments []string) ([]string, error) {
+	if executable == "" {
+		return nil, invalidServerCommandRequest("respawn-pane", "Executable", "", "is required")
+	}
+	operands := append([]string{executable}, arguments...)
+	for index, operand := range operands {
+		if err := validateServerCommandArgument("respawn-pane", fmt.Sprintf("Argv[%d]", index), operand, true); err != nil {
+			return nil, err
+		}
+	}
+	if len(operands) == 1 {
+		return []string{"/bin/sh", "-c", singletonProgramExec, "libtmux-program", executable}, nil
+	}
+	return operands, nil
 }
 
 // Start runs command in a new window of this session and returns once it is
@@ -164,6 +273,13 @@ func (s Session) Start(
 ) (running *Running, err error) {
 	if command == "" {
 		return nil, invalidServerCommandRequest("respawn-pane", "Command", "", "is required")
+	}
+	return s.start(ctx, RespawnRequest{Command: &command}, nil, options)
+}
+
+func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []string, options RunOptions) (running *Running, err error) {
+	if operands != nil {
+		return s.startManagedProgram(ctx, operands, options)
 	}
 	// The command's own exit would destroy the window before remain-on-exit
 	// could be set on it, so the window starts with cat, which holds its
@@ -212,7 +328,8 @@ func (s Session) Start(
 	if err := pane.SetHook(ctx, "pane-died", "wait-for -S "+channel); err != nil {
 		return nil, err
 	}
-	respawn := RespawnRequest{Command: &command, Kill: true, Environment: options.Environment}
+	respawn.Kill = true
+	respawn.Environment = options.Environment
 	if options.StartDirectory != "" {
 		respawn.StartDirectory = &options.StartDirectory
 	}
@@ -220,24 +337,18 @@ func (s Session) Start(
 	if err != nil {
 		return nil, fmt.Errorf("start command: %w", err)
 	}
-	return &Running{
-		session:       s,
-		window:        window,
-		pane:          respawned,
-		channel:       channel,
-		keep:          options.Keep,
-		installedPipe: installedPipe,
-	}, nil
+	return &Running{session: s, window: window, pane: respawned, channel: channel, keep: options.Keep, installedPipe: installedPipe}, nil
 }
 
-// Running is a command started by [Session.Start]: a real process, already
-// under way, in a pane of its own. [Running.Pane] exposes that pane so its
-// output can be streamed with [Pane.OpenObservation] or typed into with
-// [Pane.Writer] while the command runs; [Running.Wait] and [Running.Kill]
+// Running is a command started by [Session.Start] or [Session.StartProgram]:
+// a real process in a pane of its own. [Running.Pane] exposes that pane for
+// [Pane.OpenObservation]; [Running.Writer], [Running.SendKeys] and
+// [Running.SendKeySequence] deliver input while the command runs.
+// [Running.Wait] and [Running.Kill]
 // wait for and stop it. A line printed with nothing separating it from the
 // command's own exit can race tmux's control-mode notification of it and
-// never reach [PaneObservation.Reader]; [RunResult.Lines] from Wait, a plain
-// screen capture rather than that notification stream, always has it.
+// never reach [PaneObservation.Reader]. [RunResult.Lines] from Wait captures
+// the final rendered screen and bounded history.
 type Running struct {
 	session       Session
 	window        Window
@@ -245,6 +356,7 @@ type Running struct {
 	channel       string
 	keep          bool
 	installedPipe bool
+	lifetime      *programLifetime
 	// settle answers how long to let tmux catch up before reporting that it
 	// never recorded an outcome. Nil uses settleLimit; a test supplies one to
 	// drive waitForExit without waiting out a real deadline.
@@ -269,17 +381,20 @@ type runOutcome struct {
 // Pane returns the pane the command runs in, materialized immediately after
 // Start returned. Like any materialized record it does not refresh itself; a
 // call after Wait or Kill may no longer describe a live pane.
+// Pane methods operate on the raw tmux object without the program's generation
+// admission. Use Running's input methods to preserve managed ownership.
 func (r *Running) Pane() Pane {
 	return r.pane
 }
 
 // Wait blocks until the command exits, on tmux's own wait-for signal backed by
 // a widening liveness check, and reports its exit status and what its terminal
-// showed. It removes the window Start created unless [RunOptions.Keep] was
-// set. A command whose process tmux never reaps has no outcome to report, and
+// showed. Unless [RunOptions.Keep] was set, Start removes its window and
+// StartProgram removes its owned pane, preserving panes added by others.
+// A command whose process tmux never reaps has no outcome to report, and
 // Wait ends with [ErrOutcomeUnrecorded] rather than the zero status that would
-// make a failed command look successful. A window removal failure names the
-// window ID and is joined to any error from reading the outcome.
+// make a failed command look successful. A removal failure names the window
+// or owned pane ID and is joined to any error from reading the outcome.
 //
 // Wait may be called more than once and concurrently; every call observes the
 // same completion. The outcome is read once, as soon as any call sees the
@@ -401,6 +516,9 @@ const signalHandoverDelay = 500 * time.Millisecond
 // came; the liveness check is the second exit, and it backs off so a command
 // that runs for an hour is asked about a handful of times.
 func (r *Running) waitForExit(ctx context.Context) error {
+	if err := r.checkProgram(ctx); err != nil {
+		return err
+	}
 	signaled := make(chan error, 1)
 	waitCtx, endWait := context.WithCancel(ctx)
 	defer endWait()
@@ -418,6 +536,14 @@ func (r *Running) waitForExit(ctx context.Context) error {
 	var settling time.Duration
 	var asked bool
 	for {
+		var changed <-chan struct{}
+		if r.lifetime != nil {
+			var err error
+			changed, err = r.lifetime.changed(ctx)
+			if err != nil {
+				return err
+			}
+		}
 		timer := time.NewTimer(delay)
 		select {
 		case err := <-signaled:
@@ -426,10 +552,19 @@ func (r *Running) waitForExit(ctx context.Context) error {
 		case <-ctx.Done():
 			timer.Stop()
 			return context.Cause(ctx)
+		case <-changed:
+			timer.Stop()
+			if err := r.checkProgram(ctx); err != nil {
+				return err
+			}
+			continue
 		case <-timer.C:
 		}
 		pane, err := r.pane.Refresh(ctx)
 		if err != nil {
+			return err
+		}
+		if err := r.checkProgram(ctx); err != nil {
 			return err
 		}
 		if dead, ok := pane.Dead(); ok && dead {
@@ -545,12 +680,22 @@ func (r *Running) askForAReap(ctx context.Context) {
 	_, _ = r.session.server.Cmd(ctx, "run-shell", "-b", "true")
 }
 
-// finish reads the command's outcome after tmux has signaled its pane-died
-// hook and removes the window unless Keep was set. A Keep'd window that Start
-// piped for compatibility keeps that pipe only until here: its job is done
-// once the outcome is read, and a caller can hold the window indefinitely.
+// finish reads the outcome after the pane-died hook. It retires managed
+// observation and removes the pane from StartProgram or the window from Start
+// unless Keep was set. A kept window loses any compatibility pipe from Start.
 func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 	defer func() {
+		if r.lifetime != nil {
+			if !r.keep && !errors.Is(outcome.err, ErrProgramReplaced) {
+				cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+				defer cancel()
+				if err := r.remove(cleanupCtx); err != nil {
+					outcome.cleanupErr = fmt.Errorf("remove pane %s: %w", r.pane.ID(), err)
+				}
+			}
+			outcome.cleanupErr = errors.Join(outcome.cleanupErr, r.lifetime.release())
+			return
+		}
 		if r.keep {
 			// Nothing else ever stops a compatibility pipe on a kept window,
 			// so it runs on every path out of this function, not only the one
@@ -569,6 +714,9 @@ func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 	if err != nil {
 		return runOutcome{err: err}
 	}
+	if err := r.checkProgram(ctx); err != nil {
+		return runOutcome{err: err}
+	}
 	// A signal-killed pane reports pane_dead_signal and no pane_dead_status, so
 	// a missing status is the documented Signal case rather than an error.
 	result := RunResult{Pane: finished.ID(), Status: -1}
@@ -577,11 +725,17 @@ func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 	}
 	reported, _ := finished.DeadSignal()
 	result.Signal = deadSignal(reported)
-	lines, err := captureFinishedScreen(ctx, finished)
-	if err != nil {
-		return runOutcome{err: fmt.Errorf("read screen: %w", err)}
+	lines, captureErr := captureFinishedScreen(ctx, finished, r.lifetime != nil)
+	if err := r.checkProgram(ctx); err != nil {
+		return runOutcome{err: errors.Join(captureErr, err)}
 	}
 	result.Lines = trimScreen(lines)
+	if captureErr != nil {
+		if r.lifetime == nil {
+			result = RunResult{}
+		}
+		return runOutcome{result: result, err: fmt.Errorf("read screen: %w", captureErr)}
+	}
 	return runOutcome{result: result}
 }
 
@@ -605,26 +759,26 @@ func withRunCleanupError(primary, cleanupErr error) error {
 	return errors.Join(primary, cleanupErr)
 }
 
-// captureFinishedScreen reads pane's screen. A connection cannot print a
-// capture safely, so a bound pane stages it through a tmux buffer and a
-// scratch file, which tmux writes and this process reads.
-func captureFinishedScreen(ctx context.Context, pane Pane) ([]string, error) {
+// Owned programs and connections stage captures through a buffer/file, so hook
+// output and application text resembling control frames cannot become results.
+func captureFinishedScreen(ctx context.Context, pane Pane, owned bool) (lines []string, err error) {
 	request := CapturePaneRequest{
 		Start: CaptureBoundary, End: CaptureBoundary, JoinWrapped: true,
 	}
-	if !pane.server.ConnectionBound() {
+	if !owned && !pane.server.ConnectionBound() {
 		return pane.Capture(ctx, request)
 	}
-	file, err := os.CreateTemp("", "libtmux-go-run-*")
+	directory, err := os.MkdirTemp("", "libtmux-go-run-*")
 	if err != nil {
 		return nil, err
 	}
-	path := file.Name()
-	defer func() { _ = os.Remove(path) }()
-	if err := file.Close(); err != nil {
-		return nil, err
-	}
-	return pane.CaptureToFile(ctx, path, request)
+	defer func() {
+		// A late save-buffer cannot recreate a removed parent directory.
+		if removeErr := os.RemoveAll(directory); removeErr != nil {
+			err = errors.Join(err, fmt.Errorf("remove capture directory: %w", removeErr))
+		}
+	}()
+	return pane.CaptureToFile(ctx, filepath.Join(directory, "screen"), request)
 }
 
 // StreamTo copies what the command prints into destination as it prints it and
@@ -695,7 +849,20 @@ func (r *Running) StreamTo(
 // earlier. A pane that no longer exists makes that id resolve empty and Kill
 // a no-op; Kill reports only whether tmux could dispatch the request, not
 // whether a process still existed to receive it.
+//
+// A StartProgram owner first consumes its pending generation witness in the
+// same daemon command group. Respawn or lost observation returns ErrProgramReplaced.
+// tmux expands the process-group ID before dispatching the background signal
+// job; kernel PID reuse and descendants that leave the group remain outside
+// this guarantee. Once Wait has cached completion, Kill has no effect.
 func (r *Running) Kill(ctx context.Context) error {
+	if r.lifetime != nil {
+		if r.exited.Load() {
+			return nil
+		}
+		_, err := r.lifetime.operation(ctx, true, "run-shell", "-b", "-t", r.pane.ID().String(), "--", `[ -n "#{pane_pid}" ] && kill -s KILL -- -#{pane_pid} 2>/dev/null; true`)
+		return err
+	}
 	if _, err := r.session.server.RunShell(ctx, RunShellRequest{
 		TargetPane: r.pane.ID(),
 		Background: true,
@@ -708,6 +875,24 @@ func (r *Running) Kill(ctx context.Context) error {
 		return fmt.Errorf("kill command: %w", err)
 	}
 	return nil
+}
+
+func (r *Running) checkProgram(ctx context.Context) error {
+	if r.lifetime == nil {
+		return nil
+	}
+	return r.lifetime.check(ctx)
+}
+
+func (r *Running) remove(ctx context.Context) error {
+	if r.lifetime == nil {
+		return r.window.Kill(ctx)
+	}
+	if r.lifetime.birthPID != "" {
+		return r.lifetime.removePlaceholder(ctx)
+	}
+	_, err := r.lifetime.operation(ctx, false, "kill-pane", "-t", r.pane.ID().String())
+	return err
 }
 
 // trimScreen drops the blank lines tmux pads a screen to its height with.

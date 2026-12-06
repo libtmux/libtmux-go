@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -637,5 +640,168 @@ func TestWaitOutcomeOutlivesTheCallerThatReadIt(t *testing.T) {
 				t.Errorf("kill-window sent %d times with Keep %v, want %d", got, keep, wantKills)
 			}
 		})
+	}
+}
+
+func TestOwningProgramErrorRetainsRecoveryPane(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	running := &Running{pane: Pane{paneID: PaneID("%42")}, lifetime: &programLifetime{gate: make(chan struct{}, 1)}}
+	result, err := waitForRun(ctx, running, nil)
+	if err == nil || result.Pane != PaneID("%42") || result.Status != -1 {
+		t.Fatalf("owning error = %#v, %v", result, err)
+	}
+}
+
+func TestProgramRemovalReportsObserverCloseFailure(t *testing.T) {
+	closeFailure := errors.New("observer shutdown failed")
+	closed := make(chan struct{})
+	close(closed)
+	client := &ControlClient{clientName: ClientName("client-42"), closeDone: closed, closeErr: closeFailure}
+	// Shutdown has finished, preserving the error the owner must report.
+	client.closeOnce.Do(func() {})
+	server := rawVersionServer(t, &versionRunner{binary: "3.8", daemon: "3.8"})
+	pane := Pane{server: server, paneID: PaneID("%42"), windowID: WindowID("@42")}
+	lifetime := &programLifetime{
+		session: Session{server: server}, pane: pane, gate: make(chan struct{}, 1),
+		current: &programWitness{client: client, finished: make(chan struct{})},
+	}
+	running := &Running{pane: pane, lifetime: lifetime}
+	if err := running.remove(t.Context()); !errors.Is(err, closeFailure) || err.Error() != closeFailure.Error() {
+		t.Fatalf("program removal hid observer close failure: %v", err)
+	}
+}
+
+func TestManagedProgramKeepReleasesObservationWithBusyGate(t *testing.T) {
+	closeFailure := errors.New("observer shutdown failed")
+	closed := make(chan struct{})
+	close(closed)
+	client := &ControlClient{clientName: ClientName("client-42"), closeDone: closed, closeErr: closeFailure}
+	client.closeOnce.Do(func() {})
+	runner := &finishingRunner{
+		version: mustParseVersion(t, "3.8"),
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	server := serverWithRunner(runner)
+	pane := Pane{server: server, sessionID: "$1", paneID: "%1", windowID: "@1"}
+	lifetime := &programLifetime{
+		session: Session{server: server}, pane: pane, gate: make(chan struct{}, 1),
+		current: &programWitness{client: client, finished: make(chan struct{})},
+	}
+	lifetime.gate <- struct{}{}
+	running := &Running{pane: pane, keep: true, lifetime: lifetime}
+	ctx, cancel := context.WithDeadline(t.Context(), time.Now())
+	defer cancel()
+	outcome := running.finish(ctx)
+	<-lifetime.gate
+	err := withRunCleanupError(outcome.err, outcome.cleanupErr)
+	if !errors.Is(err, context.DeadlineExceeded) || !errors.Is(err, closeFailure) {
+		t.Errorf("finish with expired observation and busy gate = %v; want deadline and close error", err)
+	}
+	if _, err := lifetime.changed(t.Context()); !errors.Is(err, ErrProgramReplaced) {
+		t.Errorf("observe after completion = %v, want ErrProgramReplaced", err)
+	}
+}
+
+//libtmux:real-tmux
+func TestManagedProgramReportsUnadoptedWitnessCloseFailure(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	binary, explicit := configuredLiveTestTmux()
+	if !explicit {
+		binary = "tmux"
+	}
+	if _, err := exec.LookPath(binary); err != nil {
+		if explicit {
+			t.Fatal(err)
+		}
+		t.Skip("tmux is not installed")
+	}
+	var afterProbe atomic.Pointer[func()]
+	server, err := NewServer(ServerOptions{
+		Binary: binary, SocketPath: filepath.Join(t.TempDir(), "s"), ConfigFile: os.DevNull,
+		CommandObserver: func(trace CommandTrace) {
+			if trace.Subcommand == "wait-for" && trace.Err == nil && trace.ExitCode == 0 {
+				if hook := afterProbe.Swap(nil); hook != nil {
+					(*hook)()
+				}
+			}
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := server.NewSession(ctx, NewSessionRequest{Name: "witness", Command: "cat"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := server.Kill(cleanup); err != nil && !errors.Is(err, ErrNoServer) {
+			t.Error(err)
+		}
+	})
+	capability, err := server.Capability(ctx, "program-lifetime")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !capability.Supported {
+		t.Skip("managed programs need tmux 3.8")
+	}
+	connection, err := session.OpenControl(ctx, ConnectionOptions{Lanes: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := connection.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	running, err := connection.Session().StartProgram(ctx, "cat", nil, RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := running.lifetime.activeWitness().client
+	closeFailure := errors.New("successor shutdown failed")
+	inputCtx, stopInput := context.WithCancel(ctx)
+	defer stopInput()
+	hook := func() {
+		connection.pool.mu.Lock()
+		defer connection.pool.mu.Unlock()
+		for client := range connection.pool.exclusive {
+			if client != old {
+				client.closeErr = closeFailure
+			}
+		}
+		stopInput()
+	}
+	afterProbe.Store(&hook)
+	if err := running.Enter(inputCtx); !errors.Is(err, context.Canceled) || !errors.Is(err, closeFailure) {
+		t.Errorf("canceled input = %v, want cancellation and successor close failure", err)
+	}
+	if err := running.Enter(ctx); err != nil {
+		t.Errorf("next input lost the previous witness: %v", err)
+	}
+}
+
+func TestProgramCaptureCleansPrivateDirectoryOnFailure(t *testing.T) {
+	directory := t.TempDir()
+	t.Setenv("TMPDIR", directory)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	server := rawVersionServer(t, &versionRunner{binary: "3.8", daemon: "3.8"})
+	pane := Pane{server: server, sessionID: "$0", windowID: "@0", paneID: "%0"}
+	_, err := captureFinishedScreen(ctx, pane, true)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("capture after cancellation = %v", err)
+	}
+	entries, err := os.ReadDir(directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("capture left %d temporary artifacts", len(entries))
 	}
 }

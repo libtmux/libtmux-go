@@ -2719,6 +2719,107 @@ func ExampleSession_Run() {
 	// Output: [built] 3
 }
 
+func ExampleSession_RunProgram() {
+	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
+	defer cancel()
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer cleanup()
+	session, err := server.NewSession(
+		ctx, tmux.NewSessionRequest{Name: "program"},
+	)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	command := `printf '%s\n' "$1"; exit 3`
+	arguments := []string{"-c", command, "program", "$HOME"}
+	result, err := session.RunProgram(ctx, "sh", arguments, tmux.RunOptions{})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(result.Lines, result.Status)
+	// Output: [$HOME] 3
+}
+
+func ExampleSession_StartProgram() {
+	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
+	defer cancel()
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer cleanup()
+	session, err := server.NewSession(
+		ctx, tmux.NewSessionRequest{Name: "program"},
+	)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	running, err := session.StartProgram(ctx, "cat", nil, tmux.RunOptions{})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	input := tmux.SendKeysRequest{
+		Command: new("interactive"), Literal: true,
+	}
+	if err := running.SendKeys(ctx, input); err != nil {
+		fmt.Println(err)
+		return
+	}
+	eof := tmux.SendKeySequenceRequest{Keys: []string{"C-d"}}
+	if err := running.SendKeySequence(ctx, eof); err != nil {
+		fmt.Println(err)
+		return
+	}
+	result, err := running.Wait(ctx)
+	if err != nil || !slices.Contains(result.Lines, "interactive") {
+		fmt.Println("wait:", result, err)
+		return
+	}
+	fmt.Println("interactive", result.Status)
+	// Output: interactive 0
+}
+
+func ExampleServer_Capability() {
+	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
+	defer cancel()
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer cleanup()
+	request := tmux.NewSessionRequest{Name: "capability"}
+	if _, err := server.NewSession(ctx, request); err != nil {
+		fmt.Println(err)
+		return
+	}
+	feature, err := server.Capability(ctx, "program-lifetime")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	// Check feature.Supported before choosing an application workflow.
+	all, err := server.Capabilities(ctx)
+	isFeature := func(row tmux.CapabilityStatus) bool {
+		return row.ID == feature.ID
+	}
+	if err != nil || !slices.ContainsFunc(all, isFeature) {
+		fmt.Println("registry:", err)
+		return
+	}
+	fmt.Println(feature.ID, "requires", feature.Since)
+	// Output: program-lifetime requires 3.8
+}
+
 func ExampleServer_LoadBufferFrom() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
