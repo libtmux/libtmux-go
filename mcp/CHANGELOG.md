@@ -21,6 +21,8 @@ documentation, CI and release tooling, are in the core changelog.
 
 - `libtmux-mcp` reports unexpected positional arguments before starting a
   server. Use `-doctor` to run diagnostics. (#236)
+- Require `go-sdk` v1.9.0, which hardens stdio frame caps across read
+  boundaries and preserves exact JSON numbers in structured tool results. (#294)
 
 ### Examples
 
