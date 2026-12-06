@@ -450,7 +450,7 @@ func (c *Connection) run(
 		return CommandResult{ExitCode: -1}, err
 	}
 	if kind.blocks() {
-		return c.pool.runExclusive(ctx, arguments, commandList, kind == commandBlockingOutput)
+		return c.pool.runExclusive(ctx, arguments, commandList, kind)
 	}
 	return c.pool.run(ctx, arguments, commandList)
 }
