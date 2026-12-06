@@ -91,6 +91,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
   workspace corpus test. An explicitly selected directory must contain
   `.yaml` examples. The test rejects parse failures outside the pinned
   exceptions. (#261)
+- Root-tag CI checks Go module pins against the newest release tags reachable
+  from the checked-out commit, excluding the root tag under test. Other
+  builds use the newest visible release tags. (#265)
 - The `mcp-swap` transaction-lock link-count check passes pinned lint on Linux
   arm64 and amd64. (#258)
 - CI checks that the support scripts handle captured subprocess output as
