@@ -485,10 +485,14 @@ func TestSDKRequestAdmissionClosesOnlyTheOffendingSession(t *testing.T) {
 			case <-time.After(hangguard.Wait):
 				t.Fatal("overflow did not close the offending session")
 			}
-			// Ping needs one slot. At the instance limit it proves termination
+			// ListTools needs one slot. At the instance limit it proves termination
 			// reclaimed the offender's unsettled call before preserving this peer.
-			if err := survivor.Ping(t.Context(), nil); err != nil {
-				t.Fatalf("surviving session Ping() error = %v", err)
+			listed, err := survivor.ListTools(t.Context(), nil)
+			if err != nil {
+				t.Fatalf("surviving session ListTools() error = %v", err)
+			}
+			if len(listed.Tools) == 0 {
+				t.Fatal("surviving session ListTools() returned no tools")
 			}
 			releaseOnce.Do(func() { close(release) })
 			for range 3 {
