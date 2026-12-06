@@ -244,8 +244,11 @@ available literal-argument primitive at the supported core floor; it alone
 does not enable these owned entry points. Existing `Run` and `Start` keep
 their shell-string behavior and requirements.
 
-The owner holds a control client until `Wait` finishes or ownership is lost;
-input and termination briefly open a second witness before retiring the first.
+The owner holds a control client until `Wait` finishes or ownership is lost.
+Input and termination open a second witness before consuming the first.
+The reply must confirm that consumption and the second witness must still
+be pending. If dispatch leaves continuity uncertain, later operations return
+`ErrProgramReplaced`.
 Like other control clients, it needs a filesystem that can hard-link the tmux
 socket. Final capture stages through a private file that the daemon can write
 and this process can read; hook messages cannot become application output. A connection-bound owner uses exclusive clients rather than shared

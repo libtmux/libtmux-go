@@ -110,7 +110,7 @@ func (w *programWitness) pending(ctx context.Context, server Server) (bool, erro
 	default:
 	}
 	result, err := server.literalCmd(ctx, "wait-for", "-E", "-l", "pane-created")
-	if err := requireRedactedServerCommandNoStderr("wait-for", result, err); err != nil {
+	if _, err := requireRedactedLifecycleSuccess("wait-for", result, err); err != nil {
 		return false, err
 	}
 	return slices.Contains(result.Stdout, w.client.clientName.String()), nil
@@ -190,17 +190,39 @@ func (l *programLifetime) operation(ctx context.Context, rollover bool, argument
 		if err != nil {
 			return CommandResult{}, err
 		}
+		defer func() {
+			if l.current != next {
+				err = errors.Join(err, next.close())
+			}
+		}()
 	}
-	l.current = next
+	if err := ctx.Err(); err != nil {
+		return CommandResult{}, err
+	}
+	// Dispatch can consume old even when the caller gets no reply. Keep next
+	// private until tmux confirms the handoff and next still observes the pane.
+	l.current = nil
 	defer func() { err = errors.Join(err, old.close()) }()
 	condition := "#{==:#{window_id}," + l.pane.windowID.String() + "}"
 	consume := []string{"wait-for", "-E", "-w", old.client.clientName.String(), "pane-created"}
-	result, err = guardedProgramCommand(ctx, l.pane, condition, consume, arguments)
-	if errors.Is(err, ErrProgramReplaced) && next != nil {
-		l.current = nil
-		err = errors.Join(err, next.close())
+	if next == nil {
+		return guardedProgramCommand(ctx, l.pane, condition, consume, arguments)
 	}
-	return result, err
+	receipt := "__libtmux_program_continued_" + rand.Text()
+	report := []string{"display-message", "-p", receipt}
+	result, err = guardedProgramCommand(ctx, l.pane, condition, consume, report, arguments)
+	if err != nil {
+		return result, err
+	}
+	if !slices.Contains(result.Stdout, receipt) {
+		return result, ErrProgramReplaced
+	}
+	pending, err := next.pending(ctx, l.session.server)
+	if err != nil || !pending {
+		return result, errors.Join(ErrProgramReplaced, err)
+	}
+	l.current = next
+	return result, nil
 }
 
 func guardedProgramCommand(ctx context.Context, pane Pane, condition string, commands ...[]string) (CommandResult, error) {
@@ -227,7 +249,7 @@ func guardedProgramCommand(ctx context.Context, pane Pane, condition string, com
 			return result, ErrProgramReplaced
 		}
 	}
-	return result, requireRedactedServerCommandNoStderr(subcommand, result, err)
+	return requireRedactedLifecycleSuccess(subcommand, result, err)
 }
 
 func (l *programLifetime) launch(ctx context.Context, arguments []string) (Pane, error) {

@@ -10,7 +10,8 @@ import (
 // owner, generation admission and delivery share one daemon command group;
 // replacement or lost observation returns ErrProgramReplaced. KeyName is
 // rejected because it routes through a client rather than the owned pane.
-// Other request semantics and delivery ambiguity are those of [Pane.SendKeys].
+// Other request semantics are those of [Pane.SendKeys]. A dispatch error can
+// leave the delivered input uncertain and end the handle's ownership.
 func (r *Running) SendKeys(ctx context.Context, request SendKeysRequest) error {
 	if r.lifetime == nil {
 		return r.pane.SendKeys(ctx, request)
@@ -45,7 +46,8 @@ func (r *Running) SendKeys(ctx context.Context, request SendKeysRequest) error {
 
 // SendKeySequence sends ordered keys without appending Enter. A StartProgram
 // owner refuses delivery after replacement or loss of observation. Other
-// request semantics and delivery ambiguity are those of [Pane.SendKeySequence].
+// request semantics are those of [Pane.SendKeySequence]. A dispatch error can
+// leave the delivered input uncertain and end the handle's ownership.
 func (r *Running) SendKeySequence(ctx context.Context, request SendKeySequenceRequest) error {
 	if r.lifetime == nil {
 		return r.pane.SendKeySequence(ctx, request)

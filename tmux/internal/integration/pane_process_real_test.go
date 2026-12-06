@@ -769,3 +769,108 @@ func TestManagedProgramCaptureFailureKeepsItsCause(t *testing.T) {
 		t.Fatalf("successful owned cleanup added a generation-loss error: %v", runErr)
 	}
 }
+
+//libtmux:real-tmux
+func TestManagedProgramDiscardsUnconfirmedInputWitness(t *testing.T) {
+	for _, trial := range []struct {
+		mode string
+		want error
+	}{
+		{mode: "canceled", want: context.Canceled},
+		{mode: "failed", want: tmux.ErrCommand},
+		{mode: "unconfirmed", want: tmux.ErrProgramReplaced},
+		{mode: "failed-probe", want: tmux.ErrProgramReplaced},
+	} {
+		t.Run(trial.mode, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+			defer cancel()
+			base := tmuxtest.NewServer(ctx, t)
+			tmuxtest.RequireVersion(ctx, t, base, "3.8")
+			realBinary, err := exec.LookPath("tmux")
+			if err != nil {
+				t.Fatal(err)
+			}
+			directory := t.TempDir()
+			proxy := filepath.Join(directory, "tmux")
+			mode := filepath.Join(directory, "mode")
+			started := filepath.Join(directory, "started")
+			if err := os.WriteFile(proxy, []byte(`#!/bin/sh
+if [ -f "$LT_CALL_MODE" ]; then
+    IFS= read -r mode < "$LT_CALL_MODE" || exit 2
+    for argument do
+        case "$argument" in
+            __libtmux_program_moved_*)
+                printf started > "$LT_CALL_STARTED"
+                case "$mode" in
+                    canceled) exec sleep 30 ;;
+                    failed) exit 23 ;;
+                    unconfirmed) exit 0 ;;
+                esac
+                ;;
+            wait-for)
+                if [ "$mode" = failed-probe ] && [ -f "$LT_CALL_STARTED" ]; then
+                    exit 24
+                fi
+                ;;
+        esac
+    done
+fi
+exec "$LT_REAL_TMUX" "$@"
+`), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			server, err := tmux.NewServer(tmux.ServerOptions{
+				Binary: proxy, SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(),
+				ProcessEnvironment: append(base.ProcessEnvironment(), "LT_REAL_TMUX="+realBinary,
+					"LT_CALL_MODE="+mode, "LT_CALL_STARTED="+started),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			sessions, err := server.Sessions(ctx)
+			if err != nil || len(sessions) != 1 {
+				t.Fatalf("sessions = %v, %v", sessions, err)
+			}
+			before, err := base.Clients(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			running, err := sessions[0].StartProgram(ctx, "cat", nil, tmux.RunOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			canceled, cancelEarly := context.WithCancel(ctx)
+			cancelEarly()
+			if err := running.Enter(canceled); !errors.Is(err, context.Canceled) {
+				t.Fatalf("Enter before dispatch = %v, want canceled", err)
+			}
+			if err := running.Enter(ctx); err != nil {
+				t.Fatalf("early cancellation affected next input: %v", err)
+			}
+			if err := os.WriteFile(mode, []byte(trial.mode+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			inputCtx, stopInput := context.WithCancel(ctx)
+			defer stopInput()
+			sent := make(chan error, 1)
+			go func() { sent <- running.Enter(inputCtx) }()
+			waitForProcessFile(ctx, t, started)
+			if trial.mode == "canceled" {
+				stopInput()
+			}
+			if err := <-sent; !errors.Is(err, trial.want) {
+				t.Errorf("Enter after dispatch = %v, want %v", err, trial.want)
+			}
+			if err := os.Remove(mode); err != nil {
+				t.Fatal(err)
+			}
+			if err := running.Enter(ctx); !errors.Is(err, tmux.ErrProgramReplaced) {
+				t.Errorf("Enter without confirmed ownership = %v, want ErrProgramReplaced", err)
+			}
+			after, err := base.Clients(ctx)
+			if err != nil || len(after) != len(before) {
+				t.Errorf("clients after uncertain input = %v, %v; before = %v", after, err, before)
+			}
+		})
+	}
+}
