@@ -1170,6 +1170,67 @@ func ExampleWindow_SplitPane() {
 	// Output: 2
 }
 
+// Both directories exist when tmux expands the format in StartDirectory.
+func ExampleNewWindowRequest_startDirectory() {
+	run := func() (err error) {
+		root, err := os.MkdirTemp("", "lt")
+		if err != nil {
+			return err
+		}
+		server, err := tmux.NewServer(tmux.ServerOptions{
+			SocketPath: filepath.Join(root, "s"),
+			ConfigFile: os.DevNull,
+		})
+		if err != nil {
+			return errors.Join(err, os.RemoveAll(root))
+		}
+		defer func() {
+			cleanup, cancel := context.WithTimeout(
+				context.Background(), 5*time.Second,
+			)
+			defer cancel()
+			stopErr := server.Kill(cleanup)
+			if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
+				err = errors.Join(err, stopErr)
+				return
+			}
+			err = errors.Join(err, os.RemoveAll(root))
+		}()
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		literal := filepath.Join(root, "cwd-#{session_name}")
+		expanded := filepath.Join(root, "cwd-demo")
+		for _, path := range []string{literal, expanded} {
+			if err := os.Mkdir(path, 0o700); err != nil {
+				return err
+			}
+		}
+		session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "demo"})
+		if err != nil {
+			return err
+		}
+		window, err := session.NewWindow(ctx, tmux.NewWindowRequest{
+			StartDirectory: literal,
+			Command:        "sleep 30",
+		})
+		if err != nil {
+			return err
+		}
+		pane, err := window.ResolveActivePane(ctx)
+		if err != nil {
+			return err
+		}
+		path, _ := pane.CurrentPath()
+		usedExpansion := filepath.Base(path) == filepath.Base(expanded)
+		fmt.Println("tmux used the expanded directory:", usedExpansion)
+		return nil
+	}
+	if err := run(); err != nil {
+		panic(err)
+	}
+	// Output: tmux used the expanded directory: true
+}
+
 func ExamplePane_Capture() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
