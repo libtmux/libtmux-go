@@ -20,6 +20,24 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### tmux
 
+- `Session.RunProgram` and `Session.StartProgram` accept an executable and
+  literal arguments, including a singleton executable and empty arguments.
+  They require tmux 3.8.
+  Cancellation attempts pane/PTY cleanup; a hangup-ignoring application may
+  survive. (#176)
+- `Server.Capability` and `Server.Capabilities` report feature availability
+  against the connected daemon. The queries start no server and distinguish
+  the literal-argument primitive's tmux 3.3a floor from owned lifetime on 3.8. (#176)
+- `Running.SendKeys`, `SendKeySequence`, `Enter` and `Writer` deliver input.
+  Owners from `StartProgram` refuse stale input and destruction with
+  `ErrProgramReplaced`. A dispatch that cannot confirm continued ownership
+  retires the handle. Startup and cleanup preserve panes added by others.
+  Partial results identify the intended pane after an uncertain launch. (#176)
+- `Running.Wait` captures managed screens through a private buffer and file,
+  excluding capture-hook messages. Cleanup removes the owned temporary
+  directory after success or failure and reports removal errors.
+  Completion releases observation even when capture or pane removal fails.
+  `Keep` retains the completed pane. (#176)
 - `RunResult.Lines` preserves final rows containing printed Unicode spaces
   when it trims terminal padding. (#238)
 - A foreground `Server.RunShell` on a connection with `AsTmuxCommand` set
