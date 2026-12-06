@@ -82,6 +82,10 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - The retained pane exit-status test covers Ubuntu 24.04 arm64's
   `libutempter`-linked tmux package `3.4-1ubuntu0.2`. `tmux/docs/contracts.md`
   gives the reproduction command and a tmux 3.8 control. (#260)
+- `LIBTMUX_TMUXP_EXAMPLES` selects the examples directory for the optional
+  workspace corpus test. An explicitly selected directory must contain
+  `.yaml` examples. The test rejects parse failures outside the pinned
+  exceptions. (#261)
 - The `mcp-swap` transaction-lock link-count check passes pinned lint on Linux
   arm64 and amd64. (#258)
 - CI checks that the support scripts handle captured subprocess output as
