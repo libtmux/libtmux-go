@@ -460,6 +460,46 @@ func TestSearchNativeDoesNotRequirePythonAndGroupsWholeWords(t *testing.T) {
 	}
 }
 
+func TestPaneSearchFindsCommandShorthand(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("TMUXP_CONFIGDIR", dir)
+	t.Setenv("TMUX_WORKSPACE_PYTHON", filepath.Join(dir, "missing-python"))
+	t.Chdir(dir)
+	for name, pane := range map[string]string{
+		"bare-list":   `[{"cmd":"printf IDX-LIST","enter":false}]`,
+		"bare-string": `"printf IDX-LIST"`,
+		"list-map":    `{"shell_command":[{"cmd":"printf IDX-LIST","enter":false}]}`,
+		"single-map":  `{"shell_command":{"cmd":"printf IDX-LIST","enter":false}}`,
+		"blank":       `"blank"`,
+	} {
+		content := `{"session_name":"` + name + `","windows":[{"panes":[` + pane + `]}]}`
+		if err := os.WriteFile(filepath.Join(dir, name+".yaml"), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, test := range []struct{ name, pattern, want string }{
+		{"substring", "IDX-LIST", "bare-list,bare-string,list-map,single-map"},
+		{"metadata", `"enter":false`, "bare-list,list-map,single-map"},
+		{"whole command", "^printf IDX-LIST$", "bare-string"},
+		{"blank placeholder", "^blank$", ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			code, out, diagnostic := invoke(t, "search", "--json", "--field", "pane", test.pattern)
+			var matches []struct{ Name string }
+			if code != 0 || diagnostic != "" || json.Unmarshal([]byte(out), &matches) != nil {
+				t.Fatalf("search %q: %d %q %q", test.pattern, code, out, diagnostic)
+			}
+			var names []string
+			for _, match := range matches {
+				names = append(names, match.Name)
+			}
+			if got := strings.Join(names, ","); got != test.want {
+				t.Errorf("search %q matched %s, want %s", test.pattern, got, test.want)
+			}
+		})
+	}
+}
+
 func TestSearchExplicitPythonKeepsObjectMatchingAndGroupsWholeWords(t *testing.T) {
 	if _, err := exec.LookPath("python3"); err != nil {
 		t.Skip("Python compatibility runtime unavailable")

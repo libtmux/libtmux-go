@@ -44,6 +44,8 @@ documentation, CI and release tooling, are in the core changelog.
   competing writer, reports `destination_exists`. (#259)
 - `workspace.Build` and `workspace.BuildInto` run inherited session and window
   startup commands in an implicit pane, in that order. (#263)
+- `tmux-workspace search --field pane` finds a single `shell_command` mapping
+  as well as list-wrapped mappings and bare command lists. (#264)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
