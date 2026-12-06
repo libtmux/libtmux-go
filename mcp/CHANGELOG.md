@@ -28,6 +28,11 @@ documentation, CI and release tooling, are in the core changelog.
   survive example cleanup. They run with an empty tmux configuration and
   print the socket path if shutdown fails. (#8)
 
+### Development
+
+- The `run_shell_command` dispatch test waits for the respawned program
+  before checking which foreground command the tool refuses. (#285)
+
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
 ### mcp
