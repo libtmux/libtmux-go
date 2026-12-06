@@ -36,7 +36,8 @@ func start() (err error) {
 	})
 	if err != nil {
 		return errors.Join(
-			fmt.Errorf("configure tmux server: %w", err), os.RemoveAll(directory),
+			fmt.Errorf("configure tmux server: %w", err),
+			os.RemoveAll(directory),
 		)
 	}
 	defer func() {

@@ -36,13 +36,29 @@ func start() (err error) {
 		ConfigFile: os.DevNull,
 	})
 	if err != nil {
-		return errors.Join(fmt.Errorf("configure tmux server: %w", err), os.RemoveAll(directory))
+		return errors.Join(
+			fmt.Errorf("configure tmux server: %w", err),
+			os.RemoveAll(directory),
+		)
 	}
 	defer func() {
-		killCtx, killCancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		killCtx, killCancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			30*time.Second,
+		)
 		defer killCancel()
-		if cleanup := server.Kill(killCtx); cleanup != nil && !errors.Is(cleanup, tmux.ErrNoServer) {
-			err = errors.Join(err, fmt.Errorf("stop tmux server at %q: %w", server.SocketPath(), cleanup))
+		if cleanup := server.Kill(
+			killCtx,
+		); cleanup != nil &&
+			!errors.Is(cleanup, tmux.ErrNoServer) {
+			err = errors.Join(
+				err,
+				fmt.Errorf(
+					"stop tmux server at %q: %w",
+					server.SocketPath(),
+					cleanup,
+				),
+			)
 			return
 		}
 		err = errors.Join(err, os.RemoveAll(directory))
@@ -51,12 +67,18 @@ func start() (err error) {
 }
 
 func run(ctx context.Context, server tmux.Server) (err error) {
-	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "libtmux-fast-path"})
+	session, err := server.NewSession(
+		ctx,
+		tmux.NewSessionRequest{Name: "libtmux-fast-path"},
+	)
 	defer func() {
 		if session.ID() == "" {
 			return
 		}
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+		cleanupCtx, cleanupCancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			time.Second,
+		)
 		defer cleanupCancel()
 		err = errors.Join(err, session.Kill(cleanupCtx))
 	}()
@@ -84,8 +106,9 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 	}
 	fmt.Printf("connection path: %d searches\n", searchesPerPath)
 
-	// Arbitrary pane output can end a control frame. Exact printed capture needs
-	// the original subprocess handle; file staging stays on the connection.
+	// Arbitrary pane output can end a control frame. Exact printed capture
+	// needs the original subprocess handle; file staging stays on the
+	// connection.
 	processPane, err := session.ResolveActivePane(ctx)
 	if err != nil {
 		return fmt.Errorf("resolve process pane: %w", err)
@@ -94,12 +117,12 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 	if err != nil {
 		return fmt.Errorf("resolve connected pane: %w", err)
 	}
-	if _, err := connectedPane.Capture(ctx, tmux.CapturePaneRequest{}); !errors.Is(
-		err,
-		tmux.ErrConnectionRequiresProcess,
-	) {
+	request := tmux.CapturePaneRequest{}
+	_, err = connectedPane.Capture(ctx, request)
+	if !errors.Is(err, tmux.ErrConnectionRequiresProcess) {
 		if err == nil {
-			return errors.New("connected printed capture unexpectedly succeeded")
+			const message = "connected printed capture unexpectedly succeeded"
+			return errors.New(message)
 		}
 		return fmt.Errorf("refuse connected printed capture: %w", err)
 	}
@@ -109,12 +132,12 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 	}
 	defer func() { _ = os.RemoveAll(directory) }()
 
-	if _, err := processPane.Capture(ctx, tmux.CapturePaneRequest{}); err != nil {
+	if _, err := processPane.Capture(ctx, request); err != nil {
 		return fmt.Errorf("capture: %w", err)
 	}
 
 	if _, err := connectedPane.CaptureToFile(
-		ctx, filepath.Join(directory, "pane.txt"), tmux.CapturePaneRequest{},
+		ctx, filepath.Join(directory, "pane.txt"), request,
 	); err != nil {
 		return fmt.Errorf("capture to file: %w", err)
 	}

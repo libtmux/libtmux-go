@@ -33,7 +33,8 @@ func run(ctx context.Context) (err error) {
 	})
 	if err != nil {
 		return errors.Join(
-			fmt.Errorf("configure tmux server: %w", err), os.RemoveAll(directory),
+			fmt.Errorf("configure tmux server: %w", err),
+			os.RemoveAll(directory),
 		)
 	}
 	defer func() {
@@ -88,7 +89,10 @@ func run(ctx context.Context) (err error) {
 	// Every other query is that call with a different filter. Each is printed
 	// under its own source text, which the test holds it to.
 	if err := ask(panes, where, []query[tmux.Pane]{
-		{`tmux.PaneFilter{WindowIndexGTE: new(1)}`, tmux.PaneFilter{WindowIndexGTE: new(1)}},
+		{
+			`tmux.PaneFilter{WindowIndexGTE: new(1)}`,
+			tmux.PaneFilter{WindowIndexGTE: new(1)},
+		},
 		{
 			`tmux.PaneFilter{Active: new(true), WindowIndex: new(1)}`,
 			tmux.PaneFilter{Active: new(true), WindowIndex: new(1)},
@@ -99,7 +103,12 @@ func run(ctx context.Context) (err error) {
 		},
 		{
 			`tmux.PaneFilter{AnyOf: []tmux.PaneFilter{{Index: new(1)}, {WindowIndex: new(0)}}}`,
-			tmux.PaneFilter{AnyOf: []tmux.PaneFilter{{Index: new(1)}, {WindowIndex: new(0)}}},
+			tmux.PaneFilter{
+				AnyOf: []tmux.PaneFilter{
+					{Index: new(1)},
+					{WindowIndex: new(0)},
+				},
+			},
 		},
 		{
 			`tmux.PaneFilter{Not: &tmux.PaneFilter{Active: new(true)}}`,
@@ -111,14 +120,23 @@ func run(ctx context.Context) (err error) {
 		return err
 	}
 	if err := ask(snapshot.Windows(), windowNames, []query[tmux.Window]{
-		{`tmux.WindowFilter{NameRegex: "^log"}`, tmux.WindowFilter{NameRegex: "^log"}},
-		{`tmux.WindowFilter{Active: new(true)}`, tmux.WindowFilter{Active: new(true)}},
+		{
+			`tmux.WindowFilter{NameRegex: "^log"}`,
+			tmux.WindowFilter{NameRegex: "^log"},
+		},
+		{
+			`tmux.WindowFilter{Active: new(true)}`,
+			tmux.WindowFilter{Active: new(true)},
+		},
 		{`tmux.WindowNameIs("editor")`, tmux.WindowNameIs("editor")},
 	}); err != nil {
 		return err
 	}
 	if err := ask(snapshot.Sessions(), sessionNames, []query[tmux.Session]{
-		{`tmux.SessionFilter{NameContains: new("or")}`, tmux.SessionFilter{NameContains: new("or")}},
+		{
+			`tmux.SessionFilter{NameContains: new("or")}`,
+			tmux.SessionFilter{NameContains: new("or")},
+		},
 		{`tmux.SessionNameIs("work")`, tmux.SessionNameIs("work")},
 	}); err != nil {
 		return err

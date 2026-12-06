@@ -142,7 +142,8 @@ func TestTheTwoListsThatAnswerWithoutAServer(t *testing.T) {
 // the loop runs on request; pin it to one core beside a busy loop to widen the
 // gap:
 //
-//	LIBTMUX_TEST_SLOW=1 taskset -c 0 go test -run TestKillThenNewSession ./tmux/internal/integration/
+//	LIBTMUX_TEST_SLOW=1 taskset -c 0 go test \
+//	    -run TestKillThenNewSession ./tmux/internal/integration/
 func TestKillThenNewSessionNeverMeetsTheDyingDaemon(t *testing.T) {
 	if os.Getenv("LIBTMUX_TEST_SLOW") == "" {
 		t.Skip("slow: set LIBTMUX_TEST_SLOW=1 to run the kill and replace loop")
