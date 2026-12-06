@@ -17,16 +17,17 @@ func TestMain(m *testing.M) {
 }
 
 func TestPaneIO(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-
-	server := tmuxtest.NewServer(ctx, t)
-	tmuxtest.RequireVersion(ctx, t, server, tmux.MinimumConnectionVersion)
-	printed := exampletest.Output(t, func() error {
-		return run(ctx, server)
+	server, err := tmux.NewServer(tmux.ServerOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmuxtest.RequireVersion(t.Context(), t, server, tmux.MinimumConnectionVersion)
+	t.Run("output", func(t *testing.T) {
+		exampletest.Program(t, start)
 	})
-
-	exampletest.MatchesFile(t, printed, "output.txt")
+	t.Run("refused shutdown", func(t *testing.T) {
+		exampletest.ProgramKeepsSocket(t, "libtmux-pane-io", start)
+	})
 }
 
 // A shell that is slow to start prints its first prompt after the example has

@@ -135,9 +135,9 @@ first prompt after the command is typed, so the reply arrives as
 
 ## Running its test
 
-[`example_test.go`](example_test.go) runs this against a real tmux on a socket
-the test harness owns and removes, and compares what it prints with
-[`output.txt`](output.txt):
+The test runs the program on its own socket and checks its output. It also
+refuses shutdown and uses the path in the error to reach the surviving
+session. [Test source](example_test.go) · [Expected output](output.txt)
 
 ```console
 $ go -C examples test ./pane-io
