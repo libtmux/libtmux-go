@@ -13,5 +13,9 @@ func TestMain(m *testing.M) {
 }
 
 func TestLayout(t *testing.T) {
-	exampletest.Program(t, run)
+	exampletest.ProgramPreservingNamedServer(t, "libtmux-layout", run)
+}
+
+func TestLayoutKeepsItsSocketOnKillFailure(t *testing.T) {
+	exampletest.ProgramKeepsSocket(t, "work", run)
 }

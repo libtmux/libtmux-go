@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -147,6 +148,67 @@ func ProgramPreservingNamedServer(
 		}
 		return runErr
 	})
+}
+
+// ProgramKeepsSocket checks that a refused shutdown reports the private
+// socket and leaves the example's session reachable there.
+func ProgramKeepsSocket(
+	t *testing.T, session string, run func(context.Context) error,
+) {
+	t.Helper()
+	privateSockets(t)
+	native, err := exec.LookPath("tmux")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := os.Getenv("TMUX_TMPDIR")
+	receipt := filepath.Join(root, "socket")
+	// A second link lets the test stop its daemon even if run removes the first.
+	recovery := receipt + ".link"
+	t.Cleanup(func() {
+		if _, err := os.Lstat(recovery); err == nil {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if output, err := exec.CommandContext(ctx, native, "-S", recovery, "kill-server").CombinedOutput(); err != nil {
+				t.Errorf("stop test server: %v: %s", err, output)
+			}
+		}
+	})
+	const proxy = `#!/bin/sh
+for arg do
+    case "$arg" in
+    -S?*) socket=${arg#-S} ;;
+    kill-session) exit 71 ;;
+    kill-server)
+        ln "$socket" "$EXAMPLE_TEST_RECEIPT.link" || exit 70
+        printf '%s' "$socket" > "$EXAMPLE_TEST_RECEIPT"
+        echo 'refused kill-server' >&2
+        exit 71 ;;
+    esac
+done
+exec "$EXAMPLE_TEST_NATIVE" "$@"
+`
+	if err := os.WriteFile(filepath.Join(root, "tmux"), []byte(proxy), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("EXAMPLE_TEST_NATIVE", native)
+	t.Setenv("EXAMPLE_TEST_RECEIPT", receipt)
+	t.Setenv("TMPDIR", root)
+	t.Setenv("PATH", root+string(os.PathListSeparator)+os.Getenv("PATH"))
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	printed, runErr := OutputAndError(t, func() error { return run(ctx) })
+	MatchesFile(t, printed, "output.txt")
+	socket, err := os.ReadFile(receipt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runErr == nil || !strings.Contains(runErr.Error(), strconv.Quote(string(socket))) {
+		t.Errorf("shutdown error = %v, want recoverable socket %q", runErr, socket)
+	}
+	if output, err := exec.CommandContext(ctx, native, "-S", string(socket), "has-session", "-t", "="+session).CombinedOutput(); err != nil {
+		t.Fatalf("owned session unreachable after shutdown refusal: %v: %s", err, output)
+	}
 }
 
 // Server runs an example that takes its tmux server from its caller, on a
