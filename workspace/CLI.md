@@ -417,9 +417,9 @@ the CLI checks distribution metadata before invoking it. Python selectors,
 startup settings and vi-mode settings retain their Python meaning. Startup
 files require `--use-pythonrc`; the default is disabled. The paired startup and
 vi-mode options use the last occurrence. Missing optional runtimes
-produce an explicit error. Plugin and custom-builder loads use the same
-append selection as native loads: `--append` targets the retained session even
-when `-d` is also supplied. Append authenticates before checking the Python
+produce an explicit error. Native, plugin and custom-builder loads all give
+`-d` precedence over `--append`. Use `--append` alone to target the invoking
+pane's session. Append authenticates before checking the Python
 runtime. Its private adapter checks the borrowed daemon and session before
 importing extensions and again after constructing the builder. A missing or
 replaced target fails without creating a replacement session, and failures
