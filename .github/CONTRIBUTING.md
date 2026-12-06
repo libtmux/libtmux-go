@@ -13,10 +13,10 @@ one: it sends a plan of JSON-RPC calls to the built server over stdio.
 
 ## Getting set up
 
-You need Go 1.26 or newer and tmux 3.3a or newer on `PATH`. Nothing else builds
-or tests the Go modules — the core module has no third-party Go dependencies,
-and tmux is required at runtime. The support scripts under `scripts/` also need
-[uv](https://docs.astral.sh/uv/).
+Install Go 1.26 or newer and tmux 3.3a or newer on `PATH`. The core module
+uses the Go standard library and runs tmux as a subprocess. The contributor
+checks use [uv](https://docs.astral.sh/uv/) to run each module's tests
+against the selected tmux release and to check the support scripts.
 
 The test harness gives each suite a temporary directory of its own and clears
 `TMUX`, `TMUX_PANE`, and every `LIBTMUX_SOCKET*` variable from the test process.
@@ -52,16 +52,22 @@ no analyzer for. Run the pinned release before believing a clean local one:
 $ go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0 run ./...
 ```
 
-Format, lint, vet, and test the tmux module:
+From the repository root, format, lint, vet and test the tmux module:
 
 ```console
-$ gofumpt -w . && golangci-lint run ./... && go vet ./... && go test ./...
+$ gofumpt -w . && golangci-lint run ./... && go vet ./... && \
+    uv run scripts/test-module/run_tests.py .
 ```
 
-Then each of the others, from its own directory:
+Run the same checks for each consumer and tool module from the repository root:
 
 ```console
-$ for module in examples workspace mcp benchmarks internal/tools; do (cd "$module" && gofumpt -w . && golangci-lint run ./... && go vet ./... && go test ./...) || break; done
+$ (
+    for module in examples workspace mcp benchmarks internal/tools; do
+      (cd "$module" && gofumpt -w . && golangci-lint run ./... && go vet ./...) || exit 1
+      uv run scripts/test-module/run_tests.py "$module" || exit 1
+    done
+  )
 ```
 
 Run them with the workspace on, which is the only way they see the working
@@ -81,15 +87,13 @@ $ go test \
     ./tmux/internal/integration/
 ```
 
-On supported releases below 3.7, run
-`uv run scripts/test-module/run_tests.py MODULE` from any directory, adding
-ordinary `go test` flags after the module. It omits only
-fixed-output examples for unavailable optional features. The ordinary tests,
-including explicit version refusals, still run. Tests that require a qualified
-control client use `tmuxtest.RequireVersion`; 3.3a workspace and MCP subprocess
-behavior have separate native checks. The CI and local release matrix use the
-same module runner. Capture-to-file examples require 3.4; control examples
-require 3.7. This eligibility does not itself qualify a release matrix.
+The module runner accepts ordinary `go test` flags after the module. It skips
+fixed-output examples for features the selected tmux lacks. Capture-to-file
+examples require 3.4, control examples require 3.7 and the theme example
+requires 3.8. Ordinary tests still exercise version refusals. Tests that require
+a qualified control client use `tmuxtest.RequireVersion`. The 3.3a workspace
+and MCP subprocess paths have separate native checks. CI and the local
+release matrix use the same runner.
 
 Tests that need an older daemon beside a newer client read
 `LIBTMUX_OPTIONAL_OLD_TMUX`, the path of a tmux 3.3a build, and skip without
@@ -139,7 +143,7 @@ Coverage has to name the core module rather than defaulting to the package under
 test, because most of what exercises the core lives in `internal/integration`:
 
 ```console
-$ go test -coverpkg=./... -coverprofile=coverage.out ./...
+$ uv run scripts/test-module/run_tests.py . -coverpkg=./... -coverprofile=coverage.out
 ```
 
 Known vulnerabilities are checked per module, because each resolves its own
@@ -175,7 +179,7 @@ $ git diff --exit-code
 The race detector is not optional before anything ships:
 
 ```console
-$ go test -race -count=1 ./...
+$ uv run scripts/test-module/run_tests.py . -race -count=1
 ```
 
 The support scripts are typed Python under `scripts/`, one directory each with
@@ -213,18 +217,10 @@ released in 3.5. Everything above runs against `LIBTMUX_TEST_TMUX` when set,
 falling back to `LIBTMUX_TMUX` and then whichever `tmux` is on `PATH`; an empty
 or whitespace-only value counts as unset. Published `tmux`, `workspace`, and
 `mcp` entrypoints ignore `LIBTMUX_TEST_TMUX` (`libtmux-mcp` keeps
-`LIBTMUX_TMUX_BIN`). Run a single build directly with `LIBTMUX_TEST_TMUX`:
+`LIBTMUX_TMUX_BIN`). Use the module runner to test a selected build from the repository root:
 
 ```console
-$ LIBTMUX_TEST_TMUX=/path/to/tmux go test ./...
-```
-
-On releases below 3.7, pair it with `run_tests.py` so fixed-output examples for
-newer features are omitted:
-
-```console
-$ LIBTMUX_TEST_TMUX=/path/to/3.3a/tmux \
-    uv run scripts/test-module/run_tests.py workspace
+$ LIBTMUX_TEST_TMUX=/path/to/tmux uv run scripts/test-module/run_tests.py .
 ```
 
 Run the supported releases before anything ships.
