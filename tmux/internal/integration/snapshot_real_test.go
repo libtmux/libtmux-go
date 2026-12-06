@@ -216,3 +216,68 @@ func snapshotWithAttachedClient(
 		}
 	}
 }
+
+func TestListingPreservesMultilinePaneCommand(t *testing.T) {
+	for _, lanes := range []int{0, 1, 2} {
+		t.Run(fmt.Sprintf("lanes=%d", lanes), func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+			defer cancel()
+			server := tmuxtest.NewServer(ctx, t)
+			session, err := server.SessionByName(ctx, "work")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if lanes != 0 {
+				tmuxtest.RequireVersion(ctx, t, server, tmux.MinimumConnectionVersion)
+				conn, err := session.OpenControl(ctx, tmux.ConnectionOptions{Lanes: lanes})
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() {
+					if err := conn.Close(); err != nil {
+						t.Errorf("close control connection: %v", err)
+					}
+				})
+				server, session = conn.Server(), conn.Session()
+			}
+			path := filepath.Join(t.TempDir(), "line one\n;line|two=\tbackslash\\")
+			if err := os.Mkdir(path, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			window, err := session.NewWindow(ctx, tmux.NewWindowRequest{
+				Name: new("multiline"), StartDirectory: path, Command: "printf 'first\tsecond\n'; exec cat",
+			})
+			if err != nil {
+				t.Fatalf("new window %q: %v", window.ID(), err)
+			}
+			snapshot, err := server.Snapshot(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(snapshot.Windows()) != 2 {
+				t.Fatalf("snapshot has %d windows, want 2", len(snapshot.Windows()))
+			}
+			pane, err := window.ResolveActivePane(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			refreshed, err := pane.Refresh(ctx)
+			if err != nil || refreshed.ID() != pane.ID() {
+				t.Fatalf("refresh returned pane %q, error %v", refreshed.ID(), err)
+			}
+			if actual, ok := refreshed.StartPath(); !ok || actual != path {
+				t.Errorf("pane_start_path = %q, present %t, want %q", actual, ok, path)
+			}
+			since, err := tmux.ParseVersion("3.8")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if snapshot.Version().AtLeast(since) {
+				actual, ok := refreshed.Formats().PaneStartCommandList()
+				if !ok || !strings.Contains(actual, "first\tsecond\n") {
+					t.Errorf("pane_start_command_list = %q, present %t, want the multiline operand", actual, ok)
+				}
+			}
+		})
+	}
+}

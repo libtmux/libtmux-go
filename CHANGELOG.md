@@ -49,6 +49,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
   `NewPaneRequest` document tmux's format expansion in creation names and
   directories. The window example shows which directory tmux uses when both
   the literal and expanded paths exist. (#257)
+- `Server.Snapshot` and record lookups preserve tabs and newlines quoted by
+  tmux 3.8, including in multiline pane start commands. (#262)
+- `FormatDecodeError` identifies a listing row cut short by tmux even when a
+  complete row follows it. If `Session.NewWindow` returned a window ID with
+  this error, use `Window.Refresh` to read the created window. (#262)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
