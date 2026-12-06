@@ -35,6 +35,38 @@ func killExampleServer(server tmux.Server) {
 	_ = server.Kill(ctx)
 }
 
+func privateExampleServer(
+	options tmux.ServerOptions,
+) (tmux.Server, func(), error) {
+	directory, err := os.MkdirTemp("", "lt")
+	if err != nil {
+		return tmux.Server{}, nil, err
+	}
+	options.SocketPath = filepath.Join(directory, "s")
+	options.ConfigFile = os.DevNull
+	server, err := tmux.NewServer(options)
+	if err != nil {
+		return tmux.Server{}, nil, errors.Join(err, os.RemoveAll(directory))
+	}
+	cleanup := func() {
+		ctx, cancel := context.WithTimeout(
+			context.Background(), exampleWaitBudget,
+		)
+		defer cancel()
+		stopErr := server.Kill(ctx)
+		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
+			fmt.Printf(
+				"stop tmux server at %q: %v\n", server.SocketPath(), stopErr,
+			)
+			return
+		}
+		if err := os.RemoveAll(directory); err != nil {
+			fmt.Println("remove socket directory:", err)
+		}
+	}
+	return server, cleanup, nil
+}
+
 func Example() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -993,6 +1025,68 @@ func ExampleSession_NewWindow() {
 	name, ok := window.Name()
 	fmt.Println(name, ok)
 	// Output: editor true
+}
+
+func ExampleSession_NewWindow_recover() {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	createCtx, cancelCreate := context.WithCancel(ctx)
+	defer cancelCreate()
+
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{
+		CommandObserver: func(trace tmux.CommandTrace) {
+			succeeded := trace.Err == nil && trace.ExitCode == 0
+			if trace.Subcommand == "new-window" && succeeded {
+				cancelCreate()
+			}
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+	defer cleanup()
+	session, err := server.NewSession(ctx, tmux.NewSessionRequest{
+		Name: "work", WindowName: "editor", Command: "cat",
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	request := tmux.NewWindowRequest{Name: new("logs"), Command: "cat"}
+	canceledCtx, cancelBeforeCreate := context.WithCancel(ctx)
+	cancelBeforeCreate()
+	empty, err := session.NewWindow(canceledCtx, request)
+	fmt.Println("canceled before creation:", errors.Is(err, context.Canceled))
+	fmt.Println("empty ID:", empty.ID() == "")
+
+	// The observer cancels createCtx after tmux creates the window.
+	window, err := session.NewWindow(createCtx, request)
+	if err != nil {
+		if window.ID() == "" {
+			fmt.Println("create window:", err)
+			return
+		}
+		id := window.ID()
+		fmt.Println("partial index:", window.Index())
+		refreshCtx, cancelRefresh := context.WithTimeout(
+			context.WithoutCancel(createCtx), 5*time.Second,
+		)
+		defer cancelRefresh()
+		window, err = window.Refresh(refreshCtx)
+		if err != nil {
+			fmt.Println("refresh window:", err)
+			return
+		}
+		fmt.Println("same ID:", window.ID() == id)
+	}
+	name, _ := window.Name()
+	fmt.Println("recovered window:", name, window.Index())
+	// Output:
+	// canceled before creation: true
+	// empty ID: true
+	// partial index: -1
+	// same ID: true
+	// recovered window: logs 1
 }
 
 func ExampleWindow_SplitPane() {

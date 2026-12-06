@@ -27,6 +27,12 @@ span modules, such as documentation, CI and release tooling, are listed here.
   reply. Output in child command replies stays available. (#240)
 - `SelectLayoutRequest.ValidateForPanes` checks layout syntax and classic pane
   capacity without starting tmux. (#241)
+- `Session.Run` and `Session.Start` attempt to remove their window if startup
+  fails after tmux returns its ID, including cancellation with `Keep` set. (#250)
+- `Session.Run`, `Session.Start`, and `Running.Wait` report a failed window
+  removal with the window ID. `Session.Run` retries a failed removal after
+  command completion. A successful retry preserves the command result or
+  any primary error. (#250)
 - `Server.Kill` returns once nothing accepts a connection at the socket. tmux
   answers `kill-server` before the daemon exits and drops every connection it
   accepts until then, so a command sent straight after `Kill` could read
@@ -53,6 +59,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - `mcp-swap` checks each byte of an incomplete preflight reply once, so a
   large partial reply reaches the output-size diagnostic without spending its
   timeout rescanning stdout. (#239)
+- The contributor guide explains why each complete reference example needs
+  its own test file. The reference site copies the whole file. (#250)
 - The `mcp-swap` transaction-lock link-count check passes pinned lint on Linux
   arm64 and amd64. (#258)
 - CI checks that the support scripts handle captured subprocess output as
@@ -96,6 +104,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - `tmux-workspace validate` applies the loader's structural checks to the
   document as written, offline. The CLI guide shows its single NDJSON
   result. (#241)
+
+### Examples
+
+- A `Session.NewWindow` example uses the returned window ID and
+  `Window.Refresh` to recover after cancellation during creation. (#250)
 
 ## v0.1.3, workspace/v0.1.3, mcp/v0.1.3 (2026-11-07)
 
