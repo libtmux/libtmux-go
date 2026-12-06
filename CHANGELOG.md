@@ -37,6 +37,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Development
 
+- `mcp-swap` checks each byte of an incomplete preflight reply once, so a
+  large partial reply reaches the output-size diagnostic without spending its
+  timeout rescanning stdout. (#239)
 - The `mcp-swap` transaction-lock link-count check passes pinned lint on Linux
   arm64 and amd64. (#258)
 - CI checks that the support scripts handle captured subprocess output as
