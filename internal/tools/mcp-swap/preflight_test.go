@@ -69,16 +69,6 @@ func runPreflightHelper(scenario string) int {
 		return false
 	}
 	switch scenario {
-	case "lock-available":
-		command := exec.Command("python3", "-c", `
-import fcntl, os, sys
-fd = os.open(sys.argv[1], os.O_RDWR)
-fcntl.lockf(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-`, os.Getenv("MCP_SWAP_PREFLIGHT_LOCK"))
-		if output, err := command.CombinedOutput(); err != nil {
-			fmt.Fprintf(os.Stderr, "state lock unavailable during preflight: %v: %s", err, output)
-			return 2
-		}
 	case "hold-stderr":
 		time.Sleep(3 * time.Second)
 		return 0

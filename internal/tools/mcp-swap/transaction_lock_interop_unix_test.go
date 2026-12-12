@@ -4,10 +4,13 @@ package main
 
 import (
 	"errors"
+	"flag"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -24,11 +27,7 @@ func TestTransactionLockUsesTheSharedCrossPortPath(t *testing.T) {
 	}
 }
 
-func TestTransactionLockInteroperatesWithPythonRecordLocks(t *testing.T) {
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is unavailable")
-	}
+func TestTransactionLockInteroperatesWithPOSIXRecordLocks(t *testing.T) {
 	lockPath := isolatedLockPath(t)
 	lock, err := acquireTransactionLock()
 	if err != nil {
@@ -37,26 +36,24 @@ func TestTransactionLockInteroperatesWithPythonRecordLocks(t *testing.T) {
 	closed := false
 	t.Cleanup(func() {
 		if !closed {
-			_ = lock.close()
+			if err := lock.close(); err != nil {
+				t.Error(err)
+			}
 		}
 	})
-	assertPythonLockBlocked(t, python, lockPath)
+	checkRecordLock(t, lockPath, "blocked")
 	if err := lock.validate(); err != nil {
 		t.Fatal(err)
 	}
-	assertPythonLockBlocked(t, python, lockPath)
+	checkRecordLock(t, lockPath, "blocked")
 	if err := lock.close(); err != nil {
 		t.Fatal(err)
 	}
 	closed = true
-	assertPythonLockAvailable(t, python, lockPath)
+	checkRecordLock(t, lockPath, "available")
 }
 
 func TestReadingAConfigAliasRetainsTheDescriptorUntilUnlock(t *testing.T) {
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is unavailable")
-	}
 	lockPath := isolatedLockPath(t)
 	lock, err := acquireTransactionLock()
 	if err != nil {
@@ -78,51 +75,65 @@ func TestReadingAConfigAliasRetainsTheDescriptorUntilUnlock(t *testing.T) {
 	if err := os.Remove(alias); err != nil {
 		t.Fatal(err)
 	}
-	assertPythonLockBlocked(t, python, lockPath)
+	checkRecordLock(t, lockPath, "blocked")
 }
 
 func TestServerPreflightRunsBeforeTheTransactionLock(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is unavailable")
-	}
 	lockPath := isolatedLockPath(t)
 	if err := os.WriteFile(lockPath, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(preflightHelperEnvironment, "lock-available")
-	t.Setenv("MCP_SWAP_PREFLIGHT_LOCK", lockPath)
+	plan := preflightTestPlan()
+	plan.configured["args"] = []any{recordLockTest, "--", "preflight", lockPath}
 	target := jsonPreflightClient(t, "outside-lock", `{"mcpServers":{}}`)
-	if err := usePreparedLocal([]client{target}, preflightTestPlan(), false, true); err != nil {
+	if err := usePreparedLocal([]client{target}, plan, false, true); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func assertPythonLockBlocked(t *testing.T, python, path string) {
+const recordLockTest = "-test.run=^TestRecordLockClient$"
+
+func checkRecordLock(t *testing.T, path, want string) {
 	t.Helper()
-	command := exec.Command(python, "-c", `
-import fcntl, os, sys
-fd = os.open(sys.argv[1], os.O_RDWR)
-try:
-    fcntl.lockf(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-except BlockingIOError:
-    raise SystemExit(73)
-raise SystemExit(0)
-`, path)
-	err := command.Run()
-	var exit *exec.ExitError
-	if !errors.As(err, &exit) || exit.ExitCode() != 73 {
-		t.Fatalf("Python contender error = %v, want blocked exit 73", err)
+	command := exec.CommandContext(t.Context(), os.Args[0], recordLockTest, "--", "probe", path)
+	output, err := command.CombinedOutput()
+	if err != nil {
+		t.Fatalf("record-lock client: %v: %s", err, output)
+	}
+	if result, _, _ := strings.Cut(string(output), "\n"); result != want {
+		t.Fatalf("record lock: got %q, want %q", output, want)
 	}
 }
 
-func assertPythonLockAvailable(t *testing.T, python, path string) {
-	t.Helper()
-	command := exec.Command(python, "-c", `
-import fcntl, os, sys
-fd = os.open(sys.argv[1], os.O_RDWR)
-fcntl.lockf(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-`, path)
-	if output, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("Python contender after unlock: %v: %s", err, output)
+// POSIX record locks belong to a process, so the contender has to run
+// in another one, including when it doubles as the preflight server.
+func TestRecordLockClient(t *testing.T) {
+	args := flag.Args()
+	if len(args) != 2 || (args[0] != "probe" && args[0] != "preflight") {
+		return
 	}
+	mode, path := args[0], args[1]
+	file, err := os.OpenFile(path, os.O_RDWR, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lock := syscall.Flock_t{Type: syscall.F_WRLCK}
+	err = syscall.FcntlFlock(file.Fd(), syscall.F_SETLK, &lock)
+	if closeErr := file.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if mode == "probe" && (errors.Is(err, syscall.EAGAIN) || errors.Is(err, syscall.EACCES)) {
+		fmt.Println("blocked")
+		return
+	}
+	if err != nil {
+		t.Fatalf("record lock unavailable: %v", err)
+	}
+	if mode == "preflight" {
+		if runPreflightHelper("success") != 0 {
+			t.Fatal("preflight handshake failed")
+		}
+		return
+	}
+	fmt.Println("available")
 }
