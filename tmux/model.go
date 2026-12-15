@@ -73,6 +73,7 @@ func (name ClientName) String() string { return string(name) }
 //   - Other: [Session.Active], [Session.Marked], [Session.Stack],
 //     [Session.Format]
 //   - Raw: [Session.Formats]
+//   - Detach: [Session.Detach]
 //
 // # Windows and panes
 //
@@ -178,6 +179,16 @@ func (s Session) withServer(server Server) Session {
 	return s
 }
 
+// Detach returns a copy of this session detached from its parent snapshot so
+// sibling snapshot records can be garbage collected. It performs no I/O,
+// preserves identity, server handle, and materialized formats, and causes
+// snapshot relation reads such as [Session.Windows] and [Session.Panes] to
+// report false.
+func (s Session) Detach() Session {
+	s.snapshot = nil
+	return s
+}
+
 // Windows returns newly allocated shallow copies of this snapshot record's
 // winlink views, and reports whether the receiver carries relations at all.
 //
@@ -246,7 +257,7 @@ func (s Session) Panes() ([]Pane, bool) {
 //   - Size: [Window.Width], [Window.Height]
 //   - Alerts: [Window.ActivityFlag], [Window.BellFlag], [Window.SilenceFlag]
 //   - Raw: [Window.Formats]
-//   - Live: [Window.Refresh]
+//   - Live and detach: [Window.Refresh], [Window.Detach]
 //
 // # Panes and sessions
 //
@@ -358,6 +369,16 @@ func (w Window) withServer(server Server) Window {
 	return w
 }
 
+// Detach returns a copy of this winlink detached from its parent snapshot so
+// sibling snapshot records can be garbage collected. It performs no I/O,
+// preserves identity, server handle, and materialized formats, and causes
+// snapshot relation reads such as [Window.Session], [Window.Panes], and
+// [Window.LinkedSessions] to report false.
+func (w Window) Detach() Window {
+	w.snapshot = nil
+	return w
+}
+
 // Session returns this view's parent record when it remains in the same
 // snapshot. It never queries tmux.
 func (w Window) Session() (Session, bool) {
@@ -426,7 +447,7 @@ func (w Window) Panes() ([]Pane, bool) {
 //     [Pane.ZoomedFlag]
 //   - Cursor: [Pane.CursorX], [Pane.CursorY]
 //   - Raw: [Pane.Formats]
-//   - Live: [Pane.Refresh]
+//   - Live and detach: [Pane.Refresh], [Pane.Detach]
 //
 // # Window and session
 //
@@ -558,6 +579,16 @@ func (p Pane) withServer(server Server) Pane {
 	return p
 }
 
+// Detach returns a copy of this pane detached from its parent snapshot so
+// sibling snapshot records can be garbage collected. It performs no I/O,
+// preserves identity, server handle, and materialized formats, and causes
+// snapshot relation reads such as [Pane.Session] and [Pane.Window] to report
+// false.
+func (p Pane) Detach() Pane {
+	p.snapshot = nil
+	return p
+}
+
 // Session returns this view's parent record when it remains in the same
 // snapshot. It never queries tmux.
 func (p Pane) Session() (Session, bool) {
@@ -611,6 +642,16 @@ func (c Client) Server() Server { return c.server }
 
 // Name returns the stable tmux name of this client.
 func (c Client) Name() ClientName { return c.clientName }
+
+// Detach returns a copy of this client detached from its parent snapshot so
+// sibling snapshot records can be garbage collected. It performs no I/O,
+// preserves identity, attachment targets, server handle, and materialized
+// formats, and causes [Client.AttachedSession], [Client.AttachedWindow], and
+// [Client.AttachedPane] to report false.
+func (c Client) Detach() Client {
+	c.snapshot = nil
+	return c
+}
 
 // AttachedSession returns the materialized attached session, if present in the
 // same snapshot. It never queries tmux.
