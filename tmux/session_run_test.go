@@ -807,19 +807,33 @@ func TestProgramCaptureCleansPrivateDirectoryOnFailure(t *testing.T) {
 }
 
 func TestResolveShellExecutableFallsBackToPath(t *testing.T) {
-	t.Parallel()
-
 	binDir := t.TempDir()
 	customShell := filepath.Join(binDir, "sh")
 	if err := os.WriteFile(customShell, []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 
-	got := tmuxcmd.ResolveShell([]string{"PATH=" + binDir}, func(string) (os.FileInfo, error) {
+	missingBinSh := func(string) (os.FileInfo, error) {
 		return nil, os.ErrNotExist
-	})
+	}
+	got := tmuxcmd.ResolveShell([]string{"PATH=" + binDir}, missingBinSh)
 	if got != customShell {
 		t.Fatalf("resolveShellExecutable() = %q, want %q", got, customShell)
+	}
+
+	// Default NewServer(ServerOptions{}) keeps ProcessEnvironment() nil while
+	// capturing PATH in its snapshotted processEnvironment; StartProgram relies
+	// on that snapshot rather than configuredProcessEnvironment.
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	server, err := NewServer(ServerOptions{Binary: customShell})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if server.ProcessEnvironment() != nil {
+		t.Fatalf("default ProcessEnvironment() = %v, want nil", server.ProcessEnvironment())
+	}
+	if inherited := tmuxcmd.ResolveShell(server.effectiveProcessEnvironment(), missingBinSh); inherited != customShell {
+		t.Fatalf("inherited server ResolveShell() = %q, want %q", inherited, customShell)
 	}
 
 	operands, err := programArguments("echo", nil, got)
@@ -828,5 +842,9 @@ func TestResolveShellExecutableFallsBackToPath(t *testing.T) {
 	}
 	if len(operands) < 1 || operands[0] != customShell {
 		t.Fatalf("programArguments()[0] = %v, want %q", operands, customShell)
+	}
+
+	if _, err := (Session{}).StartProgram(t.Context(), "echo", nil, RunOptions{}); !errors.Is(err, ErrInvalidServer) {
+		t.Fatalf("zero Session.StartProgram() error = %v, want ErrInvalidServer", err)
 	}
 }

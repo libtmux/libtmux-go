@@ -7,7 +7,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -66,6 +68,56 @@ func TestPinDaemonKeepsOperationsOnItsDaemon(t *testing.T) {
 	}
 	if alive, err := server.IsAlive(ctx); err != nil || !alive {
 		t.Fatalf("releasing the pin affected the public daemon: %t, %v", alive, err)
+	}
+}
+
+func TestPinDaemonLinuxFDRouteRunsRealTmuxCommands(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("Linux /proc/pid/fd fallback only runs on Linux")
+	}
+	ctx := t.Context()
+	base := tmuxtest.NewServer(ctx, t)
+	shortRoot := filepath.Dir(filepath.Dir(base.SocketPath()))
+	t.Setenv("TMPDIR", shortRoot)
+	root := t.TempDir()
+
+	// Valid socket path (< 103 bytes) whose peer hardlink directory exceeds 103 bytes.
+	padding := 96 - len(root) - 2
+	if padding < 1 {
+		t.Fatal("temp root leaves no room for socket path")
+	}
+	dir := filepath.Join(root, strings.Repeat("x", padding))
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	sockPath := filepath.Join(dir, "s")
+	server, err := tmux.NewServer(tmux.ServerOptions{
+		Binary:     base.Executable(),
+		SocketPath: sockPath,
+		ConfigFile: base.ConfigFile(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = server.Kill(context.Background()) })
+
+	if _, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "fd-base"}); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TMPDIR", filepath.Join(root, "missing"))
+	pinned, release, err := server.PinDaemon(ctx)
+	if err != nil {
+		t.Fatalf("PinDaemon() via /proc fd error = %v", err)
+	}
+	t.Cleanup(func() { _ = release() })
+	if !strings.HasPrefix(pinned.SocketPath(), "/proc/") {
+		t.Fatalf("pinned socket = %q, want /proc/<pid>/fd/<fd>", pinned.SocketPath())
+	}
+	if _, err := pinned.NewSession(ctx, tmux.NewSessionRequest{Name: "fd-pinned"}); err != nil {
+		t.Fatalf("pinned.NewSession() error = %v", err)
+	}
+	if _, err := server.SessionByName(ctx, "fd-pinned"); err != nil {
+		t.Fatalf("server.SessionByName() error = %v", err)
 	}
 }
 

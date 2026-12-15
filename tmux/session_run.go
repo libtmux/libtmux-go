@@ -189,8 +189,9 @@ func (s Session) RunProgram(ctx context.Context, executable string, arguments []
 // StartProgram starts an executable with literal arguments and returns its owner.
 // The executable resolves on the tmux server's PATH in the requested directory.
 // Arguments are copied before I/O; NUL and an empty executable fail before
-// creation. A singleton uses /bin/sh with a fixed positional exec script.
-// Argument values never become shell source.
+// creation. A singleton uses /bin/sh (or sh resolved from PATH when /bin/sh is
+// absent) with a fixed positional exec script. Argument values never become
+// shell source.
 //
 // The program-lifetime capability requires tmux 3.8, a filesystem that can
 // hard-link the tmux socket, and capture files readable by this process and
@@ -206,7 +207,7 @@ func (s Session) RunProgram(ctx context.Context, executable string, arguments []
 // Final capture uses an owned private directory, removed even after a failed
 // write. Cleanup failures report their path through [os.PathError].
 func (s Session) StartProgram(ctx context.Context, executable string, arguments []string, options RunOptions) (*Running, error) {
-	operands, err := programArguments(executable, arguments, tmuxcmd.ResolveShell(s.server.ProcessEnvironment(), nil))
+	operands, err := programArguments(executable, arguments, tmuxcmd.ResolveShell(s.server.effectiveProcessEnvironment(), nil))
 	if err != nil {
 		return nil, err
 	}
