@@ -13,6 +13,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/libtmux/libtmux-go/tmux/internal/tmuxcmd"
 )
 
 // paneExitDrainPipeVersion is the first release that drains a pane's pending
@@ -204,7 +206,7 @@ func (s Session) RunProgram(ctx context.Context, executable string, arguments []
 // Final capture uses an owned private directory, removed even after a failed
 // write. Cleanup failures report their path through [os.PathError].
 func (s Session) StartProgram(ctx context.Context, executable string, arguments []string, options RunOptions) (*Running, error) {
-	operands, err := programArguments(executable, arguments)
+	operands, err := programArguments(executable, arguments, tmuxcmd.ResolveShell(s.server.ProcessEnvironment(), nil))
 	if err != nil {
 		return nil, err
 	}
@@ -231,7 +233,7 @@ const singletonProgramExec = `case "$1" in
 *) exec "$@";;
 esac`
 
-func programArguments(executable string, arguments []string) ([]string, error) {
+func programArguments(executable string, arguments []string, singletonShell string) ([]string, error) {
 	if executable == "" {
 		return nil, invalidServerCommandRequest("respawn-pane", "Executable", "", "is required")
 	}
@@ -242,7 +244,10 @@ func programArguments(executable string, arguments []string) ([]string, error) {
 		}
 	}
 	if len(operands) == 1 {
-		return []string{"/bin/sh", "-c", singletonProgramExec, "libtmux-program", executable}, nil
+		if singletonShell == "" {
+			singletonShell = "/bin/sh"
+		}
+		return []string{singletonShell, "-c", singletonProgramExec, "libtmux-program", executable}, nil
 	}
 	return operands, nil
 }

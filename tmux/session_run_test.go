@@ -805,3 +805,28 @@ func TestProgramCaptureCleansPrivateDirectoryOnFailure(t *testing.T) {
 		t.Fatalf("capture left %d temporary artifacts", len(entries))
 	}
 }
+
+func TestResolveShellExecutableFallsBackToPath(t *testing.T) {
+	t.Parallel()
+
+	binDir := t.TempDir()
+	customShell := filepath.Join(binDir, "sh")
+	if err := os.WriteFile(customShell, []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	got := tmuxcmd.ResolveShell([]string{"PATH=" + binDir}, func(string) (os.FileInfo, error) {
+		return nil, os.ErrNotExist
+	})
+	if got != customShell {
+		t.Fatalf("resolveShellExecutable() = %q, want %q", got, customShell)
+	}
+
+	operands, err := programArguments("echo", nil, got)
+	if err != nil {
+		t.Fatalf("programArguments() error = %v", err)
+	}
+	if len(operands) < 1 || operands[0] != customShell {
+		t.Fatalf("programArguments()[0] = %v, want %q", operands, customShell)
+	}
+}

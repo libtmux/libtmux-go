@@ -3,6 +3,7 @@ package tmuxcmd
 import (
 	"errors"
 	"io/fs"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -19,6 +20,20 @@ func ResolveExecutable(name string, environment []string, cwd string) (string, e
 		return "", executableError(name, fs.ErrInvalid)
 	}
 	return resolveExecutable(name, environment, filepath.Clean(cwd))
+}
+
+// ResolveShell returns /bin/sh when present or resolves sh from environment.
+func ResolveShell(environment []string, stat func(string) (os.FileInfo, error)) string {
+	if stat == nil {
+		stat = os.Stat
+	}
+	if info, err := stat("/bin/sh"); err == nil && !info.IsDir() {
+		return "/bin/sh"
+	}
+	if path, err := ResolveExecutable("sh", environment, "/"); err == nil {
+		return path
+	}
+	return "/bin/sh"
 }
 
 func executableError(name string, err error) error {
