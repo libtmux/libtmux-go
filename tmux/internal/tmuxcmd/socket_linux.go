@@ -12,7 +12,7 @@ import (
 )
 
 func pinSocketFallback(path string, source os.FileInfo) (string, func() error, error) {
-	fd, err := syscall.Open(path, syscall.O_PATH|syscall.O_NOFOLLOW|syscall.O_CLOEXEC, 0)
+	fd, err := syscall.Open(path, linuxOPath|syscall.O_NOFOLLOW|syscall.O_CLOEXEC, 0)
 	if err != nil {
 		return "", nil, fmt.Errorf("open control socket handle: %w", err)
 	}
