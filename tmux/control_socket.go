@@ -7,6 +7,10 @@ import (
 	"github.com/libtmux/libtmux-go/tmux/internal/tmuxcmd"
 )
 
+// ErrSocketPinUnsupported reports that neither the temporary root nor the
+// socket directory permits creating a private socket alias on this host.
+var ErrSocketPinUnsupported = tmuxcmd.ErrSocketPinUnsupported
+
 // PinDaemon returns a server that addresses the current daemon through a
 // private alias for its Unix socket. Call the release function after using the
 // returned server and the sessions, windows, and panes it materializes.
