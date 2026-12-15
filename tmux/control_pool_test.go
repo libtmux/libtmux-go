@@ -2,6 +2,8 @@ package tmux
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"strings"
 	"testing"
@@ -90,5 +92,46 @@ func newControlPoolCloseTestClient(stdin io.WriteCloser) *ControlClient {
 		closing:       make(chan struct{}),
 		done:          done,
 		closeDone:     make(chan struct{}),
+	}
+}
+
+func TestControlLanePoolDrainedErrorNeverInheritsErrOutcomeUnknown(t *testing.T) {
+	t.Parallel()
+
+	client := newControlPoolCloseTestClient(controlPoolCloseWriter{})
+	pool := newControlLanePool([]*ControlClient{client})
+
+	acquired, err := pool.acquire(context.Background())
+	if err != nil {
+		t.Fatalf("acquire() error = %v", err)
+	}
+	streamLoss := fmt.Errorf("%w: broken control pipe", ErrControlStreamLost)
+	pool.release(acquired, outcomeUnknown(streamLoss))
+
+	_, err = pool.acquire(context.Background())
+	if err == nil {
+		t.Fatal("acquire() after drained pool returned nil error, want closure error")
+	}
+	if errors.Is(err, ErrOutcomeUnknown) {
+		t.Fatalf("unsent acquire() after drained pool inherited ErrOutcomeUnknown: %v", err)
+	}
+	if !errors.Is(err, ErrControlClosed) {
+		t.Fatalf("unsent acquire() error = %v, want ErrControlClosed", err)
+	}
+	if !errors.Is(err, ErrControlStreamLost) {
+		t.Fatalf("unsent acquire() error = %v, want underlying ErrControlStreamLost", err)
+	}
+
+	bareClient := newControlPoolCloseTestClient(controlPoolCloseWriter{})
+	barePool := newControlLanePool([]*ControlClient{bareClient})
+	acquired, err = barePool.acquire(context.Background())
+	if err != nil {
+		t.Fatalf("acquire() error = %v", err)
+	}
+	barePool.release(acquired, ErrOutcomeUnknown)
+
+	_, err = barePool.acquire(context.Background())
+	if !errors.Is(err, ErrControlClosed) || errors.Is(err, ErrOutcomeUnknown) {
+		t.Fatalf("unsent acquire() after bare ErrOutcomeUnknown = %v, want ErrControlClosed without ErrOutcomeUnknown", err)
 	}
 }
