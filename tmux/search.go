@@ -172,18 +172,18 @@ func (s Server) searchSnapshot(
 	collection searchCollection,
 	matches ...searchRowMatch,
 ) (Snapshot, error) {
-	return s.searchSnapshotProjected(ctx, command, extra, filter, collection, false, matches...)
+	return s.searchSnapshotProjected(ctx, command, extra, filter, collection, 0, matches...)
 }
 
-// searchSnapshotProjected is searchSnapshot with hierarchy reporting whether
-// each row also materializes the session and window it names.
+// searchSnapshotProjected is searchSnapshot with projected reporting which
+// hierarchy collections each pane row also materializes completely.
 func (s Server) searchSnapshotProjected(
 	ctx context.Context,
 	command string,
 	extra []string,
 	filter *TmuxFilter,
 	collection searchCollection,
-	hierarchy bool,
+	projected snapshotCollections,
 	matches ...searchRowMatch,
 ) (Snapshot, error) {
 	filterArguments, err := captureSearchFilter(command, filter)
@@ -230,9 +230,9 @@ func (s Server) searchSnapshotProjected(
 		return Snapshot{}, snapshotIdentityChangeError(closing)
 	}
 	records, listed := searchSnapshotRecords(collection, rows), searchListedCollection(collection)
-	if hierarchy {
+	if projected != 0 {
 		records = paneRowHierarchy(rows)
-		listed = listedSessions | listedWindows | listedPanes
+		listed = projected
 	}
 	return newSnapshotWithIdentity(s, identity.version, records, listed, &identity)
 }
@@ -311,16 +311,16 @@ func searchListedCollection(collection searchCollection) snapshotCollections {
 
 // hierarchyFromPanes lists panes and reads the sessions and windows holding
 // them out of the same rows, which carry every session- and window-scope
-// field. One listing therefore materializes the graph those panes sit in,
-// where listing each kind separately costs a command apiece and asks tmux for
-// the same values again.
+// field. projected names the relation completeness guarantees that follow
+// from the command's targeting scope.
 func (s Server) hierarchyFromPanes(
 	ctx context.Context,
 	extra []string,
+	projected snapshotCollections,
 	matches ...searchRowMatch,
 ) (Snapshot, error) {
 	return s.searchSnapshotProjected(
-		ctx, "list-panes", extra, nil, searchPanes, true, matches...,
+		ctx, "list-panes", extra, nil, searchPanes, projected, matches...,
 	)
 }
 

@@ -125,17 +125,24 @@ type paneViewKey struct {
 	paneID PaneID
 }
 
-// snapshotCollections distinguishes materialized relations from unknown ones.
-type snapshotCollections uint8
+// snapshotCollections distinguishes materialized relations from unknown or
+// incomplete ones.
+type snapshotCollections uint16
 
 const (
 	listedSessions snapshotCollections = 1 << iota
 	listedWindows
 	listedPanes
 	listedClients
+	listedSessionWindows
+	listedSessionPanes
+	listedWindowPanes
+	listedWindowLinkedSessions
 
 	// listedEverything is what [Server.Snapshot] materializes.
-	listedEverything = listedSessions | listedWindows | listedPanes | listedClients
+	listedEverything = listedSessions | listedWindows | listedPanes | listedClients |
+		listedSessionWindows | listedSessionPanes | listedWindowPanes |
+		listedWindowLinkedSessions
 )
 
 // holds reports whether every kind in wanted was listed.

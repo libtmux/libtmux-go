@@ -182,13 +182,14 @@ func discoverEnvironmentHierarchy(
 	if err != nil {
 		return Pane{}, Window{}, Session{}, err
 	}
-	// One pane's row projects into all three kinds, so each is listed: the
-	// pane's window and session are known, and are the only ones there are.
+	// One pane row projects into its own parent window and session for to-one
+	// lookups, but does not list any session's or window's full child or linked
+	// collections.
 	snapshot, err := newSnapshotWithIdentity(server, version, snapshotRecords{
 		sessions: []formatValues{values},
 		windows:  []formatValues{values},
 		panes:    []formatValues{values},
-	}, listedSessions|listedWindows|listedPanes, &identity)
+	}, 0, &identity)
 	if err != nil {
 		return Pane{}, Window{}, Session{}, err
 	}

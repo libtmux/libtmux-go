@@ -524,3 +524,87 @@ func TestRelationsDistinguishUnknownFromEmpty(t *testing.T) {
 		t.Fatal("unlisted window matched a relation filter it cannot answer")
 	}
 }
+
+func TestScopedResolversDoNotReportIncompleteRelationsAsComplete(t *testing.T) {
+	t.Parallel()
+
+	version := mustParseVersion(t, "3.7")
+	win0Pane := snapshotValues(t, version,
+		"session_id", "$2", "session_windows", "2",
+		"window_id", "@8", "window_index", "0", "window_active", "0",
+		"pane_id", "%2", "pane_index", "0", "pane_active", "1",
+	)
+	win1Pane := snapshotValues(t, version,
+		"session_id", "$2", "session_windows", "2",
+		"window_id", "@9", "window_index", "1", "window_active", "1",
+		"pane_id", "%3", "pane_index", "0", "pane_active", "1",
+	)
+
+	// Window.ResolveActivePane lists only one window's panes even when the
+	// enclosing session owns two windows.
+	window := Window{
+		server:      serverWithRunner(paneListingRunner(t, version, []formatValues{win0Pane})),
+		sessionID:   SessionID("$2"),
+		windowID:    WindowID("@8"),
+		windowIndex: 0,
+	}
+	pane, err := window.ResolveActivePane(context.Background())
+	if err != nil {
+		t.Fatalf("Window.ResolveActivePane() error = %v", err)
+	}
+	resolvedWindow, ok := pane.Window()
+	if !ok {
+		t.Fatal("pane.Window() = false, want true")
+	}
+	if panes, ok := resolvedWindow.Panes(); !ok || len(panes) != 1 {
+		t.Fatalf("resolvedWindow.Panes() = (%d, %t), want (1, true)", len(panes), ok)
+	}
+	if linked, ok := resolvedWindow.LinkedSessions(); ok || linked != nil {
+		t.Fatalf("resolvedWindow.LinkedSessions() = (%#v, %t), want (nil, false)", linked, ok)
+	}
+	resolvedSession, ok := pane.Session()
+	if !ok {
+		t.Fatal("pane.Session() = false, want true")
+	}
+	if count, ok := resolvedSession.WindowCount(); !ok || count != 2 {
+		t.Fatalf("resolvedSession.WindowCount() = (%d, %t), want (2, true)", count, ok)
+	}
+	if windows, ok := resolvedSession.Windows(); ok || windows != nil {
+		t.Fatalf("window-scoped resolvedSession.Windows() = (%#v, %t), want (nil, false)", windows, ok)
+	}
+	if panes, ok := resolvedSession.Panes(); ok || panes != nil {
+		t.Fatalf("window-scoped resolvedSession.Panes() = (%#v, %t), want (nil, false)", panes, ok)
+	}
+
+	// Session.ResolveActivePane lists every pane and window of that one
+	// session, so session child collections are complete, while
+	// Window.LinkedSessions remains incomplete because other sessions were not listed.
+	session := Session{
+		server:    serverWithRunner(paneListingRunner(t, version, []formatValues{win0Pane, win1Pane})),
+		sessionID: SessionID("$2"),
+	}
+	sessionPane, err := session.ResolveActivePane(context.Background())
+	if err != nil {
+		t.Fatalf("Session.ResolveActivePane() error = %v", err)
+	}
+	fullSession, ok := sessionPane.Session()
+	if !ok {
+		t.Fatal("sessionPane.Session() = false, want true")
+	}
+	if windows, ok := fullSession.Windows(); !ok || len(windows) != 2 {
+		t.Fatalf("session-scoped fullSession.Windows() = (%d, %t), want (2, true)", len(windows), ok)
+	}
+	if panes, ok := fullSession.Panes(); !ok || len(panes) != 2 {
+		t.Fatalf("session-scoped fullSession.Panes() = (%d, %t), want (2, true)", len(panes), ok)
+	}
+	activeWin, ok := sessionPane.Window()
+	if !ok {
+		t.Fatal("sessionPane.Window() = false, want true")
+	}
+	if panes, ok := activeWin.Panes(); !ok || len(panes) != 1 {
+		t.Fatalf("session-scoped activeWin.Panes() = (%d, %t), want (1, true)", len(panes), ok)
+	}
+	if linked, ok := activeWin.LinkedSessions(); ok || linked != nil {
+		t.Fatalf("session-scoped activeWin.LinkedSessions() = (%#v, %t), want (nil, false)", linked, ok)
+	}
+}

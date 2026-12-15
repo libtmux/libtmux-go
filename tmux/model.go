@@ -181,11 +181,13 @@ func (s Session) withServer(server Server) Session {
 // Windows returns newly allocated shallow copies of this snapshot record's
 // winlink views, and reports whether the receiver carries relations at all.
 //
-// It never queries tmux. [Server.Snapshot] and the resolvers carry relations; a
-// targeted lookup, refresh, or creation reports false rather than an empty
-// relation. Use [Session.SearchWindows] for current live windows.
+// It never queries tmux. [Server.Snapshot], [Session.ResolveActiveWindow],
+// [Session.ResolveActivePane], and session-wide resolvers carry every window for
+// this session; a targeted lookup, refresh, creation, or window-scoped
+// resolver reports false rather than returning a partial or empty relation. Use
+// [Session.SearchWindows] for current live windows.
 func (s Session) Windows() ([]Window, bool) {
-	if s.snapshot == nil || !s.snapshot.listed.holds(listedWindows) {
+	if s.snapshot == nil || !s.snapshot.listed.holds(listedSessionWindows) {
 		return nil, false
 	}
 	return boundTo(
@@ -198,11 +200,13 @@ func (s Session) Windows() ([]Window, bool) {
 // Panes returns newly allocated shallow copies of this snapshot record's pane
 // views, and reports whether the receiver carries relations at all.
 //
-// It never queries tmux. [Server.Snapshot] and the resolvers carry relations; a
-// targeted lookup, refresh, or creation reports false rather than an empty
-// relation. Use [Session.SearchPanes] for current live panes.
+// It never queries tmux. [Server.Snapshot], [Session.ResolveActivePane], and
+// session-wide resolvers carry every pane for this session; a targeted lookup,
+// refresh, creation, or window-scoped resolver reports false rather than
+// returning a partial or empty relation. Use [Session.SearchPanes] for current
+// live panes.
 func (s Session) Panes() ([]Pane, bool) {
-	if s.snapshot == nil || !s.snapshot.listed.holds(listedPanes) {
+	if s.snapshot == nil || !s.snapshot.listed.holds(listedSessionPanes) {
 		return nil, false
 	}
 	return boundTo(
@@ -370,11 +374,12 @@ func (w Window) Session() (Session, bool) {
 // Panes returns newly allocated shallow copies of panes for this exact winlink,
 // and reports whether the receiver carries relations at all.
 //
-// It never queries tmux. [Server.Snapshot], the resolvers, and
-// [Session.NewWindow] carry relations; a targeted lookup or refresh reports
-// false instead. Use [Window.SearchPanes] for current live panes.
+// It never queries tmux. [Server.Snapshot], [Session.NewWindow],
+// [Session.ResolveActivePane], and [Window.ResolveActivePane] carry every pane
+// for this winlink; a targeted lookup, refresh, or creation without a snapshot
+// reports false instead. Use [Window.SearchPanes] for current live panes.
 func (w Window) Panes() ([]Pane, bool) {
-	if w.snapshot == nil || !w.snapshot.listed.holds(listedPanes) {
+	if w.snapshot == nil || !w.snapshot.listed.holds(listedWindowPanes) {
 		return nil, false
 	}
 	key := winlinkKey{sessionID: w.sessionID, windowID: w.windowID, index: w.windowIndex}

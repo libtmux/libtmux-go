@@ -56,10 +56,10 @@ func (w Window) ActivePane() (Pane, bool) {
 }
 
 // LinkedSessions returns newly allocated shallow copies of materialized
-// sessions containing this window, and reports whether the receiver carries
-// relations at all. It never queries tmux.
+// sessions containing this window, and reports whether every session linking it
+// was materialized. It never queries tmux.
 func (w Window) LinkedSessions() ([]Session, bool) {
-	if w.snapshot == nil || !w.snapshot.listed.holds(listedSessions|listedWindows) {
+	if w.snapshot == nil || !w.snapshot.listed.holds(listedWindowLinkedSessions) {
 		return nil, false
 	}
 	result := make([]Session, 0)
@@ -103,6 +103,7 @@ func (s Session) ResolveActivePane(ctx context.Context) (Pane, error) {
 	snapshot, err := s.server.hierarchyFromPanes(
 		ctx,
 		[]string{"-s", "-t", identifier},
+		listedSessions|listedWindows|listedPanes|listedSessionWindows|listedSessionPanes|listedWindowPanes,
 		searchRowMatch{field: "session_id", value: identifier},
 	)
 	if err != nil {
@@ -161,6 +162,7 @@ func (w Window) ResolveActivePane(ctx context.Context) (Pane, error) {
 	snapshot, err := w.server.hierarchyFromPanes(
 		ctx,
 		[]string{"-t", target},
+		listedSessions|listedWindows|listedPanes|listedWindowPanes,
 		searchRowMatch{field: "session_id", value: w.sessionID.String()},
 		searchRowMatch{field: "window_id", value: w.windowID.String()},
 	)
