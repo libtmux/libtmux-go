@@ -22,8 +22,10 @@ import (
 // instead reports an error matching both [ErrControlClosed] and
 // [ErrControlStreamLost] - most often because the server the underlying tmux
 // client was attached to exited - naming the tmux exit reason when one was
-// sent. A terminal reader error follows notifications queued before that
-// failure. A full bounded queue likewise drains before reporting
+// sent. A terminal protocol or reader failure follows notifications queued before
+// that failure and likewise matches both [ErrControlClosed] and
+// [ErrControlStreamLost] alongside its underlying cause (such as
+// [ErrControlProtocol]). A full bounded queue drains before reporting
 // [ControlNotificationOverflowError], which does not match [ErrControlClosed]:
 // the process is still running, and the caller decides to close it.
 func (c *ControlClient) NextNotification(
@@ -34,11 +36,26 @@ func (c *ControlClient) NextNotification(
 	}
 	defer c.notifications.releaseReader()
 	notification, err := c.nextNotificationAfter(ctx, 0)
-	if err == nil || !errors.Is(err, io.EOF) {
-		return notification, err
+	if err == nil {
+		return notification, nil
+	}
+	if _, ok := errors.AsType[*ControlNotificationOverflowError](err); ok {
+		return ControlNotification{}, err
+	}
+	if _, ok := errors.AsType[*ControlNotificationError](err); ok {
+		return ControlNotification{}, err
+	}
+	if errors.Is(err, ErrControlClosed) {
+		return ControlNotification{}, err
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil && errors.Is(err, ctxErr) {
+		return ControlNotification{}, err
 	}
 	if c.closeRequested.Load() {
-		return ControlNotification{}, errControlNotificationsClosed
+		if errors.Is(err, io.EOF) {
+			return ControlNotification{}, errControlNotificationsClosed
+		}
+		return ControlNotification{}, fmt.Errorf("%w: %w", errControlNotificationsClosed, err)
 	}
 	c.stateMu.Lock()
 	reason := c.lastExitReason

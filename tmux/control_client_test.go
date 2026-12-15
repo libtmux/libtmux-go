@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"os"
@@ -697,6 +698,63 @@ func TestNotificationsStopAtAnErrorThatEndedTheStream(t *testing.T) {
 	if read != 1 || failed != 1 {
 		t.Errorf("loop read %d notifications and %d errors, want 1 and 1", read, failed)
 	}
+}
+
+func TestNextNotificationClassifiesTerminalProtocolErrorAsStreamLoss(t *testing.T) {
+	t.Parallel()
+
+	t.Run("protocol error", func(t *testing.T) {
+		t.Parallel()
+
+		client := newQueuedNotificationClient(t,
+			"%session-renamed $1 first\n%end malformed\n",
+		)
+
+		first, err := client.NextNotification(context.Background())
+		if err != nil || first.Arguments()[1] != "first" {
+			t.Fatalf("first NextNotification() = (%#v, %v), want first notification", first, err)
+		}
+
+		_, err = client.NextNotification(context.Background())
+		if err == nil {
+			t.Fatal("terminal protocol error read returned nil error")
+		}
+		if !errors.Is(err, ErrControlProtocol) {
+			t.Fatalf("terminal protocol error = %v, want ErrControlProtocol", err)
+		}
+		if !errors.Is(err, ErrControlStreamLost) {
+			t.Fatalf("terminal protocol error = %v, want ErrControlStreamLost", err)
+		}
+		if !errors.Is(err, ErrControlClosed) {
+			t.Fatalf("terminal protocol error = %v, want ErrControlClosed", err)
+		}
+	})
+
+	t.Run("fatal reader error", func(t *testing.T) {
+		t.Parallel()
+
+		queue := newControlNotificationQueue(defaultControlNotificationLimit)
+		t.Cleanup(func() { _ = queue.Close() })
+		readErr := errors.New("broken stdout pipe")
+		queue.finish(fmt.Errorf("read control stream: %w", readErr))
+		client := &ControlClient{
+			notifications: queue,
+		}
+
+		_, err := client.NextNotification(context.Background())
+		if err == nil {
+			t.Fatal("fatal reader error read returned nil error")
+		}
+		if !errors.Is(err, readErr) {
+			t.Fatalf("fatal reader error = %v, want %v", err, readErr)
+		}
+		if !errors.Is(err, ErrControlStreamLost) {
+			t.Fatalf("fatal reader error = %v, want ErrControlStreamLost", err)
+		}
+		if !errors.Is(err, ErrControlClosed) {
+			t.Fatalf("fatal reader error = %v, want ErrControlClosed", err)
+		}
+	})
 }
 
 func TestNotificationsLeaveTheRestOfTheQueueForTheNextReader(t *testing.T) {

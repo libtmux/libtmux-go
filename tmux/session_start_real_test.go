@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -783,5 +784,65 @@ func TestCommandStreamToDoesNotHangOnAStuckDestination(t *testing.T) {
 		}
 	case <-time.After(20 * time.Second):
 		t.Fatal("StreamTo() never returned: a stuck destination held the call past its context")
+	}
+}
+
+type writeAfterReturnWriter struct {
+	entered  chan struct{}
+	once     sync.Once
+	returned atomic.Bool
+	after    atomic.Bool
+	buf      bytes.Buffer
+}
+
+func (w *writeAfterReturnWriter) Write(p []byte) (int, error) {
+	w.once.Do(func() { close(w.entered) })
+	time.Sleep(10 * time.Millisecond)
+	if w.returned.Load() {
+		w.after.Store(true)
+	}
+	return w.buf.Write(p)
+}
+
+func TestCommandStreamToStopsWritingBeforeReturningOnCancel(t *testing.T) {
+	server := tmuxtest.NewServer(context.Background(), t)
+	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
+	defer cancel()
+	session := oneSession(ctx, t, server)
+
+	running, err := session.Start(ctx,
+		"sh -c 'sleep 0.3; echo first; sleep 0.5; exit 0'", tmux.RunOptions{})
+	if err != nil {
+		t.Fatalf("Start() error = %v", err)
+	}
+	tmuxtest.RequireVersion(ctx, t, running.Pane().Server(), tmux.MinimumConnectionVersion)
+
+	destination := &writeAfterReturnWriter{entered: make(chan struct{})}
+	streamCtx, endStream := context.WithCancel(ctx)
+	defer endStream()
+	returned := make(chan error, 1)
+	go func() {
+		_, streamErr := running.StreamTo(streamCtx, destination)
+		destination.returned.Store(true)
+		returned <- streamErr
+	}()
+
+	select {
+	case <-destination.entered:
+	case <-time.After(20 * time.Second):
+		t.Fatal("StreamTo() never wrote to destination")
+	}
+	endStream()
+	select {
+	case streamErr := <-returned:
+		if !errors.Is(streamErr, context.Canceled) {
+			t.Fatalf("StreamTo() error = %v, want context.Canceled", streamErr)
+		}
+	case <-time.After(20 * time.Second):
+		t.Fatal("StreamTo() did not return on cancel")
+	}
+	if destination.after.Load() || destination.buf.Len() == 0 {
+		t.Fatalf("post-return write=%t, len=%d; want completed write before return",
+			destination.after.Load(), destination.buf.Len())
 	}
 }

@@ -785,9 +785,12 @@ func captureFinishedScreen(ctx context.Context, pane Pane, owned bool) (lines []
 // then reports how it ended, so following a command and collecting its outcome
 // are one blocking call rather than a goroutine the caller writes. It returns
 // exactly what [Running.Wait] returns and, like Wait, removes the window unless
-// [RunOptions.Keep] was set. destination is written only by this call, so it
-// needs no synchronization of its own, and [Running.Kill] may be called from
-// another goroutine while it runs.
+// [RunOptions.Keep] was set. Normal writers such as [bytes.Buffer] need no
+// caller synchronization: once ctx cancels, StreamTo gates destination and
+// allows an in-flight non-stalled Write to finish before returning. If a
+// destination blocks inside Write past ctx cancellation, StreamTo stops
+// issuing new writes and returns without waiting for the stalled Write to
+// unblock. [Running.Kill] may be called from another goroutine while it runs.
 //
 // The stream is what tmux pushed, which is not quite everything: output the
 // command printed before StreamTo opened its observation may or may not be in
@@ -812,22 +815,33 @@ func (r *Running) StreamTo(
 	}
 	defer func() { _ = observation.Close() }()
 
+	return streamAndWait(ctx, observation.Reader, destination, r.Wait)
+}
+
+const streamWriterStopGrace = 250 * time.Millisecond
+
+func streamAndWait(
+	ctx context.Context,
+	openReader func(context.Context) io.Reader,
+	destination io.Writer,
+	wait func(context.Context) (RunResult, error),
+) (RunResult, error) {
 	streamCtx, stopStreaming := context.WithCancel(ctx)
 	defer stopStreaming()
+
+	writer := &streamDestinationWriter{destination: destination}
 	copied := make(chan error, 1)
 	go func() {
-		_, copyErr := io.Copy(destination, observation.Reader(streamCtx))
+		_, copyErr := io.Copy(writer, openReader(streamCtx))
 		copied <- copyErr
 	}()
 
-	result, waitErr := r.Wait(ctx)
-	// The command has ended, so nothing more is coming; ending the read is what
-	// lets the copy return at all, because a pane's output stream has no end of
-	// its own.
+	result, waitErr := wait(ctx)
+	// The command has ended or ctx canceled: end the observation read and gate
+	// destination before returning so normal callers inspect destination without races.
 	stopStreaming()
-	// A destination that blocks regardless of cancellation must not hold this
-	// call: ending the read does not end a stuck Write.
 	copyErr := awaitCopy(ctx, copied)
+	awaitWriterStop(writer.stop())
 	switch {
 	case waitErr != nil:
 		return result, waitErr
@@ -836,6 +850,52 @@ func (r *Running) StreamTo(
 		return result, fmt.Errorf("stream command: %w", copyErr)
 	default:
 		return result, nil
+	}
+}
+
+type streamDestinationWriter struct {
+	mu          sync.Mutex
+	closed      bool
+	destination io.Writer
+}
+
+func (w *streamDestinationWriter) Write(data []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.closed {
+		return 0, context.Canceled
+	}
+	return w.destination.Write(data)
+}
+
+func (w *streamDestinationWriter) stop() <-chan struct{} {
+	done := make(chan struct{})
+	if w.mu.TryLock() {
+		w.closed = true
+		w.mu.Unlock()
+		close(done)
+		return done
+	}
+	go func() {
+		w.mu.Lock()
+		w.closed = true
+		w.mu.Unlock()
+		close(done)
+	}()
+	return done
+}
+
+func awaitWriterStop(stopped <-chan struct{}) {
+	select {
+	case <-stopped:
+		return
+	default:
+	}
+	timer := time.NewTimer(streamWriterStopGrace)
+	defer timer.Stop()
+	select {
+	case <-stopped:
+	case <-timer.C:
 	}
 }
 

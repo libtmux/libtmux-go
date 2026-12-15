@@ -293,6 +293,18 @@ func TestDiscoverEnvironmentHierarchyUsesOneTargetedListingAndConnectsParents(t 
 	if parent, ok := window.Session(); !ok || parent.sessionID != session.sessionID {
 		t.Fatalf("window.Session() = (%#v, %t), want discovered session", parent, ok)
 	}
+	if windows, ok := session.Windows(); ok || windows != nil {
+		t.Fatalf("env session.Windows() = (%#v, %t), want (nil, false)", windows, ok)
+	}
+	if panes, ok := session.Panes(); ok || panes != nil {
+		t.Fatalf("env session.Panes() = (%#v, %t), want (nil, false)", panes, ok)
+	}
+	if panes, ok := window.Panes(); ok || panes != nil {
+		t.Fatalf("env window.Panes() = (%#v, %t), want (nil, false)", panes, ok)
+	}
+	if linked, ok := window.LinkedSessions(); ok || linked != nil {
+		t.Fatalf("env window.LinkedSessions() = (%#v, %t), want (nil, false)", linked, ok)
+	}
 
 	requests := runner.recordedRequests()
 	if len(requests) != 3 {

@@ -83,6 +83,18 @@ span modules, such as documentation, CI and release tooling, are listed here.
   accepts until then, so a command sent straight after `Kill` could read
   `server exited unexpectedly` instead of starting a replacement daemon. `Kill`
   reports a daemon still accepting connections after ten seconds.
+- `Connection` no longer attaches `ErrOutcomeUnknown` to unsent calls rejected
+  after the lane pool drains; those calls report `ErrControlClosed` alongside the
+  underlying stream failure. (#303)
+- `Session.Windows`, `Session.Panes`, `Window.Panes`, and `Window.LinkedSessions`
+  now return `false` when produced by a narrower query or `$TMUX_PANE`
+  discovery that did not materialize the complete relation. (#304)
+- `ControlClient.NextNotification` now classifies terminal protocol and fatal
+  stream read errors with `ErrControlStreamLost` and `ErrControlClosed`
+  alongside their underlying cause. (#305)
+- `Running.StreamTo` now gates its destination writer on teardown so a canceled
+  stream stops issuing writes and waits for an active non-stalled write before
+  returning.
 
 ### tmux/tmuxtest
 

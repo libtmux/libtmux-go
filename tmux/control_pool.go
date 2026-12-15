@@ -3,6 +3,7 @@ package tmux
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"sync"
 )
@@ -273,7 +274,7 @@ func (p *controlLanePool) release(client *ControlClient, err error) {
 	}
 	p.mu.Lock()
 	if p.failure == nil {
-		p.failure = err
+		p.failure = drainedPoolFailure(err)
 	}
 	p.live--
 	drained := p.live == 0
@@ -282,6 +283,40 @@ func (p *controlLanePool) release(client *ControlClient, err error) {
 	if drained {
 		close(p.drained)
 	}
+}
+
+func drainedPoolFailure(err error) error {
+	cause := withoutOutcomeUnknown(err)
+	if cause == nil {
+		return ErrControlClosed
+	}
+	if errors.Is(cause, ErrControlClosed) {
+		return cause
+	}
+	return fmt.Errorf("%w: %w", ErrControlClosed, cause)
+}
+
+func withoutOutcomeUnknown(err error) error {
+	if err == nil || !errors.Is(err, ErrOutcomeUnknown) {
+		return err
+	}
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		children := joined.Unwrap()
+		kept := make([]error, 0, len(children))
+		for _, child := range children {
+			if stripped := withoutOutcomeUnknown(child); stripped != nil {
+				kept = append(kept, stripped)
+			}
+		}
+		if len(kept) == 1 {
+			return kept[0]
+		}
+		return errors.Join(kept...)
+	}
+	if wrapped, ok := err.(interface{ Unwrap() error }); ok {
+		return withoutOutcomeUnknown(wrapped.Unwrap())
+	}
+	return nil
 }
 
 // connectionSurvives reports whether a failed command left its connection
