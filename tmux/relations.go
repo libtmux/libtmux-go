@@ -103,7 +103,7 @@ func (s Session) ResolveActivePane(ctx context.Context) (Pane, error) {
 	snapshot, err := s.server.hierarchyFromPanes(
 		ctx,
 		[]string{"-s", "-t", identifier},
-		listedSessions|listedWindows|listedPanes|listedSessionWindows|listedSessionPanes|listedWindowPanes,
+		listedSessionWindows|listedSessionPanes|listedWindowPanes,
 		searchRowMatch{field: "session_id", value: identifier},
 	)
 	if err != nil {
@@ -162,7 +162,7 @@ func (w Window) ResolveActivePane(ctx context.Context) (Pane, error) {
 	snapshot, err := w.server.hierarchyFromPanes(
 		ctx,
 		[]string{"-t", target},
-		listedSessions|listedWindows|listedPanes|listedWindowPanes,
+		listedWindowPanes,
 		searchRowMatch{field: "session_id", value: w.sessionID.String()},
 		searchRowMatch{field: "window_id", value: w.windowID.String()},
 	)

@@ -313,9 +313,6 @@ func withoutOutcomeUnknown(err error) error {
 		}
 		return errors.Join(kept...)
 	}
-	if unknown, ok := errors.AsType[*outcomeUnknownError](err); ok {
-		return withoutOutcomeUnknown(unknown.cause)
-	}
 	if wrapped, ok := err.(interface{ Unwrap() error }); ok {
 		return withoutOutcomeUnknown(wrapped.Unwrap())
 	}

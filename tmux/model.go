@@ -374,10 +374,11 @@ func (w Window) Session() (Session, bool) {
 // Panes returns newly allocated shallow copies of panes for this exact winlink,
 // and reports whether the receiver carries relations at all.
 //
-// It never queries tmux. [Server.Snapshot], [Session.NewWindow],
-// [Session.ResolveActivePane], and [Window.ResolveActivePane] carry every pane
-// for this winlink; a targeted lookup, refresh, or creation without a snapshot
-// reports false instead. Use [Window.SearchPanes] for current live panes.
+// It never queries tmux. [Server.Snapshot], [Session.ResolveActivePane],
+// [Window.ResolveActivePane], and newly created windows from
+// [Session.NewWindow] carry every pane for this winlink; a targeted lookup,
+// refresh, or selection of an existing window reports false instead. Use
+// [Window.SearchPanes] for current live panes.
 func (w Window) Panes() ([]Pane, bool) {
 	if w.snapshot == nil || !w.snapshot.listed.holds(listedWindowPanes) {
 		return nil, false
