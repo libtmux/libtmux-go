@@ -169,9 +169,9 @@ window logs: 3 panes
 [`workspace.Parse`][workspace-parse] reads the document and
 [`workspace.Build`][workspace-build] builds it.
 
-The program uses the socket name `libtmux-build-workspace` and stops that server
-before it exits. Choose an unused name: an existing server on that socket can be
-modified or killed.
+The program creates a private temporary socket directory with `os.MkdirTemp`,
+runs with `os.DevNull` as its configuration, and kills its server and removes
+that directory before exiting.
 
 ## A workspace file
 

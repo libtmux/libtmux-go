@@ -108,7 +108,7 @@ Each tool derives its MCP annotations from its toolset, `tmuxEffects`, and
   advertise `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`,
   and `openWorldHint=false`.
 - State-changing tools without deletion or process execution (the `manage`
-  tools plus `signal_channel` and `wait_for_channel`) advertise
+  tools plus `set_synchronize_panes`) advertise
   `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, and
   `openWorldHint=false`.
 - Deletion tools (`kill_pane`, `kill_window`, `kill_session`,
