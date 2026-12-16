@@ -66,7 +66,7 @@ type ChooseTreeRequest struct {
 	Format *string
 	// Filter is a tmux format expression whose truth value selects tree items.
 	// Nil omits filtering; nonnil empty remains an explicit expression.
-	Filter *TmuxFilter
+	Filter *FormatFilter
 	// Sort selects the initial ordering. Unknown values are rejected before
 	// execution.
 	Sort TreeSortOrder
@@ -201,7 +201,7 @@ func (p Pane) ChooseTree(ctx context.Context, request ChooseTreeRequest) error {
 		return err
 	}
 	format := copyOptionalString(request.Format)
-	var filter *TmuxFilter
+	var filter *FormatFilter
 	if request.Filter != nil {
 		value := *request.Filter
 		filter = &value

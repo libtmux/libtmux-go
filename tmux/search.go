@@ -23,7 +23,7 @@ const (
 // filter remains an explicit empty expression.
 func (s Server) SearchSessions(
 	ctx context.Context,
-	filter *TmuxFilter,
+	filter *FormatFilter,
 ) ([]Session, error) {
 	snapshot, err := s.searchSnapshot(
 		ctx, "list-sessions", nil, filter, searchSessions,
@@ -41,7 +41,7 @@ func (s Server) SearchSessions(
 // returns [VersionTooLowError].
 func (s Server) SearchClients(
 	ctx context.Context,
-	filter *TmuxFilter,
+	filter *FormatFilter,
 ) ([]Client, error) {
 	snapshot, err := s.searchSnapshot(
 		ctx, "list-clients", nil, filter, searchClients,
@@ -57,7 +57,7 @@ func (s Server) SearchClients(
 // empty filter sends an explicit expression.
 func (s Server) SearchWindows(
 	ctx context.Context,
-	filter *TmuxFilter,
+	filter *FormatFilter,
 ) ([]Window, error) {
 	snapshot, err := s.searchSnapshot(
 		ctx, "list-windows", []string{"-a"}, filter, searchWindows,
@@ -73,7 +73,7 @@ func (s Server) SearchWindows(
 // empty filter sends an explicit expression.
 func (s Server) SearchPanes(
 	ctx context.Context,
-	filter *TmuxFilter,
+	filter *FormatFilter,
 ) ([]Pane, error) {
 	snapshot, err := s.searchSnapshot(
 		ctx, "list-panes", []string{"-a"}, filter, searchPanes,
@@ -89,7 +89,7 @@ func (s Server) SearchPanes(
 // explicit expression. The session's stable identity limits the projection.
 func (s Session) SearchWindows(
 	ctx context.Context,
-	filter *TmuxFilter,
+	filter *FormatFilter,
 ) ([]Window, error) {
 	identifier := s.sessionID.String()
 	if err := validateTypedTarget(
@@ -116,7 +116,7 @@ func (s Session) SearchWindows(
 // explicit expression. The session's stable identity limits the projection.
 func (s Session) SearchPanes(
 	ctx context.Context,
-	filter *TmuxFilter,
+	filter *FormatFilter,
 ) ([]Pane, error) {
 	identifier := s.sessionID.String()
 	if err := validateTypedTarget(
@@ -143,7 +143,7 @@ func (s Session) SearchPanes(
 // explicit expression. Stable session and window identities limit the projection.
 func (w Window) SearchPanes(
 	ctx context.Context,
-	filter *TmuxFilter,
+	filter *FormatFilter,
 ) ([]Pane, error) {
 	target, err := exactWindowTarget(w)
 	if err != nil {
@@ -168,7 +168,7 @@ func (s Server) searchSnapshot(
 	ctx context.Context,
 	command string,
 	extra []string,
-	filter *TmuxFilter,
+	filter *FormatFilter,
 	collection searchCollection,
 	matches ...searchRowMatch,
 ) (Snapshot, error) {
@@ -181,7 +181,7 @@ func (s Server) searchSnapshotProjected(
 	ctx context.Context,
 	command string,
 	extra []string,
-	filter *TmuxFilter,
+	filter *FormatFilter,
 	collection searchCollection,
 	projected snapshotCollections,
 	matches ...searchRowMatch,
@@ -290,7 +290,7 @@ func paneRowHierarchy(rows []formatValues) snapshotRecords {
 	return records
 }
 
-func captureSearchFilter(command string, filter *TmuxFilter) ([]string, error) {
+func captureSearchFilter(command string, filter *FormatFilter) ([]string, error) {
 	if filter == nil {
 		return nil, nil
 	}

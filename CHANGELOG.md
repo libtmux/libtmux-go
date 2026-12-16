@@ -18,6 +18,24 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ## Unreleased
 
+### tmux
+
+- `NewTempServer`, `WithTempServer`, and `TempServer` manage isolated temporary
+  socket directories and cleanup outside tests without touching the caller's
+  tmux server. (#175)
+- `Pane.Type` and `Pane.SendLine` send literal UTF-8 text without `SendKeysRequest`
+  pointer ceremony. `Type` omits Enter; `SendLine` follows the text with a
+  separate Enter command.
+- `FormatFilter` replaces `TmuxFilter`. Callers referencing `tmux.TmuxFilter`
+  must rename it to `tmux.FormatFilter`.
+
+### Examples
+
+- The `quickstart`, `option-hook-editing`, `snapshot-browser`,
+  `control-mode-subscribe`, and `planned-build` examples now use
+  `WithTempServer` instead of fixed socket names or hand-rolled socket
+  cleanup. (#175)
+
 ## v0.1.4, workspace/v0.1.4, mcp/v0.1.4 (2026-12-15)
 
 ### tmux

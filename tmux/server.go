@@ -78,7 +78,7 @@ import (
 //
 // # Querying things and getting around
 //
-// The search methods pass a [TmuxFilter] to tmux,
+// The search methods pass a [FormatFilter] to tmux,
 // which drops the rows that do not match before any record exists.
 // To filter in Go instead, apply a [SessionFilter], [WindowFilter],
 // [PaneFilter], or [ClientFilter] to a slice with tmuxq.Matching,

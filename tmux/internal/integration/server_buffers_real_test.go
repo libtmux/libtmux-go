@@ -73,14 +73,14 @@ func TestServerBuffersAgainstRealTmux(t *testing.T) {
 	}
 
 	format := "#{buffer_name}"
-	filter := tmux.TmuxFilter("#{m:phase6-*,#{buffer_name}}")
+	filter := tmux.FormatFilter("#{m:phase6-*,#{buffer_name}}")
 	listed, err := server.ListBuffers(ctx, tmux.ListBuffersRequest{
 		Format: &format, Filter: &filter,
 	})
 	if err != nil || !slices.Contains(listed, name) {
 		t.Fatalf("ListBuffers() = (%#v, %v), want %q", listed, err, name)
 	}
-	malformed := tmux.TmuxFilter("#{")
+	malformed := tmux.FormatFilter("#{")
 	listed, err = server.ListBuffers(ctx, tmux.ListBuffersRequest{Filter: &malformed})
 	if err != nil || listed == nil || len(listed) != 0 {
 		t.Fatalf("ListBuffers(malformed filter) = (%#v, %v), want nonnil empty", listed, err)

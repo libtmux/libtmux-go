@@ -13,7 +13,7 @@ func TestRawSearchMethodsPassFiltersAtEachScope(t *testing.T) {
 	t.Parallel()
 
 	version := mustParseVersion(t, "3.7")
-	filter := TmuxFilter("#{==:1,1}")
+	filter := FormatFilter("#{==:1,1}")
 	tests := []struct {
 		name    string
 		command string
@@ -193,7 +193,7 @@ func TestRawSearchMethodsPassFiltersAtEachScope(t *testing.T) {
 func TestRawSearchRejectsInvalidInputBeforeExecution(t *testing.T) {
 	t.Parallel()
 
-	badFilter := TmuxFilter("#{session_name}\x00secret")
+	badFilter := FormatFilter("#{session_name}\x00secret")
 	tests := []struct {
 		name    string
 		search  func(Server) error
@@ -254,10 +254,10 @@ func TestRawSearchDistinguishesNilAndEmptyFilters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	empty := TmuxFilter("")
+	empty := FormatFilter("")
 	for _, test := range []struct {
 		name   string
-		filter *TmuxFilter
+		filter *FormatFilter
 		want   []string
 	}{
 		{name: "nil", want: []string{"list-sessions", "-F" + formatTemplate(fields)}},
@@ -297,7 +297,7 @@ func TestSearchClientsRequiresTmux34OnlyWhenFiltering(t *testing.T) {
 
 	version := mustParseVersion(t, "3.3a")
 	minimum := mustParseVersion(t, "3.4")
-	filter := TmuxFilter("#{==:1,1}")
+	filter := FormatFilter("#{==:1,1}")
 	t.Run("filtered", func(t *testing.T) {
 		t.Parallel()
 		runner := &versionQueueRunner{responses: []versionResponse{

@@ -17,7 +17,7 @@ func TestServerBufferCommandsBuildExactArguments(t *testing.T) {
 
 	name := "named"
 	format := "#{buffer_name}:#{buffer_size}"
-	filter := TmuxFilter("#{m:named,#{buffer_name}}")
+	filter := FormatFilter("#{m:named,#{buffer_name}}")
 	tests := []struct {
 		name      string
 		operation func(Server) error
@@ -105,7 +105,7 @@ func TestServerBufferCommandsEscapeTerminalSemicolonArguments(t *testing.T) {
 
 	name := "named;"
 	format := "#{buffer_name};"
-	filter := TmuxFilter("#{m:named,#{buffer_name}};")
+	filter := FormatFilter("#{m:named,#{buffer_name}};")
 	tests := []struct {
 		name      string
 		operation func(Server) error
@@ -540,7 +540,7 @@ func TestServerBufferCommandsRejectNULBeforeExecution(t *testing.T) {
 
 	nulName := "name\x00suffix"
 	nulFormat := "#{buffer_name}\x00"
-	nulFilter := TmuxFilter("#{==:1,1}\x00")
+	nulFilter := FormatFilter("#{==:1,1}\x00")
 	tests := []struct {
 		name      string
 		operation func(Server) error

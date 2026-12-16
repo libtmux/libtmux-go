@@ -53,7 +53,7 @@ matches; the call also adds the identity probes that detect a replaced daemon:
 
 ```go
 // Given: ctx context.Context; server tmux.Server
-live := tmux.TmuxFilter("#{==:#{session_name},libtmux-filter}")
+live := tmux.FormatFilter("#{==:#{session_name},libtmux-filter}")
 sessions, err := server.SearchSessions(ctx, &live)
 if err != nil {
 	return err

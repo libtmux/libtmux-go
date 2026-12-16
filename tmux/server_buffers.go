@@ -9,21 +9,19 @@ import (
 	"strings"
 )
 
-// TmuxFilter is a raw tmux -f format expression. It is distinct from the
+// FormatFilter is a raw tmux -f format expression. It is distinct from the
 // generated local filter structs and is evaluated only by tmux. A nil filter
 // omits -f; a nonnil empty filter sends an explicit empty expression.
 //
 // The expression is tmux's own, so it is written the way tmux's FORMATS
 // section describes rather than built from Go values:
 //
-//	active := tmux.TmuxFilter("#{==:#{window_active},1}")
+//	active := tmux.FormatFilter("#{==:#{window_active},1}")
 //	windows, err := session.SearchWindows(ctx, &active)
 //
 // tmux evaluates this while listing. Generated model filters run in Go after
 // materialization.
-//
-//revive:disable-next-line:exported TmuxFilter preserves tmux vocabulary beside local model filters.
-type TmuxFilter string
+type FormatFilter string
 
 // SetBufferRequest configures storing data in a tmux paste buffer. Its zero
 // value writes an empty most-recent buffer; nil Name selects that buffer while
@@ -82,7 +80,7 @@ type ListBuffersRequest struct {
 	// Format selects tmux's output format.
 	Format *string
 	// Filter is a raw tmux filter expression evaluated by tmux.
-	Filter *TmuxFilter
+	Filter *FormatFilter
 }
 
 // SetBuffer stores or appends exact string data without refreshing models. It

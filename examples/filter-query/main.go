@@ -107,7 +107,7 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 	// docs:end
 
 	// docs:query-in-tmux given:ctx context.Context; server tmux.Server
-	live := tmux.TmuxFilter("#{==:#{session_name},libtmux-filter}")
+	live := tmux.FormatFilter("#{==:#{session_name},libtmux-filter}")
 	sessions, err := server.SearchSessions(ctx, &live)
 	if err != nil {
 		return err

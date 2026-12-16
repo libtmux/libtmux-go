@@ -14,7 +14,7 @@ import (
 func TestRequestTargetAndFilterTypesCompile(_ *testing.T) {
 	client := tmux.ClientName("client")
 	pane := tmux.PaneID("%1")
-	filter := tmux.TmuxFilter("#{session_attached}")
+	filter := tmux.FormatFilter("#{session_attached}")
 
 	_ = tmux.DisplayMessageRequest{TargetClient: client}
 	_ = tmux.CopyModeRequest{SourcePane: pane}

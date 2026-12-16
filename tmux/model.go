@@ -82,7 +82,7 @@ func (name ClientName) String() string { return string(name) }
 // a record from a lookup, a refresh, or [Server.NewSession] carries no
 // relations and reports false.
 // The resolvers read live state and the search methods ask tmux,
-// and a search takes a [TmuxFilter], where nil omits tmux's -f expression.
+// and a search takes a [FormatFilter], where nil omits tmux's -f expression.
 // A window made or selected here comes back freshly materialized,
 // and selecting one is session-scoped:
 // it makes no promise about clients attached to other sessions.
@@ -265,7 +265,7 @@ func (s Session) Panes() ([]Pane, bool) {
 // queries nothing;
 // a record from a lookup or a refresh carries no relations and reports false.
 // The resolvers and the search method read live state, and a search takes a
-// [TmuxFilter], where nil omits tmux's -f expression.
+// [FormatFilter], where nil omits tmux's -f expression.
 // Selecting a pane here is scoped to this window's link and does not select the
 // window in its session.
 //
@@ -469,8 +469,8 @@ func (w Window) Panes() ([]Pane, bool) {
 // Clear types the word reset and Enter as a person would, where Reset acts on
 // the pane itself.
 //
-//   - Keys: [Pane.SendKeys], [Pane.SendKeySequence], [Pane.Enter],
-//     [Pane.SendPrefix]
+//   - Keys: [Pane.Type], [Pane.SendLine], [Pane.SendKeys],
+//     [Pane.SendKeySequence], [Pane.Enter], [Pane.SendPrefix]
 //   - As a writer: [Pane.Writer]
 //   - Paste: [Pane.PasteBuffer]
 //   - Clear: [Pane.Clear], [Pane.Reset], [Pane.ClearHistory]
