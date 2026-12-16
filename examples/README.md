@@ -71,9 +71,9 @@ dependencies:
 
 ## Which tmux they reach
 
-The programs use an empty configuration when starting tmux. `WithTempServer`
-gives each example a private temporary `SocketPath` and stops only its own
-daemon on exit.
+The programs use an empty configuration when starting tmux. Each example uses a
+private temporary `SocketPath` (`WithTempServer` or `os.MkdirTemp` +
+`NewServer`) and stops only its own daemon on exit.
 
 - `any-slice` needs no tmux, and `testing-a-program` is a test, which runs in a
   server the test harness owns.

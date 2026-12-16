@@ -15,8 +15,9 @@ operations retain the 3.3a floor.
 $ go -C examples run ./control-mode-subscribe
 ```
 
-It starts an isolated server through `WithTempServer`, opens a control
-connection for its session, and stops its daemon on exit. It prints:
+It starts a private server in a temporary socket directory, opens a control
+connection for its session, and stops its daemon on exit. On a fresh server it
+prints:
 
 <!-- docs:output examples/control-mode-subscribe/output.txt -->
 

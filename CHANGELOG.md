@@ -31,10 +31,10 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ### Examples
 
-- The `quickstart`, `option-hook-editing`, `snapshot-browser`,
-  `control-mode-subscribe`, and `planned-build` examples now use
-  `WithTempServer` instead of fixed socket names or hand-rolled socket
-  cleanup. (#175)
+- The `quickstart`, `option-hook-editing`, `snapshot-browser`, and
+  `planned-build` examples now use `WithTempServer`, and
+  `control-mode-subscribe` now uses a per-invocation temporary socket directory,
+  removing fixed socket names and hand-rolled quickstart socket cleanup. (#175)
 
 ## v0.1.4, workspace/v0.1.4, mcp/v0.1.4 (2026-12-15)
 
