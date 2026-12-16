@@ -10,7 +10,10 @@ import (
 	"time"
 )
 
-const tempServerCleanupBudget = 30 * time.Second
+const (
+	tempServerCleanupBudget = 30 * time.Second
+	maxTempSocketPathBytes  = 103
+)
 
 // TempServer owns a [Server] bound to a private temporary Unix socket and an
 // isolated socket directory. It never selects or stops the caller's own tmux
@@ -35,11 +38,10 @@ func NewTempServer(options ServerOptions) (*TempServer, error) {
 			"TempServer selects its own SocketPath; leave SocketPath and SocketName empty",
 		)
 	}
-	directory, err := os.MkdirTemp("", "lt-")
+	directory, socket, err := createTempSocketDir()
 	if err != nil {
-		return nil, fmt.Errorf("create socket directory: %w", err)
+		return nil, err
 	}
-	socket := filepath.Join(directory, "s")
 	options.SocketPath = socket
 	if options.ConfigFile == "" {
 		options.ConfigFile = os.DevNull
@@ -53,6 +55,34 @@ func NewTempServer(options ServerOptions) (*TempServer, error) {
 		dir:    directory,
 		socket: socket,
 	}, nil
+}
+
+func createTempSocketDir() (string, string, error) {
+	directory, err := os.MkdirTemp("", "lt-")
+	if err != nil {
+		return "", "", fmt.Errorf("create socket directory: %w", err)
+	}
+	socket := filepath.Join(directory, "s")
+	if len(socket) <= maxTempSocketPathBytes {
+		return directory, socket, nil
+	}
+	if cleanupErr := os.RemoveAll(directory); cleanupErr != nil {
+		return "", "", fmt.Errorf("remove oversized socket directory: %w", cleanupErr)
+	}
+	if os.TempDir() != "/tmp" {
+		directory, err = os.MkdirTemp("/tmp", "lt-")
+		if err != nil {
+			return "", "", fmt.Errorf("create fallback socket directory: %w", err)
+		}
+		socket = filepath.Join(directory, "s")
+		if len(socket) <= maxTempSocketPathBytes {
+			return directory, socket, nil
+		}
+		if cleanupErr := os.RemoveAll(directory); cleanupErr != nil {
+			return "", "", fmt.Errorf("remove oversized fallback socket directory: %w", cleanupErr)
+		}
+	}
+	return "", "", invalidLifecycleRequest("temporary socket path exceeds Unix socket limit")
 }
 
 // Server returns the isolated [Server] handle owned by this TempServer. For a
@@ -92,6 +122,9 @@ func (t *TempServer) Close(ctx context.Context) error {
 	if t == nil {
 		return nil
 	}
+	if ctx == nil {
+		return errors.New("tmux: cannot call TempServer.Close with nil Context")
+	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.closed {
@@ -110,16 +143,26 @@ func (t *TempServer) Close(ctx context.Context) error {
 
 // WithTempServer runs fn against an isolated [TempServer] and closes it when fn
 // returns using a bounded detached cleanup context, joining any close error into
-// the returned error. It never touches the caller's own tmux server.
+// the returned error. A nil ctx runs against [context.Background]. It never
+// touches the caller's own tmux server.
 func WithTempServer(
 	ctx context.Context,
 	options ServerOptions,
 	fn func(context.Context, Server) error,
 ) (err error) {
+	return withTempServer(ctx, options, NewTempServer, fn)
+}
+
+func withTempServer(
+	ctx context.Context,
+	options ServerOptions,
+	newTemp func(ServerOptions) (*TempServer, error),
+	fn func(context.Context, Server) error,
+) (err error) {
 	if fn == nil {
 		return invalidLifecycleRequest("WithTempServer requires a nonnil function")
 	}
-	temp, err := NewTempServer(options)
+	temp, err := newTemp(options)
 	if err != nil {
 		return err
 	}
@@ -135,5 +178,5 @@ func WithTempServer(
 		defer cancel()
 		err = errors.Join(err, temp.Close(cleanupCtx))
 	}()
-	return fn(ctx, temp.Server())
+	return fn(base, temp.Server())
 }
