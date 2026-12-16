@@ -479,8 +479,7 @@ func waitForRuntimeState(t *testing.T, runtime *tmuxRuntime, want runtimeState) 
 }
 
 func TestTerminalProbeFailurePoisonsRuntime(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	target, err := tmux.NewServer(tmux.ServerOptions{SocketName: "runtime-probe-unused"})
 	if err != nil {
 		t.Fatal(err)
@@ -536,8 +535,7 @@ func TestNoServerBecomesTerminalOnlyAfterBinding(t *testing.T) {
 }
 
 func TestLateBindingCannotReviveTerminalRuntime(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	target, err := tmux.NewServer(tmux.ServerOptions{SocketName: "runtime-late-unused"})
 	if err != nil {
 		t.Fatal(err)
@@ -562,8 +560,7 @@ func TestLateBindingCannotReviveTerminalRuntime(t *testing.T) {
 }
 
 func TestPreConnectionCancellationReturnsToUnbound(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	target, err := tmux.NewServer(tmux.ServerOptions{SocketName: "runtime-cancel-unused"})
 	if err != nil {
 		t.Fatal(err)
@@ -587,8 +584,7 @@ func TestPreConnectionCancellationReturnsToUnbound(t *testing.T) {
 }
 
 func TestFailedCreationWithAnIDIsTerminal(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	target := tmuxtest.NewServerWithOptions(ctx, t, tmuxtest.ServerOptions{})
 	acted, err := target.NewSession(ctx, tmux.NewSessionRequest{Name: "acted-creation"})
 	if err != nil {
@@ -624,8 +620,7 @@ func TestFailedCreationWithAnIDIsTerminal(t *testing.T) {
 // acquisition heals the runtime back to unbound instead of returning the
 // stale cause on every future call.
 func TestRuntimeTerminalErrorsHealOnTheNextAcquisition(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	target, err := tmux.NewServer(tmux.ServerOptions{SocketName: "runtime-terminal-unused"})
 	if err != nil {
 		t.Fatal(err)
@@ -658,8 +653,7 @@ func TestRuntimeTerminalErrorsHealOnTheNextAcquisition(t *testing.T) {
 }
 
 func TestContextualUnknownOutcomeDoesNotPoisonUnboundRuntime(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	target, err := tmux.NewServer(tmux.ServerOptions{SocketName: "runtime-context-unused"})
 	if err != nil {
 		t.Fatal(err)

@@ -104,8 +104,7 @@ func controlObservationUnavailable(ctx context.Context, pane tmux.Pane) (bool, e
 		return false, err
 	}
 	err = pane.Server().RequireVersion(ctx, minimum)
-	var tooLow *tmux.VersionTooLowError
-	if errors.As(err, &tooLow) {
+	if _, tooLow := errors.AsType[*tmux.VersionTooLowError](err); tooLow {
 		return true, nil
 	}
 	return false, err

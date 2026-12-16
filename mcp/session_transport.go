@@ -597,8 +597,10 @@ func writeBreaksConnection(ctx context.Context, err error) bool {
 }
 
 func writeErrorIsNonfatal(ctx context.Context, err error) bool {
-	var joined interface{ Unwrap() []error }
-	if errors.As(err, &joined) {
+	if joined, ok := errors.AsType[interface {
+		error
+		Unwrap() []error
+	}](err); ok {
 		children := joined.Unwrap()
 		if len(children) == 0 {
 			return false
@@ -610,8 +612,10 @@ func writeErrorIsNonfatal(ctx context.Context, err error) bool {
 		}
 		return true
 	}
-	var wrapped interface{ Unwrap() error }
-	if errors.As(err, &wrapped) {
+	if wrapped, ok := errors.AsType[interface {
+		error
+		Unwrap() error
+	}](err); ok {
 		if child := wrapped.Unwrap(); child != nil {
 			return writeErrorIsNonfatal(ctx, child)
 		}
@@ -620,6 +624,6 @@ func writeErrorIsNonfatal(ctx context.Context, err error) bool {
 		(errors.Is(err, contextErr) || errors.Is(err, context.Cause(ctx))) {
 		return true
 	}
-	var wire *jsonrpc.Error
-	return errors.As(err, &wire) && wire.Code == -32005
+	wire, ok := errors.AsType[*jsonrpc.Error](err)
+	return ok && wire.Code == -32005
 }

@@ -35,8 +35,7 @@ func (l sourceLines) at(path string, err error) error {
 	if err == nil || !known {
 		return err
 	}
-	var specific *failure
-	if errors.As(err, &specific) {
+	if specific, ok := errors.AsType[*failure](err); ok {
 		return &failure{specific.Code, fmt.Sprintf("line %d: %s", line, specific.Message), specific.Exit}
 	}
 	return fmt.Errorf("line %d: %w", line, err)
@@ -144,8 +143,7 @@ func readLoadPlan(path, sessionName string) (loadPlan, bool, error) {
 	}
 	plan, err := normalizeSource(doc, filepath.Dir(path), lines)
 	if err != nil {
-		var specific *failure
-		if errors.As(err, &specific) {
+		if specific, ok := errors.AsType[*failure](err); ok {
 			return plan, false, &failure{specific.Code, privatePath(path) + ": " + specific.Message, specific.Exit}
 		}
 		return plan, false, fmt.Errorf("%s: %w", privatePath(path), err)
@@ -355,8 +353,7 @@ func normalizeSource(doc document, base string, lines sourceLines) (loadPlan, er
 	// one flat failure: a caller that reaches into a joined error for a
 	// *failure finds the first and drops everything reported beside it.
 	code, exit := "invalid_workspace", 1
-	var specific *failure
-	if errors.As(err, &specific) {
+	if specific, ok := errors.AsType[*failure](err); ok {
 		code, exit = specific.Code, specific.Exit
 	}
 	return plan, &failure{code, err.Error(), exit}

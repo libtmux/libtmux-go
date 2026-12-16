@@ -269,8 +269,7 @@ func classifyRunError(runErr, contextErr error, outcome processOutcome) error {
 	if runErr == nil {
 		return nil
 	}
-	var exitError *exec.ExitError
-	isExitError := errors.As(runErr, &exitError)
+	_, isExitError := errors.AsType[*exec.ExitError](runErr)
 	if outcome == processOutcomeNatural &&
 		(isExitError || errors.Is(runErr, contextErr)) {
 		return nil

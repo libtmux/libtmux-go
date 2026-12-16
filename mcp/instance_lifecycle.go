@@ -104,11 +104,9 @@ func (i *Instance) shutdown() {
 	failures := make([]error, len(sessions), len(sessions)+1)
 	var closing sync.WaitGroup
 	for index, session := range sessions {
-		closing.Add(1)
-		go func() {
-			defer closing.Done()
+		closing.Go(func() {
 			failures[index] = session.Close()
-		}()
+		})
 	}
 	closing.Wait()
 	failures = append(failures, i.runtime.Close())

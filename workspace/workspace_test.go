@@ -1479,7 +1479,7 @@ exec "$LIBTMUX_WORKSPACE_REAL_TMUX" "$@"
 // recordedTmuxArguments preserves argument boundaries in proxy recordings.
 func recordedTmuxArguments(data []byte) [][]string {
 	var commands [][]string
-	for _, record := range strings.Split(string(data), "\x00\n") {
+	for record := range strings.SplitSeq(string(data), "\x00\n") {
 		if record != "" {
 			commands = append(commands, strings.Split(record, "\x00"))
 		}

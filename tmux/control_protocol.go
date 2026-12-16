@@ -186,8 +186,8 @@ func (p *controlStreamParser) consumeCaptured(
 			capture.fencing = true
 			p.guard = &guard
 			p.output.Reset()
-			_, _ = p.output.Write(line)
-			_ = p.output.WriteByte('\n')
+			p.output.Write(line)
+			p.output.WriteByte('\n')
 			return nil, nil, nil
 		}
 	}
@@ -216,8 +216,8 @@ func (p *controlStreamParser) consumeFramed(
 			p.output.Reset()
 			return frame, nil, nil
 		}
-		_, _ = p.output.Write(line)
-		_ = p.output.WriteByte('\n')
+		p.output.Write(line)
+		p.output.WriteByte('\n')
 		return nil, nil, nil
 	}
 	if err != nil {
@@ -304,14 +304,14 @@ func encodeControlCommand(arguments []string, commandList bool) (string, error) 
 			)
 		}
 		if argumentIndex != 0 {
-			_ = encoded.WriteByte(' ')
+			encoded.WriteByte(' ')
 		}
 		if commandList && argument == ";" {
-			_ = encoded.WriteByte(';')
+			encoded.WriteByte(';')
 			continue
 		}
 		if argument == "" {
-			_, _ = encoded.WriteString("''")
+			encoded.WriteString("''")
 			continue
 		}
 		quoted := false
@@ -319,24 +319,24 @@ func encodeControlCommand(arguments []string, commandList bool) (string, error) 
 			value := argument[offset]
 			if value >= 0x20 && value <= 0x7e && value != '\'' {
 				if !quoted {
-					_ = encoded.WriteByte('\'')
+					encoded.WriteByte('\'')
 					quoted = true
 				}
-				_ = encoded.WriteByte(value)
+				encoded.WriteByte(value)
 				continue
 			}
 			if quoted {
-				_ = encoded.WriteByte('\'')
+				encoded.WriteByte('\'')
 				quoted = false
 			}
 			if value == '\'' {
-				_, _ = encoded.WriteString(`"'"`)
+				encoded.WriteString(`"'"`)
 			} else {
-				_, _ = fmt.Fprintf(&encoded, `\%03o`, value)
+				fmt.Fprintf(&encoded, `\%03o`, value)
 			}
 		}
 		if quoted {
-			_ = encoded.WriteByte('\'')
+			encoded.WriteByte('\'')
 		}
 	}
 	return encoded.String(), nil

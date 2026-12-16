@@ -54,8 +54,7 @@ func requireSupportedTmux(ctx context.Context, server tmux.Server) error {
 		return err
 	}
 	if err := server.RequireVersion(ctx, minimum); err != nil {
-		var refused *tmux.VersionTooLowError
-		if errors.As(err, &refused) {
+		if _, ok := errors.AsType[*tmux.VersionTooLowError](err); ok {
 			return &failure{"tmux_unsupported", err.Error(), 1}
 		}
 		return err
@@ -483,8 +482,7 @@ func (r *invocation) load(cmd *cobra.Command, o *options, args []string) error {
 			(unsupportedTmux(buildErr) || errors.Is(buildErr, tmux.ErrVersionCheckFailed)) {
 			// A refused tmux, or a version check that could not finish, received
 			// no command, so nothing was created.
-			var noEffectErr *noEffectError
-			if !errors.As(buildErr, &noEffectErr) {
+			if _, ok := errors.AsType[*noEffectError](buildErr); !ok {
 				buildErr = &noEffectError{buildErr}
 			}
 		}
@@ -498,18 +496,16 @@ func (r *invocation) load(cmd *cobra.Command, o *options, args []string) error {
 			if unsupportedTmux(buildErr) {
 				code = "tmux_unsupported"
 			}
-			var specific *failure
-			if errors.As(buildErr, &specific) {
+			if specific, ok := errors.AsType[*failure](buildErr); ok {
 				code = specific.Code
 			}
-			var removedErr *removedSessionError
-			var noEffectErr *noEffectError
-			removed := errors.As(buildErr, &removedErr)
+			_, removed := errors.AsType[*removedSessionError](buildErr)
+			_, noEffect := errors.AsType[*noEffectError](buildErr)
 			entry["removed"] = removed
 			switch {
 			case removed:
 				sessionRemoved = true
-			case errors.As(buildErr, &noEffectErr):
+			case noEffect:
 				// Nothing this input built survived and nothing was removed
 				// either: it never created anything to describe either way.
 			default:
@@ -533,8 +529,8 @@ func (r *invocation) load(cmd *cobra.Command, o *options, args []string) error {
 		if buildErr != nil {
 			// A lone input that changed nothing ends on the same sentence as
 			// its error line, so text mode says it once.
-			var noEffectErr *noEffectError
-			repeated := len(inputs) == 1 && !r.machine() && errors.As(buildErr, &noEffectErr)
+			_, noEffect := errors.AsType[*noEffectError](buildErr)
+			repeated := len(inputs) == 1 && !r.machine() && noEffect
 			if !repeated {
 				if err := r.event("warning", failures[len(failures)-1]); err != nil {
 					return err
@@ -727,7 +723,7 @@ func reusedSessionGap(ctx context.Context, server tmux.Server, session tmux.Sess
 		return err
 	}
 	present := map[string]int{}
-	for _, line := range strings.Split(names, "\n") {
+	for line := range strings.SplitSeq(names, "\n") {
 		if line != "" {
 			present[line]++
 		}
@@ -754,7 +750,7 @@ func windowIndexTaken(ctx context.Context, server tmux.Server, session tmux.Sess
 		return false, err
 	}
 	target := strconv.Itoa(index)
-	for _, line := range strings.Split(indices, "\n") {
+	for line := range strings.SplitSeq(indices, "\n") {
 		if line == target {
 			return true, nil
 		}
@@ -772,8 +768,7 @@ func (r *invocation) build(server tmux.Server, session tmux.Session, plan loadPl
 	if err == nil || !created || session.ID() == "" {
 		return session, windows, err
 	}
-	var removed *removedSessionError
-	if errors.As(err, &removed) {
+	if _, ok := errors.AsType[*removedSessionError](err); ok {
 		return session, nil, err
 	}
 	cleanup, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -820,8 +815,7 @@ func (r *invocation) buildInto(server tmux.Server, session tmux.Session, plan lo
 		r.scriptInput = nil
 		r.scripts = append(r.scripts, map[string]any{"input_index": inputIndex, "kind": "before-script", "result": result})
 		eventErr := r.event("script-completed", map[string]any{"input_index": inputIndex, "child_status": result.childStatus(), "truncated": result.Truncated})
-		var start *childStartError
-		if errors.As(err, &start) && r.ctx.Err() == nil {
+		if start, ok := errors.AsType[*childStartError](err); ok && r.ctx.Err() == nil {
 			err = &failure{"script_failed", "before_script could not start: " + start.Error(), 1}
 		}
 		if err == nil && result.Status != 0 {
@@ -1195,7 +1189,7 @@ func capture(ctx context.Context, session tmux.Session) (document, error) {
 		if err != nil {
 			return nil, err
 		}
-		for _, row := range strings.Split(names, "\n") {
+		for row := range strings.SplitSeq(names, "\n") {
 			name, _, _ := strings.Cut(row, " ")
 			if name == "" {
 				continue

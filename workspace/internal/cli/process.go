@@ -157,8 +157,7 @@ func (r *invocation) process(argv []string, cwd string, input io.Reader, emit bo
 	result.Stderr = strings.ToValidUTF8(diagnostic.buffer.String(), "\uFFFD")
 	result.Truncated = out.truncated || diagnostic.truncated
 	if err != nil {
-		var exit *exec.ExitError
-		if errors.As(err, &exit) {
+		if exit, ok := errors.AsType[*exec.ExitError](err); ok {
 			result.Status = exit.ExitCode()
 			if result.Status < 0 {
 				result.Status = 130
@@ -361,8 +360,8 @@ func (r *invocation) interactiveProcess(argv []string, label string) error {
 	err = cmd.Run()
 	status := 0
 	if err != nil {
-		var exit *exec.ExitError
-		if !errors.As(err, &exit) {
+		exit, ok := errors.AsType[*exec.ExitError](err)
+		if !ok {
 			return err
 		}
 		status = exit.ExitCode()
@@ -499,8 +498,7 @@ func (r *invocation) edit(_ *cobra.Command, _ *options, args []string) error {
 		cmd.Stdout = r.out
 		cmd.Stderr = r.err
 		err = cmd.Run()
-		var exit *exec.ExitError
-		if errors.As(err, &exit) {
+		if exit, ok := errors.AsType[*exec.ExitError](err); ok {
 			result.Status = exit.ExitCode()
 			err = nil
 		}
