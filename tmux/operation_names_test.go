@@ -251,13 +251,23 @@ func TestPrimaryModelMethodSurfaceBudget(t *testing.T) {
 	}
 }
 
-// TestNonTestCodeUsesErrorsAsType ensures non-test Go sources use Go 1.26's
-// generic errors.AsType instead of legacy errors.As.
+// TestNonTestCodeUsesErrorsAsType ensures non-test Go sources across all
+// six workspace modules use Go 1.26's generic errors.AsType instead of legacy
+// errors.As.
 func TestNonTestCodeUsesErrorsAsType(t *testing.T) {
 	t.Parallel()
 	root := moduleRootFrom(t, documentationPackageDir(t))
 	fileSet := token.NewFileSet()
 	checked := 0
+	moduleCounts := map[string]int{
+		"tmux":           0,
+		"tmuxq":          0,
+		"workspace":      0,
+		"mcp":            0,
+		"examples":       0,
+		"benchmarks":     0,
+		"internal/tools": 0,
+	}
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -273,6 +283,16 @@ func TestNonTestCodeUsesErrorsAsType(t *testing.T) {
 			return nil
 		}
 		checked++
+		rel, relErr := filepath.Rel(root, path)
+		if relErr != nil {
+			return relErr
+		}
+		slashRel := filepath.ToSlash(rel)
+		for prefix := range moduleCounts {
+			if strings.HasPrefix(slashRel, prefix+"/") {
+				moduleCounts[prefix]++
+			}
+		}
 		file, parseErr := parser.ParseFile(fileSet, path, nil, 0)
 		if parseErr != nil {
 			return parseErr
@@ -300,5 +320,10 @@ func TestNonTestCodeUsesErrorsAsType(t *testing.T) {
 	}
 	if checked == 0 {
 		t.Fatal("no non-test Go files were inspected")
+	}
+	for prefix, count := range moduleCounts {
+		if count == 0 {
+			t.Errorf("module directory %q contributed 0 non-test Go files", prefix)
+		}
 	}
 }
