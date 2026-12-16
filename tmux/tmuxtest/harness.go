@@ -945,7 +945,53 @@ func resolveTestTmux() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Abs(resolved)
+	abs, err := filepath.Abs(resolved)
+	if err != nil {
+		return "", err
+	}
+	return resolveNonShimTmux(abs), nil
+}
+
+func resolveNonShimTmux(abs string) string {
+	target, err := filepath.EvalSymlinks(abs)
+	if err != nil {
+		return abs
+	}
+	base := filepath.Base(target)
+	if base != "mise" && base != "asdf" {
+		return abs
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if output, err := exec.CommandContext(ctx, target, "which", "tmux").Output(); err == nil {
+		if candidate := strings.TrimSpace(string(output)); candidate != "" {
+			if absCandidate, err := filepath.Abs(candidate); err == nil {
+				return absCandidate
+			}
+			return candidate
+		}
+	}
+	for _, directory := range filepath.SplitList(os.Getenv("PATH")) {
+		if directory == "" {
+			continue
+		}
+		candidate := filepath.Join(directory, "tmux")
+		info, err := os.Stat(candidate)
+		if err != nil || info.IsDir() || info.Mode()&0o111 == 0 {
+			continue
+		}
+		realCandidate, err := filepath.EvalSymlinks(candidate)
+		if err == nil {
+			candBase := filepath.Base(realCandidate)
+			if candBase == "mise" || candBase == "asdf" {
+				continue
+			}
+		}
+		if absCandidate, err := filepath.Abs(candidate); err == nil {
+			return absCandidate
+		}
+	}
+	return abs
 }
 
 func prependPathEntry(directory, current string) string {

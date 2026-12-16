@@ -63,7 +63,10 @@ type RunResult struct {
 	// Signal is the signal that ended the command, when one did, and nil
 	// otherwise. Compare it with os.Kill or a syscall constant: tmux reports
 	// a number on Linux and a name on macOS and the BSDs, and Signal holds
-	// the same value on each.
+	// the same value on each. On Linux with tmux 3.7 and newer built without
+	// libutempter, programs that close all PTY descriptors before _exit (such
+	// as GNU cat after EOF) can receive SIGHUP if tmux closes the master PTY
+	// before reaping the child.
 	Signal os.Signal
 	// Lines is what the terminal showed when the command finished, its
 	// history included, without the blank lines tmux pads a screen with. A

@@ -2864,7 +2864,10 @@ func ExampleSession_StartProgram() {
 		fmt.Println(err)
 		return
 	}
-	running, err := session.StartProgram(ctx, "cat", nil, tmux.RunOptions{})
+	command := `IFS= read -r line && printf '%s\n' "$line"`
+	running, err := session.StartProgram(
+		ctx, "sh", []string{"-c", command}, tmux.RunOptions{},
+	)
 	if err != nil {
 		fmt.Println(err)
 		return
@@ -2876,8 +2879,7 @@ func ExampleSession_StartProgram() {
 		fmt.Println(err)
 		return
 	}
-	eof := tmux.SendKeySequenceRequest{Keys: []string{"C-d"}}
-	if err := running.SendKeySequence(ctx, eof); err != nil {
+	if err := running.Enter(ctx); err != nil {
 		fmt.Println(err)
 		return
 	}

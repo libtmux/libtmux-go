@@ -157,7 +157,7 @@ func ProgramKeepsSocket(
 ) {
 	t.Helper()
 	privateSockets(t)
-	native, err := exec.LookPath("tmux")
+	native, err := resolveExampleTmuxExecutable()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,31 +242,20 @@ func privateSockets(t *testing.T) {
 		}
 	}
 	tmuxBinary := "tmux"
-	for _, variable := range []string{"LIBTMUX_TEST_TMUX", "LIBTMUX_TMUX"} {
-		if value := os.Getenv(variable); strings.TrimSpace(value) != "" {
-			resolved, err := exec.LookPath(value)
-			if err != nil {
-				t.Fatalf("exampletest: resolve %s: %v", variable, err)
-			}
-			abs, err := filepath.Abs(resolved)
-			if err != nil {
-				t.Fatalf("exampletest: resolve %s path: %v", variable, err)
-			}
-			binDir := filepath.Join(t.TempDir(), "bin")
-			if err := os.Mkdir(binDir, 0o700); err != nil {
-				t.Fatalf("exampletest: create bin directory: %v", err)
-			}
-			if err := os.Symlink(abs, filepath.Join(binDir, "tmux")); err != nil {
-				t.Fatalf("exampletest: stage tmux: %v", err)
-			}
-			currentPath := os.Getenv("PATH")
-			if currentPath != "" {
-				t.Setenv("PATH", binDir+string(os.PathListSeparator)+currentPath)
-			} else {
-				t.Setenv("PATH", binDir)
-			}
-			tmuxBinary = abs
-			break
+	if configured, err := resolveExampleTmuxExecutable(); err == nil {
+		tmuxBinary = configured
+		binDir := filepath.Join(t.TempDir(), "bin")
+		if err := os.Mkdir(binDir, 0o700); err != nil {
+			t.Fatalf("exampletest: create bin directory: %v", err)
+		}
+		if err := os.Symlink(configured, filepath.Join(binDir, "tmux")); err != nil {
+			t.Fatalf("exampletest: stage tmux: %v", err)
+		}
+		currentPath := os.Getenv("PATH")
+		if currentPath != "" {
+			t.Setenv("PATH", binDir+string(os.PathListSeparator)+currentPath)
+		} else {
+			t.Setenv("PATH", binDir)
 		}
 	}
 
@@ -371,4 +360,65 @@ func MatchesFile(t *testing.T, printed, path string) {
 	if printed != string(want) {
 		t.Errorf("printed:\n%s\nwant the contents of %s:\n%s", printed, path, want)
 	}
+}
+
+func resolveExampleTmuxExecutable() (string, error) {
+	candidate := "tmux"
+	for _, variable := range []string{"LIBTMUX_TEST_TMUX", "LIBTMUX_TMUX"} {
+		if value := os.Getenv(variable); strings.TrimSpace(value) != "" {
+			candidate = value
+			break
+		}
+	}
+	resolved, err := exec.LookPath(candidate)
+	if err != nil {
+		return "", err
+	}
+	abs, err := filepath.Abs(resolved)
+	if err != nil {
+		return "", err
+	}
+	return resolveNonShimExampleTmux(abs), nil
+}
+
+func resolveNonShimExampleTmux(abs string) string {
+	target, err := filepath.EvalSymlinks(abs)
+	if err != nil {
+		return abs
+	}
+	base := filepath.Base(target)
+	if base != "mise" && base != "asdf" {
+		return abs
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if output, err := exec.CommandContext(ctx, target, "which", "tmux").Output(); err == nil {
+		if candidate := strings.TrimSpace(string(output)); candidate != "" {
+			if absCandidate, err := filepath.Abs(candidate); err == nil {
+				return absCandidate
+			}
+			return candidate
+		}
+	}
+	for _, directory := range filepath.SplitList(os.Getenv("PATH")) {
+		if directory == "" {
+			continue
+		}
+		candidate := filepath.Join(directory, "tmux")
+		info, err := os.Stat(candidate)
+		if err != nil || info.IsDir() || info.Mode()&0o111 == 0 {
+			continue
+		}
+		realCandidate, err := filepath.EvalSymlinks(candidate)
+		if err == nil {
+			candBase := filepath.Base(realCandidate)
+			if candBase == "mise" || candBase == "asdf" {
+				continue
+			}
+		}
+		if absCandidate, err := filepath.Abs(candidate); err == nil {
+			return absCandidate
+		}
+	}
+	return abs
 }

@@ -232,4 +232,32 @@ func TestNewServerSelectsExecutableFromTestTmuxEnvironment(t *testing.T) {
 			t.Fatal("LIBTMUX_TEST_TMUX ran despite explicit ServerOptions.Binary")
 		}
 	})
+
+	t.Run("unwraps mise shim symlink without LIBTMUX_TEST_TMUX", func(t *testing.T) {
+		realDir := t.TempDir()
+		realLog := filepath.Join(t.TempDir(), "real.log")
+		realProxy := writeProxy(t, realDir, "tmux", realLog)
+
+		shimDir := t.TempDir()
+		misePath := filepath.Join(shimDir, "mise")
+		shimScript := "#!/bin/sh\nif [ \"$1\" = which ] && [ \"$2\" = tmux ]; then\n\tprintf '%s\\n' " + strconv.Quote(realProxy) + "\n\texit 0\nfi\nexit 1\n"
+		if err := os.WriteFile(misePath, []byte(shimScript), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(misePath, filepath.Join(shimDir, "tmux")); err != nil {
+			t.Fatal(err)
+		}
+
+		t.Setenv("LIBTMUX_TEST_TMUX", "")
+		t.Setenv("LIBTMUX_TMUX", "")
+		t.Setenv("PATH", shimDir+string(os.PathListSeparator)+realDir+string(os.PathListSeparator)+"/bin")
+
+		server := tmuxtest.NewServer(context.Background(), t)
+		if server.Executable() != realProxy {
+			t.Fatalf("server.Executable() = %q, want %q", server.Executable(), realProxy)
+		}
+		if _, err := os.Stat(realLog); err != nil {
+			t.Fatalf("real binary behind mise shim did not run: %v", err)
+		}
+	})
 }
