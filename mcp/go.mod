@@ -3,7 +3,7 @@ module github.com/libtmux/libtmux-go/mcp
 go 1.26.0
 
 require (
-	github.com/libtmux/libtmux-go v0.1.4
+	github.com/libtmux/libtmux-go v0.2.0
 	github.com/modelcontextprotocol/go-sdk v1.9.0
 )
 
