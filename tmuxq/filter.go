@@ -7,7 +7,8 @@ import "iter"
 // and a query can meet without this package naming a model.
 type Filter[T any] interface {
 	// Predicate returns the test this filter describes, or the reason it
-	// cannot be one.
+	// cannot be one. Implementations must inspect the pointed value only for the
+	// duration of the call and must not mutate or retain it across calls.
 	Predicate() (func(*T) bool, error)
 }
 

@@ -609,11 +609,12 @@ recursive compilation, including across model relations. `Predicate()
 state never enters JSON.
 
 `tmuxq.Where` returns a fresh slice and passes its predicate a pointer to a
-shallow scratch copy, never a pointer into the input slice. Top-level predicate
-mutations are discarded, but referenced state still aliases the caller; generic
-predicates are for inspection and must not mutate or retain the value. The tmux
-model values contain immutable private state. `First` uses comma-ok;
-`ExactlyOne` returns errors compatible with `ErrNoMatch` and
+reused scratch copy, never a pointer into the input slice. Top-level predicate
+mutations are discarded and overwritten on the next iteration, though referenced
+state still aliases the caller; generic predicates are for inspection and must
+not mutate values or retain the `*T` pointer across calls or after a query
+returns. The tmux model values contain immutable private state. `First` uses
+comma-ok; `ExactlyOne` returns errors compatible with `ErrNoMatch` and
 `ErrMultipleMatches`. Separate helpers accept `iter.Seq[T]`.
 
 The struct is the wire form. The generated `ParseSessionLookup`,
@@ -959,7 +960,8 @@ The execution bakeoff showed that some apparently missing tmux targets still
 return success for `display-message`; failure tests use commands with stable
 failure semantics. The query bakeoff showed that compilation belongs before
 iteration and that fresh-slice ownership plus isolated top-level value copies
-can be preserved with one allocation.
+can be preserved with one slice allocation and a single hoisted scratch copy
+when the predicate escapes.
 The harness bakeoff exposed inherited pane targeting, stale named sockets,
 shared global-state leakage, and the need to control both Go temporary-root
 variables.
