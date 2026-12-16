@@ -78,10 +78,29 @@ func (w Window) LinkedSessions() ([]Session, bool) {
 	return result, true
 }
 
-// ResolveActiveWindow snapshots live tmux state and returns this session's sole
-// exact active winlink. It returns [SnapshotLookupError] cardinality errors.
+// ResolveActiveWindow returns this session's sole exact active winlink, read
+// live. It lists that session's panes rather than taking a whole-server
+// snapshot, because each pane row already carries every session- and
+// window-scope field, keeping the active window's child panes materialized as
+// well. It returns [SnapshotLookupError] cardinality errors, which match
+// [ErrNotFound] or [ErrSnapshotAmbiguous].
 func (s Session) ResolveActiveWindow(ctx context.Context) (Window, error) {
-	live, err := s.resolveLive(ctx)
+	identifier := s.sessionID.String()
+	if err := validateTypedTarget(
+		"list-panes", "SessionID", "session", identifier,
+	); err != nil {
+		return Window{}, err
+	}
+	snapshot, err := s.server.hierarchyFromPanes(
+		ctx,
+		[]string{"-s", "-t", identifier},
+		listedSessionWindows|listedSessionPanes|listedWindowPanes,
+		searchRowMatch{field: "session_id", value: identifier},
+	)
+	if err != nil {
+		return Window{}, err
+	}
+	live, err := snapshot.SessionByID(s.sessionID)
 	if err != nil {
 		return Window{}, err
 	}
@@ -135,10 +154,36 @@ func activePaneOf(panes []Pane, object, identifier string, activeWindow bool) (P
 	}
 }
 
-// ResolveSession snapshots live tmux state and returns this exact winlink's
-// parent session. It returns [SnapshotLookupError] cardinality errors.
+// ResolveSession returns this exact winlink's parent session, read live. It
+// lists that session's windows rather than taking a whole-server snapshot,
+// because a window row already carries every session-scope field. It returns
+// [SnapshotLookupError] cardinality errors, which match [ErrNotFound] or
+// [ErrSnapshotAmbiguous].
 func (w Window) ResolveSession(ctx context.Context) (Session, error) {
-	live, err := w.resolveLive(ctx)
+	identifier, err := validateWindowView(w)
+	if err != nil {
+		return Session{}, err
+	}
+	sessionID := w.sessionID.String()
+	snapshot, err := w.server.hierarchyFromWindows(
+		ctx,
+		[]string{"-t", sessionID},
+		listedSessionWindows,
+		searchRowMatch{field: "session_id", value: sessionID},
+	)
+	if err != nil {
+		return Session{}, err
+	}
+	live, err := lookupSnapshotValue(
+		snapshot.state.windows,
+		snapshot.state.windowsByWinlink[winlinkKey{
+			sessionID: w.sessionID,
+			windowID:  w.windowID,
+			index:     w.windowIndex,
+		}],
+		"window",
+		identifier,
+	)
 	if err != nil {
 		return Session{}, err
 	}
@@ -172,20 +217,26 @@ func (w Window) ResolveActivePane(ctx context.Context) (Pane, error) {
 	return activePaneOf(snapshot.Panes(), "window", w.windowID.String(), false)
 }
 
-// ResolveWindow snapshots live tmux state and returns the exact winlink
-// containing this pane view. It returns [SnapshotLookupError] cardinality errors.
+// ResolveWindow returns the exact winlink containing this pane view, read live.
+// It lists that window's panes rather than taking a whole-server snapshot,
+// because a pane row already carries every session- and window-scope field. It
+// returns [SnapshotLookupError] cardinality errors, which match [ErrNotFound]
+// or [ErrSnapshotAmbiguous].
 func (p Pane) ResolveWindow(ctx context.Context) (Window, error) {
-	live, err := p.resolveLive(ctx)
+	live, err := p.resolveLiveScoped(ctx)
 	if err != nil {
 		return Window{}, err
 	}
 	return live.resolveSnapshotWindow()
 }
 
-// ResolveSession snapshots live tmux state and returns the parent session of
-// this pane's exact winlink. It returns [SnapshotLookupError] cardinality errors.
+// ResolveSession returns the parent session of this pane's exact winlink, read
+// live. It lists that window's panes rather than taking a whole-server snapshot,
+// because a pane row already carries every session- and window-scope field. It
+// returns [SnapshotLookupError] cardinality errors, which match [ErrNotFound]
+// or [ErrSnapshotAmbiguous].
 func (p Pane) ResolveSession(ctx context.Context) (Session, error) {
-	live, err := p.resolveLive(ctx)
+	live, err := p.resolveLiveScoped(ctx)
 	if err != nil {
 		return Session{}, err
 	}
@@ -201,46 +252,22 @@ func (p Pane) ResolveSession(ctx context.Context) (Session, error) {
 	)
 }
 
-func (s Session) resolveLive(ctx context.Context) (Session, error) {
-	if err := validateTypedTarget(
-		"resolve-session", "SessionID", "session", s.sessionID.String(),
-	); err != nil {
-		return Session{}, err
-	}
-	snapshot, err := s.server.Snapshot(ctx)
-	if err != nil {
-		return Session{}, err
-	}
-	return snapshot.SessionByID(s.sessionID)
-}
-
-func (w Window) resolveLive(ctx context.Context) (Window, error) {
-	identifier, err := validateWindowView(w)
-	if err != nil {
-		return Window{}, err
-	}
-	snapshot, err := w.server.Snapshot(ctx)
-	if err != nil {
-		return Window{}, err
-	}
-	return lookupSnapshotValue(
-		snapshot.state.windows,
-		snapshot.state.windowsByWinlink[winlinkKey{
-			sessionID: w.sessionID,
-			windowID:  w.windowID,
-			index:     w.windowIndex,
-		}],
-		"window",
-		identifier,
-	)
-}
-
-func (p Pane) resolveLive(ctx context.Context) (Pane, error) {
+func (p Pane) resolveLiveScoped(ctx context.Context) (Pane, error) {
 	identifier, err := validatePaneView(p)
 	if err != nil {
 		return Pane{}, err
 	}
-	snapshot, err := p.server.Snapshot(ctx)
+	// Target session:window_index explicitly so zero or stale p.formats cannot
+	// redirect list-panes to another link of the same window in the session.
+	target := p.sessionID.String() + ":" + strconv.Itoa(p.windowIndex)
+	snapshot, err := p.server.hierarchyFromPanes(
+		ctx,
+		[]string{"-t", target},
+		listedWindowPanes,
+		searchRowMatch{field: "session_id", value: p.sessionID.String()},
+		searchRowMatch{field: "window_id", value: p.windowID.String()},
+		searchRowMatch{field: "window_index", value: strconv.Itoa(p.windowIndex)},
+	)
 	if err != nil {
 		return Pane{}, err
 	}

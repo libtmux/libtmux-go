@@ -315,9 +315,13 @@ func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []s
 	if err := pane.SetRemainOnExitFormat(ctx, ""); err != nil {
 		return nil, err
 	}
-	version, err := s.server.Version(ctx)
-	if err != nil {
-		return nil, err
+	version := pane.formats.tmuxVersion()
+	if version == (Version{}) {
+		var versionErr error
+		version, versionErr = s.server.Version(ctx)
+		if versionErr != nil {
+			return nil, versionErr
+		}
 	}
 	// Before 3.7, tmux drains pending terminal bytes on exit only when a
 	// pipe is open. Failing to install one only forfeits that compatibility

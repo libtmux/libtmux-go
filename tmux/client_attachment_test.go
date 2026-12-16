@@ -364,11 +364,23 @@ func attachmentSnapshotRunner(
 	return &versionQueueRunner{responses: responses}
 }
 
+// windowListingRunner answers the one window listing a session-scoped window
+// resolver makes, bracketed by the identity probes every snapshot takes.
+func windowListingRunner(t *testing.T, version Version, rows []formatValues) *versionQueueRunner {
+	t.Helper()
+	return listingRunner(t, "list-windows", version, rows)
+}
+
 // paneListingRunner answers the one pane listing a scoped resolver makes,
 // bracketed by the identity probes every snapshot takes.
 func paneListingRunner(t *testing.T, version Version, rows []formatValues) *versionQueueRunner {
 	t.Helper()
-	fields := mustFormatFields(t, "list-panes", version)
+	return listingRunner(t, "list-panes", version, rows)
+}
+
+func listingRunner(t *testing.T, command string, version Version, rows []formatValues) *versionQueueRunner {
+	t.Helper()
+	fields := mustFormatFields(t, command, version)
 	raw := make([]byte, 0)
 	for _, row := range rows {
 		values := snapshotRowValues(version, nil)
