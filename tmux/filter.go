@@ -18,20 +18,6 @@ import (
 // validation, lookup parsing, predicates, and JSON methods wrap this error.
 var ErrInvalidFilter = errors.New("tmux: invalid filter")
 
-type ptrHolder[T any] struct {
-	value T
-	_     byte
-}
-
-// Ptr returns a distinct pointer to a shallow copy of value, including when T
-// has zero size. Its nonzero holder prevents Go from coalescing zero-size
-// addresses. Slices, maps, pointers, and other reference-bearing values still
-// alias their referenced data. Ptr performs no validation or ownership transfer.
-func Ptr[T any](value T) *T {
-	holder := &ptrHolder[T]{value: value}
-	return &holder.value
-}
-
 func invalidFilter(format string, arguments ...any) error {
 	return fmt.Errorf("%w: %s", ErrInvalidFilter, fmt.Sprintf(format, arguments...))
 }

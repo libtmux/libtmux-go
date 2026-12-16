@@ -592,9 +592,10 @@ death.
 
 Each model has a generated JSON criteria struct. Pointer scalars express
 tri-state fields; non-nil empty membership and composition slices are invalid
-rather than silent match-nothing filters. `Ptr` returns a pointer to a copied
-value for the uncommon case where a meaningful zero must remain distinct from
-absence. The filter generator emits value-returning exact-match constructors,
+rather than silent match-nothing filters. Go's built-in `new(expr)` creates
+inline literal pointers for the uncommon case where a meaningful zero must
+remain distinct from absence. The filter generator emits value-returning exact-match
+constructors,
 such as `PaneCommandIs`, `PaneIndexIs`, and `WindowNameIs`, so common criteria
 do not require pointer temporaries. Fields in one struct combine with AND.
 `AnyOf`, `Not`, to-one relations, and `Some`, `Every`, and `None` to-many

@@ -133,8 +133,8 @@ func TestPlanPaneOperationsMatchTheirMethodsTargets(t *testing.T) {
 		plan func(*Plan, Ref)
 	}{
 		{"SplitPane", func(p *Plan, r Ref) { p.SplitPane(r, SplitPaneRequest{}) }},
-		{"SendKeys", func(p *Plan, r Ref) { p.SendKeys(r, SendKeysRequest{Command: Ptr("x"), SkipEnter: true}) }},
-		{"SendKeysEnter", func(p *Plan, r Ref) { p.SendKeys(r, SendKeysRequest{Command: Ptr("x")}) }},
+		{"SendKeys", func(p *Plan, r Ref) { p.SendKeys(r, SendKeysRequest{Command: new("x"), SkipEnter: true}) }},
+		{"SendKeysEnter", func(p *Plan, r Ref) { p.SendKeys(r, SendKeysRequest{Command: new("x")}) }},
 		{"DisplayMessage", func(p *Plan, r Ref) { p.DisplayMessage(r, "x") }},
 		{"KillPane", func(p *Plan, r Ref) { p.KillPane(r) }},
 		{"KillOtherPanes", func(p *Plan, r Ref) { p.KillOtherPanes(r) }},
@@ -231,7 +231,7 @@ func TestPlanAppliesPolicyBeforeDispatchingAnything(t *testing.T) {
 	build := func() *Plan {
 		plan := NewPlan()
 		pane := plan.SplitPane(WindowRef("@2"), SplitPaneRequest{})
-		plan.SendKeys(pane, SendKeysRequest{KeyName: true, Command: Ptr("C-c"), SkipEnter: true})
+		plan.SendKeys(pane, SendKeysRequest{KeyName: true, Command: new("C-c"), SkipEnter: true})
 		return plan
 	}
 	runner := &recordingRunner{version: "3.3a"}
@@ -262,7 +262,7 @@ func TestPlanPolicyPassReportsEachWarningOnce(t *testing.T) {
 		WarningHandler: func(w Warning) { warnings = append(warnings, w) },
 	}, runner)
 	plan := NewPlan()
-	plan.SendKeys(PaneRef("%9"), SendKeysRequest{KeyName: true, Command: Ptr("C-c"), SkipEnter: true})
+	plan.SendKeys(PaneRef("%9"), SendKeysRequest{KeyName: true, Command: new("C-c"), SkipEnter: true})
 	if _, err := plan.Run(context.Background(), server); err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}

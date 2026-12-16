@@ -228,7 +228,7 @@ func TestPipeTreatsLeadingDashCommandAsPositionalAgainstRealTmux(t *testing.T) {
 	}
 	waitForPanePipeState(ctx, t, server, pane, "0")
 
-	if err := pane.Pipe(ctx, tmux.PipePaneRequest{Command: tmux.Ptr(command)}); err != nil {
+	if err := pane.Pipe(ctx, tmux.PipePaneRequest{Command: new(command)}); err != nil {
 		t.Fatalf("Pipe() error = %v", err)
 	}
 	waitForPanePipeState(ctx, t, server, pane, "1")

@@ -254,7 +254,7 @@ func TestPlanStopsAtTheFirstFailure(t *testing.T) {
 
 	plan := tmux.NewPlan()
 	plan.RenameWindow(window.Ref(), "before")
-	plan.SendKeys(tmux.PaneRef("%999"), tmux.SendKeysRequest{Command: tmux.Ptr("nope")})
+	plan.SendKeys(tmux.PaneRef("%999"), tmux.SendKeysRequest{Command: new("nope")})
 	plan.RenameWindow(window.Ref(), "after")
 
 	result, err := plan.Run(ctx, server)
@@ -309,7 +309,7 @@ func TestPlanRunsIdenticallyOnBothTransports(t *testing.T) {
 
 	build := func(handle tmux.Server, transport, name string) []string {
 		t.Helper()
-		window, err := sessions[0].NewWindow(ctx, tmux.NewWindowRequest{Name: tmux.Ptr(name)})
+		window, err := sessions[0].NewWindow(ctx, tmux.NewWindowRequest{Name: new(name)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -354,15 +354,15 @@ func TestPlanBuildsAWorkspaceInOnePass(t *testing.T) {
 	})
 	plan.RenameSession(session, "workspace")
 
-	editor := plan.NewWindow(session, tmux.NewWindowRequest{Name: tmux.Ptr("editor")})
+	editor := plan.NewWindow(session, tmux.NewWindowRequest{Name: new("editor")})
 	left := plan.SplitPane(editor, tmux.SplitPaneRequest{Direction: tmux.PaneDirectionRight})
 	plan.SelectLayout(editor, tmux.SelectLayoutRequest{Layout: "even-horizontal"})
 	plan.SetPaneTitle(left, "logs")
-	plan.SendKeys(left, tmux.SendKeysRequest{Command: tmux.Ptr("echo planned")})
+	plan.SendKeys(left, tmux.SendKeysRequest{Command: new("echo planned")})
 	plan.ResizePane(left, tmux.ResizePaneRequest{Width: tmux.PaneCells(20)})
 	plan.SelectPane(left, tmux.PaneSelectRequest{})
 
-	shells := plan.NewWindow(session, tmux.NewWindowRequest{Name: tmux.Ptr("shells")})
+	shells := plan.NewWindow(session, tmux.NewWindowRequest{Name: new("shells")})
 	plan.SplitPane(shells, tmux.SplitPaneRequest{})
 	plan.SelectLayout(shells, tmux.SelectLayoutRequest{Layout: "tiled"})
 	plan.RenameWindow(shells, "shells-built")
@@ -420,8 +420,8 @@ func TestPlanRecordsTheWiderSurface(t *testing.T) {
 	session := sessions[0]
 
 	plan := tmux.NewPlan()
-	first := plan.NewWindow(session.Ref(), tmux.NewWindowRequest{Name: tmux.Ptr("first")})
-	second := plan.NewWindow(session.Ref(), tmux.NewWindowRequest{Name: tmux.Ptr("second")})
+	first := plan.NewWindow(session.Ref(), tmux.NewWindowRequest{Name: new("first")})
+	second := plan.NewWindow(session.Ref(), tmux.NewWindowRequest{Name: new("second")})
 
 	// Two windows the plan created, named in one command.
 	plan.SwapWindow(first, second, true)
@@ -466,7 +466,7 @@ func TestPlanRecordsTheWiderSurface(t *testing.T) {
 	if err != nil || !ok || stored.Value != "yes" {
 		t.Errorf("PLANNED on the session = (%#v, %t, %v)", stored, ok, err)
 	}
-	buffer, err := server.ShowBuffer(ctx, tmux.Ptr("planned-buffer"))
+	buffer, err := server.ShowBuffer(ctx, new("planned-buffer"))
 	if err != nil || buffer != "buffer contents" {
 		t.Errorf("buffer = (%q, %v)", buffer, err)
 	}
@@ -629,7 +629,7 @@ func TestPlanSplitsResultsPerOperation(t *testing.T) {
 	plan := tmux.NewPlan()
 	plan.CmdCapture(window.Ref(), "display-message", "-p", "FIRST")
 	plan.CmdCapture(window.Ref(), "display-message", "-p", "SECOND")
-	plan.SendKeys(tmux.PaneRef("%999"), tmux.SendKeysRequest{Command: tmux.Ptr("x")})
+	plan.SendKeys(tmux.PaneRef("%999"), tmux.SendKeysRequest{Command: new("x")})
 	plan.RenameWindow(window.Ref(), "never-ran")
 
 	result, err := plan.Run(ctx, server)

@@ -10,7 +10,7 @@ package tmux
 //
 //	plan := tmux.NewPlan()
 //	pane := plan.SplitPane(window.Ref(), tmux.SplitPaneRequest{})
-//	plan.SendKeys(pane, tmux.SendKeysRequest{Command: tmux.Ptr("top")})
+//	plan.SendKeys(pane, tmux.SendKeysRequest{Command: new("top")})
 //	result, err := plan.Run(ctx, server)
 func (p *Plan) SplitPane(target Ref, request SplitPaneRequest) Ref {
 	request = captureSplitPaneRequest(request)

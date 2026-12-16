@@ -299,7 +299,7 @@ func TestLinkedSplitAndFloatingPaneContextAgainstRealTmux(t *testing.T) {
 	}
 
 	floating, err := linked.NewPane(ctx, tmux.NewPaneRequest{
-		Width: tmux.Ptr(20), Height: tmux.Ptr(6), Command: "sleep 30",
+		Width: new(20), Height: new(6), Command: "sleep 30",
 	})
 	if !version.AtLeast(minimum) {
 		if !errors.Is(err, tmux.ErrVersionTooLow) {
@@ -419,7 +419,7 @@ func TestLifecycleCommandsTreatLeadingDashCommandAsPositionalAgainstRealTmux(t *
 					t.Fatalf("Session.SearchPanes() = (%#v, %v), want one pane", panes, err)
 				}
 				pane, err := panes[0].Respawn(ctx, tmux.RespawnRequest{
-					Command: tmux.Ptr(command), Kill: true,
+					Command: new(command), Kill: true,
 				})
 				if err != nil {
 					return "", err
@@ -444,7 +444,7 @@ func TestLifecycleCommandsTreatLeadingDashCommandAsPositionalAgainstRealTmux(t *
 					t.Fatalf("Session.SearchWindows() = (%#v, %v), want one window", windows, err)
 				}
 				window, err := windows[0].Respawn(ctx, tmux.RespawnRequest{
-					Command: tmux.Ptr(command), Kill: true,
+					Command: new(command), Kill: true,
 				})
 				if err != nil {
 					return "", err

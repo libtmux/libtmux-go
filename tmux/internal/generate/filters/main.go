@@ -433,7 +433,7 @@ func renderExactConstructors(output *bytes.Buffer, model modelSpec) {
 			field.GoType,
 			model.Name,
 		)
-		fmt.Fprintf(output, "\treturn %sFilter{%s: Ptr(value)}\n", model.Name, field.Name)
+		fmt.Fprintf(output, "\treturn %sFilter{%s: new(value)}\n", model.Name, field.Name)
 		output.WriteString("}\n\n")
 	}
 }

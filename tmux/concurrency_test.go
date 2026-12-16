@@ -145,7 +145,7 @@ func TestOneServerSupportsConcurrentMethodCalls(t *testing.T) {
 				if _, err := server.Version(ctx); err != nil {
 					failures <- err
 				}
-				if err := pane.SendKeys(ctx, SendKeysRequest{KeyName: true, Command: Ptr("C-c"), SkipEnter: true}); err != nil {
+				if err := pane.SendKeys(ctx, SendKeysRequest{KeyName: true, Command: new("C-c"), SkipEnter: true}); err != nil {
 					failures <- err
 				}
 				if _, err := pane.Capture(ctx, CapturePaneRequest{}); err != nil {
@@ -153,7 +153,7 @@ func TestOneServerSupportsConcurrentMethodCalls(t *testing.T) {
 				}
 				plan := NewPlan()
 				plan.SetEnvironment(ServerRef(), "N", strconv.Itoa(round))
-				plan.SendKeys(pane.Ref(), SendKeysRequest{KeyName: true, Command: Ptr("C-c"), SkipEnter: true})
+				plan.SendKeys(pane.Ref(), SendKeysRequest{KeyName: true, Command: new("C-c"), SkipEnter: true})
 				if _, err := plan.Run(ctx, server); err != nil {
 					failures <- err
 				}

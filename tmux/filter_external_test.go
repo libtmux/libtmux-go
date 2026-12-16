@@ -14,12 +14,12 @@ func TestFilterJSONRoundTripIsStrictStableWireForm(t *testing.T) {
 
 	filter := tmux.PaneFilter{
 		CommandIn:  []string{"nvim", "vim"},
-		Active:     tmux.Ptr(false),
+		Active:     new(false),
 		TitleRegex: "notes",
 		AnyOf: []tmux.PaneFilter{
-			{Command: tmux.Ptr("nvim")},
+			{Command: new("nvim")},
 		},
-		Not: &tmux.PaneFilter{Command: tmux.Ptr("bash")},
+		Not: &tmux.PaneFilter{Command: new("bash")},
 		Window: &tmux.WindowFilter{
 			NameIn: []string{"editor"},
 		},
@@ -43,41 +43,15 @@ func TestFilterJSONRoundTripIsStrictStableWireForm(t *testing.T) {
 	}
 }
 
-func TestPtrReturnsDistinctShallowCopies(t *testing.T) {
-	t.Parallel()
-
-	falseValue := tmux.Ptr(false)
-	zeroValue := tmux.Ptr(0)
-	emptyValue := tmux.Ptr("")
-	paneID := tmux.Ptr(tmux.PaneID("%7"))
-	if *falseValue || *zeroValue != 0 || *emptyValue != "" || *paneID != "%7" {
-		t.Fatalf("Ptr() values = (%v, %v, %q, %q)", *falseValue, *zeroValue, *emptyValue, *paneID)
-	}
-	if first, second := tmux.Ptr(1), tmux.Ptr(1); first == second {
-		t.Fatal("Ptr() reused an address")
-	}
-	zeroSize := []*struct{}{tmux.Ptr(struct{}{}), tmux.Ptr(struct{}{})}
-	if zeroSize[0] == zeroSize[1] {
-		t.Fatal("Ptr() reused a zero-size address")
-	}
-
-	values := []int{1}
-	shallowCopy := tmux.Ptr(values)
-	(*shallowCopy)[0] = 2
-	if values[0] != 2 {
-		t.Fatalf("Ptr() deep-copied referenced data: %v", values)
-	}
-}
-
 func TestExactFilterConstructorsSetOneCriterionWithoutValidation(t *testing.T) {
 	t.Parallel()
 
 	command := tmux.PaneCommandIs("nvim")
-	if !reflect.DeepEqual(command, tmux.PaneFilter{Command: tmux.Ptr("nvim")}) {
+	if !reflect.DeepEqual(command, tmux.PaneFilter{Command: new("nvim")}) {
 		t.Fatalf("PaneCommandIs() = %#v", command)
 	}
 	index := tmux.WindowIndexIs(0)
-	if !reflect.DeepEqual(index, tmux.WindowFilter{Index: tmux.Ptr(0)}) {
+	if !reflect.DeepEqual(index, tmux.WindowFilter{Index: new(0)}) {
 		t.Fatalf("WindowIndexIs() = %#v", index)
 	}
 	invalid := tmux.PaneIDIs("")
@@ -137,8 +111,8 @@ func TestFilterUnmarshalJSONDecodeErrorClearsAndLeavesPartialReceiver(t *testing
 	t.Parallel()
 
 	filter := tmux.PaneFilter{
-		Command: tmux.Ptr("before"),
-		Active:  tmux.Ptr(true),
+		Command: new("before"),
+		Active:  new(true),
 	}
 	err := filter.UnmarshalJSON([]byte(`{"title":"decoded","future":true}`))
 	if !errors.Is(err, tmux.ErrInvalidFilter) {

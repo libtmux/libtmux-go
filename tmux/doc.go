@@ -206,7 +206,7 @@
 // # Optional and generated values
 //
 // Generated filter fields use pointers so false, zero, empty, and unset remain
-// distinct. [Ptr] returns a distinct pointer even for zero-size values. Request
+// distinct; use Go's built-in new(value) for inline literal pointers. Request
 // fields use plain values only where zero unambiguously asks tmux for its
 // default.
 //
