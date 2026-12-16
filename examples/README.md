@@ -71,12 +71,9 @@ dependencies:
 
 ## Which tmux they reach
 
-The programs use an empty configuration when starting tmux. A temporary
-`SocketPath` gives the example its own server. A fixed `SocketName` can select
-an existing server. For example, `planned-build` creates a session named
-`libtmux-planned` and removes that session on exit. `option-hook-editing` changes the
-global `status` option and `client-attached` hook on the selected server.
-Set `TMUX_TMPDIR` to a fresh directory to isolate a named-socket run.
+The programs use an empty configuration when starting tmux. Each example uses a
+private temporary `SocketPath` (`WithTempServer` or `os.MkdirTemp` +
+`NewServer`) and stops only its own daemon on exit.
 
 - `any-slice` needs no tmux, and `testing-a-program` is a test, which runs in a
   server the test harness owns.

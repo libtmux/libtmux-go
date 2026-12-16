@@ -812,3 +812,59 @@ func TestPaneWriterCountsWhatReachedThePane(t *testing.T) {
 		})
 	}
 }
+
+func TestPaneTypeAndSendLineDeliverLiteralTextAndRedactedErrors(t *testing.T) {
+	t.Parallel()
+
+	t.Run("type skips enter and preserves key names literally", func(t *testing.T) {
+		runner := &versionQueueRunner{responses: []versionResponse{{result: tmuxcmd.Result{}}}}
+		if err := paneWithExactTestTarget(serverWithRunner(runner)).Type(
+			context.Background(), "Enter",
+		); err != nil {
+			t.Fatalf("Type() error = %v", err)
+		}
+		requests := runner.recordedRequests()
+		if len(requests) != 1 {
+			t.Fatalf("Type() invocations = %d, want 1", len(requests))
+		}
+		assertRequestArguments(t, requests[0], []string{
+			"send-keys", "-t", "$5:.%7", "-l", "--", "Enter",
+		})
+	})
+
+	t.Run("send line sends literal text then enter", func(t *testing.T) {
+		runner := &versionQueueRunner{responses: []versionResponse{
+			{result: tmuxcmd.Result{}},
+			{result: tmuxcmd.Result{}},
+		}}
+		if err := paneWithExactTestTarget(serverWithRunner(runner)).SendLine(
+			context.Background(), "echo ok",
+		); err != nil {
+			t.Fatalf("SendLine() error = %v", err)
+		}
+		requests := runner.recordedRequests()
+		if len(requests) != 2 {
+			t.Fatalf("SendLine() invocations = %d, want 2", len(requests))
+		}
+		assertRequestArguments(t, requests[0], []string{
+			"send-keys", "-t", "$5:.%7", "-l", "--", "echo ok",
+		})
+		assertRequestArguments(t, requests[1], []string{
+			"send-keys", "-t", "$5:.%7", "--", "Enter",
+		})
+	})
+
+	t.Run("redacts secret text from stderr on failure", func(t *testing.T) {
+		secret := "top-secret-token"
+		runner := &versionQueueRunner{responses: []versionResponse{{
+			result: tmuxcmd.Result{Stderr: []string{"bad target: " + secret}, ExitCode: 1},
+		}}}
+		err := paneWithExactTestTarget(serverWithRunner(runner)).Type(context.Background(), secret)
+		if err == nil {
+			t.Fatal("Type() unexpectedly succeeded")
+		}
+		if strings.Contains(err.Error(), secret) {
+			t.Fatalf("Type() error leaked secret: %q", err.Error())
+		}
+	})
+}

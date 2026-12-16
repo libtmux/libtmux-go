@@ -21,7 +21,7 @@ func TestRawSearchMethodsFilterRealTmuxListings(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
 	defer cancel()
 
-	sessionFilter := tmux.TmuxFilter("#{==:#{session_name},work}")
+	sessionFilter := tmux.FormatFilter("#{==:#{session_name},work}")
 	sessions, err := server.SearchSessions(ctx, &sessionFilter)
 	if err != nil {
 		t.Fatalf("SearchSessions() error = %v", err)
@@ -34,7 +34,7 @@ func TestRawSearchMethodsFilterRealTmuxListings(t *testing.T) {
 	}
 
 	control := tmuxtest.NewControlMode(context.Background(), t, server, sessions[0])
-	clientFilter := tmux.TmuxFilter(
+	clientFilter := tmux.FormatFilter(
 		"#{==:#{client_name}," + control.ClientName().String() + "}",
 	)
 	clients, err := server.SearchClients(ctx, &clientFilter)
@@ -54,7 +54,7 @@ func TestRawSearchMethodsFilterRealTmuxListings(t *testing.T) {
 		t.Fatalf("SearchClients() = (%#v, %v), want %q", clients, err, control.ClientName())
 	}
 
-	windowFilter := tmux.TmuxFilter("#{==:#{window_name},needle}")
+	windowFilter := tmux.FormatFilter("#{==:#{window_name},needle}")
 	windows, err := server.SearchWindows(ctx, &windowFilter)
 	if err != nil {
 		t.Fatalf("SearchWindows() error = %v", err)
@@ -67,7 +67,7 @@ func TestRawSearchMethodsFilterRealTmuxListings(t *testing.T) {
 		t.Fatalf("Session.SearchWindows() = (%#v, %v), want matching needle window", sessionWindows, err)
 	}
 
-	paneFilter := tmux.TmuxFilter("#{==:#{window_name},needle}")
+	paneFilter := tmux.FormatFilter("#{==:#{window_name},needle}")
 	panes, err := server.SearchPanes(ctx, &paneFilter)
 	if err != nil {
 		t.Fatalf("SearchPanes() error = %v", err)
@@ -84,7 +84,7 @@ func TestRawSearchMethodsFilterRealTmuxListings(t *testing.T) {
 		t.Fatalf("Window.SearchPanes() = (%#v, %v), want 2 panes", windowPanes, err)
 	}
 
-	malformed := tmux.TmuxFilter("#{")
+	malformed := tmux.FormatFilter("#{")
 	empty, err := server.SearchSessions(ctx, &malformed)
 	if err != nil {
 		t.Fatalf("SearchSessions(malformed) error = %v", err)

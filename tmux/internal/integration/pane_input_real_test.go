@@ -78,6 +78,32 @@ func TestSendKeysLiteralCaptureWorkflowAgainstRealTmux(t *testing.T) {
 	waitForPaneCaptureSuffix(ctx, t, pane, leadingDashCommand)
 }
 
+func TestPaneTypeAndSendLineAgainstRealTmux(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
+	defer cancel()
+	server := tmuxtest.NewServerWithOptions(ctx, t, tmuxtest.ServerOptions{
+		FixedShell:     true,
+		InitialSession: &tmux.NewSessionRequest{Name: "work"},
+	})
+
+	panes, err := server.Panes(ctx)
+	if err != nil || len(panes) != 1 {
+		t.Fatalf("Panes() = (%#v, %v), want one pane", panes, err)
+	}
+	pane := panes[0]
+	waitForPaneCapture(ctx, t, pane, strings.TrimSpace(tmuxtest.ShellPrompt))
+
+	if err := pane.SendLine(ctx, "printf '\\nline-%s\\n' ok"); err != nil {
+		t.Fatalf("SendLine() error = %v", err)
+	}
+	waitForPaneCapture(ctx, t, pane, "line-ok")
+
+	if err := pane.Type(ctx, "-type-tail"); err != nil {
+		t.Fatalf("Type() error = %v", err)
+	}
+	waitForPaneCaptureSuffix(ctx, t, pane, "-type-tail")
+}
+
 func TestPaneInputAndHistoryAgainstRealTmux(t *testing.T) {
 	baseServer := tmuxtest.NewServer(context.Background(), t)
 	warnings := make([]tmux.Warning, 0, 1)

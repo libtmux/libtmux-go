@@ -500,7 +500,7 @@ func TestWindowHighLevelOperationsUseReceiverWinlinkAgainstRealTmux(t *testing.T
 		t.Fatalf("pane run-hook context = (%q, %t), want receiver session", value, present)
 	}
 
-	paneFilter := tmux.TmuxFilter(
+	paneFilter := tmux.FormatFilter(
 		"#{==:#{session_id}," + receiverSession.ID().String() + "}",
 	)
 	searchedPanes, err := receiver.SearchPanes(ctx, &paneFilter)

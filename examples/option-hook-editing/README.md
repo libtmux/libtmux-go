@@ -12,9 +12,9 @@ complaint from tmux.
 $ go -C examples run ./option-hook-editing
 ```
 
-Use an unused `libtmux-option-hook-editing` socket. The program sets the
-global `status` option and `client-attached` hook. Those settings persist
-when it connects to an existing server. It removes its own session and prints:
+It starts an isolated server through `WithTempServer`, configures session
+options and hooks on its temporary session, and stops its daemon on exit. It
+prints:
 
 <!-- docs:output examples/option-hook-editing/output.txt -->
 
@@ -39,7 +39,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"os"
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
@@ -56,16 +55,8 @@ func start() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Use an unused name: the global status and hook outlive our session.
-	// The empty config keeps personal settings out of a new server.
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-option-hook-editing",
-		ConfigFile: os.DevNull,
-	})
-	if err != nil {
-		return fmt.Errorf("configure tmux server: %w", err)
-	}
-	return run(ctx, server)
+	// WithTempServer uses a private socket and os.DevNull configuration.
+	return tmux.WithTempServer(ctx, tmux.ServerOptions{}, run)
 }
 
 // run accepts injected server state so tests can isolate the example.

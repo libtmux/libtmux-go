@@ -259,7 +259,7 @@ func TestDocumentedBlockingWorkflowsAgainstRealTmux(t *testing.T) {
 	if origin, present := mouse.Origin(); !present || origin != tmux.OptionOriginInherited {
 		t.Fatalf("Options().Mouse().Origin() = (%v, %t), want inherited", origin, present)
 	}
-	liveFilter := tmux.TmuxFilter("#{==:#{session_name},work}")
+	liveFilter := tmux.FormatFilter("#{==:#{session_name},work}")
 	if matches, err := server.SearchSessions(ctx, &liveFilter); err != nil || len(matches) != 1 {
 		t.Fatalf("SearchSessions() = (%#v, %v), want one match", matches, err)
 	}

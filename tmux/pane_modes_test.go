@@ -142,7 +142,7 @@ func TestChooseTreeBuildsTypedSortAndLiteralFields(t *testing.T) {
 	t.Parallel()
 
 	format := "#{session_name};"
-	filter := TmuxFilter("#{session_attached}")
+	filter := FormatFilter("#{session_attached}")
 	runner := &versionQueueRunner{responses: []versionResponse{{result: tmuxcmd.Result{}}}}
 	pane := Pane{server: serverWithRunner(runner), sessionID: "$1", windowID: "@2", paneID: "%3"}
 	err := pane.ChooseTree(context.Background(), ChooseTreeRequest{
@@ -271,7 +271,7 @@ func TestDocumentedPaneModeFailuresRedactPayloads(t *testing.T) {
 
 	const secret = "pane-mode-secret"
 	format := secret
-	filter := TmuxFilter(secret)
+	filter := FormatFilter(secret)
 	tests := []struct {
 		name       string
 		subcommand string

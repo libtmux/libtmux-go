@@ -111,7 +111,7 @@ func compileWorkflow(ctx context.Context, t *testing.T, server tmux.Server) erro
 			_, _ = window.Panes()
 		}
 	}
-	filter := tmux.TmuxFilter("#{==:#{session_name},work}")
+	filter := tmux.FormatFilter("#{==:#{session_name},work}")
 	_, err = strict.SearchSessions(ctx, &filter)
 	if err != nil {
 		return err

@@ -57,7 +57,7 @@ func ExampleServer_SearchSessions_complete() {
 				return fmt.Errorf("create %s session: %w", name, err)
 			}
 		}
-		filter := tmux.TmuxFilter("#{m:work-*,#{session_name}}")
+		filter := tmux.FormatFilter("#{m:work-*,#{session_name}}")
 		matched, err := server.SearchSessions(ctx, &filter)
 		if err != nil {
 			return fmt.Errorf("filter sessions: %w", err)
@@ -80,7 +80,7 @@ func ExampleServer_SearchSessions_complete() {
 			return fmt.Errorf("list unfiltered sessions: %w", err)
 		}
 		fmt.Println("unfiltered:", len(all))
-		missing := tmux.TmuxFilter("#{==:#{session_name},missing}")
+		missing := tmux.FormatFilter("#{==:#{session_name},missing}")
 		none, err := server.SearchSessions(ctx, &missing)
 		if err != nil {
 			return fmt.Errorf("search missing session: %w", err)

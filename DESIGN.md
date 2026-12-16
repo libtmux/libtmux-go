@@ -627,7 +627,7 @@ callable or dynamic lookups return `ErrInvalidFilter`. Local closures do not
 serialize.
 
 Existing raw tmux filtering remains a separate live API. Server, session, and
-window search methods accept a named `TmuxFilter` string and pass it through to
+window search methods accept a named `FormatFilter` string and pass it through to
 tmux `-f`; buffer listing retains its raw filter. Malformed raw filters preserve
 tmux behavior. Typed criteria never masquerade as raw tmux expressions. Their
 inspectable shape leaves future typed pushdown open while snapshot filtering

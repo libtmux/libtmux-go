@@ -87,7 +87,7 @@ func ExampleServer_complete() {
 		}
 		name, _ := session.Name()
 		fmt.Println("panes:", len(panes), "session:", name)
-		filter := tmux.TmuxFilter("#{==:#{session_name},work}")
+		filter := tmux.FormatFilter("#{==:#{session_name},work}")
 		matched, err := server.SearchPanes(ctx, &filter)
 		if err != nil {
 			return fmt.Errorf("search panes: %w", err)

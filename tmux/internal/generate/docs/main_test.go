@@ -30,7 +30,7 @@ const sourceWithRegions = `package main
 
 func run() error {
 	// docs:query
-	live := tmux.TmuxFilter("#{==:#{session_name},work}")
+	live := tmux.FormatFilter("#{==:#{session_name},work}")
 	sessions, err := server.SearchSessions(ctx, &live)
 	// docs:end
 	_ = sessions
@@ -53,7 +53,7 @@ func TestRunFillsMarkedBlockFromSource(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "# Title\n\nBefore.\n\n<!-- docs:query -->\n\n```go\n" +
-		"live := tmux.TmuxFilter(\"#{==:#{session_name},work}\")\n" +
+		"live := tmux.FormatFilter(\"#{==:#{session_name},work}\")\n" +
 		"sessions, err := server.SearchSessions(ctx, &live)\n" +
 		"```\n\n<!-- docs:end -->\n\nAfter.\n"
 	if string(got) != want {

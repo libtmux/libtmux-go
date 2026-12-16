@@ -86,33 +86,70 @@ func (s *exampleTestServer) close() {
 func privateExampleServer(
 	options tmux.ServerOptions,
 ) (tmux.Server, func(), error) {
-	directory, err := os.MkdirTemp("", "lt")
+	temp, err := tmux.NewTempServer(options)
 	if err != nil {
 		return tmux.Server{}, nil, err
-	}
-	options.SocketPath = filepath.Join(directory, "s")
-	options.ConfigFile = os.DevNull
-	server, err := tmux.NewServer(options)
-	if err != nil {
-		return tmux.Server{}, nil, errors.Join(err, os.RemoveAll(directory))
 	}
 	cleanup := func() {
 		ctx, cancel := context.WithTimeout(
 			context.Background(), exampleWaitBudget,
 		)
 		defer cancel()
-		stopErr := server.Kill(ctx)
-		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
-			fmt.Printf(
-				"stop tmux server at %q: %v\n", server.SocketPath(), stopErr,
-			)
-			return
-		}
-		if err := os.RemoveAll(directory); err != nil {
-			fmt.Println("remove socket directory:", err)
+		if closeErr := temp.Close(ctx); closeErr != nil {
+			fmt.Println(closeErr)
 		}
 	}
-	return server, cleanup, nil
+	return temp.Server(), cleanup, nil
+}
+
+func ExampleNewTempServer() {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	temp, err := tmux.NewTempServer(tmux.ServerOptions{})
+	if err != nil {
+		fmt.Println("temp server:", err)
+		return
+	}
+	defer func() {
+		if closeErr := temp.Close(ctx); closeErr != nil {
+			fmt.Println("close temp server:", closeErr)
+		}
+	}()
+
+	req := tmux.NewSessionRequest{Name: "work"}
+	session, err := temp.Server().NewSession(ctx, req)
+	if err != nil {
+		fmt.Println("new session:", err)
+		return
+	}
+	name, ok := session.Name()
+	fmt.Println("created:", ok, name)
+	// Output:
+	// created: true work
+}
+
+func ExampleWithTempServer() {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	err := tmux.WithTempServer(
+		ctx,
+		tmux.ServerOptions{},
+		func(ctx context.Context, server tmux.Server) error {
+			req := tmux.NewSessionRequest{Name: "work"}
+			session, err := server.NewSession(ctx, req)
+			if err != nil {
+				return err
+			}
+			name, ok := session.Name()
+			fmt.Println("inside:", ok, name)
+			return nil
+		},
+	)
+	if err != nil {
+		fmt.Println("with temp server:", err)
+	}
+	// Output:
+	// inside: true work
 }
 
 func Example() {
@@ -353,6 +390,84 @@ func ExamplePane_SendKeys() {
 
 	fmt.Println("the pane echoed the command's output")
 	// Output: the pane echoed the command's output
+}
+
+func ExamplePane_Type() {
+	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
+	defer cancel()
+	server, err := exampleServer()
+	if err != nil {
+		fmt.Println("new server:", err)
+		return
+	}
+	defer server.close()
+
+	session, err := server.NewSession(
+		ctx,
+		tmux.NewSessionRequest{Name: "typing"},
+	)
+	if err != nil {
+		fmt.Println("create session:", err)
+		return
+	}
+	pane, err := session.ResolveActivePane(ctx)
+	if err != nil {
+		fmt.Println("resolve pane:", err)
+		return
+	}
+
+	if err := pane.Type(ctx, "printf '%s-%s\\n' type ok"); err != nil {
+		fmt.Println("type:", err)
+		return
+	}
+	if err := pane.Enter(ctx); err != nil {
+		fmt.Println("enter:", err)
+		return
+	}
+	_, err = pane.WaitForText(ctx, tmux.WaitForTextRequest{Text: "type-ok"})
+	if err != nil {
+		fmt.Println("wait:", err)
+		return
+	}
+	fmt.Println("matched: type-ok")
+	// Output: matched: type-ok
+}
+
+func ExamplePane_SendLine() {
+	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
+	defer cancel()
+	server, err := exampleServer()
+	if err != nil {
+		fmt.Println("new server:", err)
+		return
+	}
+	defer server.close()
+
+	session, err := server.NewSession(
+		ctx,
+		tmux.NewSessionRequest{Name: "line"},
+	)
+	if err != nil {
+		fmt.Println("create session:", err)
+		return
+	}
+	pane, err := session.ResolveActivePane(ctx)
+	if err != nil {
+		fmt.Println("resolve pane:", err)
+		return
+	}
+
+	if err := pane.SendLine(ctx, "printf '%s-%s\\n' line ok"); err != nil {
+		fmt.Println("send line:", err)
+		return
+	}
+	_, err = pane.WaitForText(ctx, tmux.WaitForTextRequest{Text: "line-ok"})
+	if err != nil {
+		fmt.Println("wait:", err)
+		return
+	}
+	fmt.Println("matched: line-ok")
+	// Output: matched: line-ok
 }
 
 func ExamplePane_CaptureBytes() {
@@ -1009,7 +1124,7 @@ func ExampleServer_SearchPanes() {
 
 	// tmux evaluates the filter, so a pane is matched by what it is running
 	// rather than by anything this program has to fetch and compare.
-	editors := tmux.TmuxFilter("#{==:#{pane_current_command},nvim}")
+	editors := tmux.FormatFilter("#{==:#{pane_current_command},nvim}")
 	matched, err := server.SearchPanes(ctx, &editors)
 	if err != nil {
 		fmt.Println("search panes:", err)

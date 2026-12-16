@@ -11,8 +11,8 @@ accessors read the captured records without another tmux command.
 $ go -C examples run ./snapshot-browser
 ```
 
-It creates a session on the `libtmux-snapshot-browser` socket, reads a
-snapshot of the server, and removes its session. On a fresh server it prints:
+It starts an isolated server through `WithTempServer`, creates a session,
+reads a snapshot of the server, and stops its daemon on exit. It prints:
 
 <!-- docs:output examples/snapshot-browser/output.txt -->
 
@@ -37,7 +37,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"os"
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
@@ -54,16 +53,8 @@ func start() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// The name may select an existing server. Cleanup removes our session.
-	// The empty config keeps personal settings out of a new server.
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-snapshot-browser",
-		ConfigFile: os.DevNull,
-	})
-	if err != nil {
-		return fmt.Errorf("configure tmux server: %w", err)
-	}
-	return run(ctx, server)
+	// WithTempServer isolates the server so cleanup stops only its daemon.
+	return tmux.WithTempServer(ctx, tmux.ServerOptions{}, run)
 }
 
 // run accepts injected server state so tests can isolate the example.

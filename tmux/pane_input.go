@@ -173,6 +173,35 @@ func (p Pane) SendKeys(ctx context.Context, request SendKeysRequest) error {
 	return p.Enter(ctx)
 }
 
+// Type sends text to the receiver's exact linked pane as literal UTF-8
+// without pressing Enter and without tmux key-name lookup. Any delivered text
+// may still be interpreted by the pane's application or shell.
+//
+// Stderr becomes a redacted [CommandError] because text may carry a caller
+// secret; a nonzero exit with empty stderr is success, as for every mutation.
+// Transport and context errors are delivery-ambiguous.
+func (p Pane) Type(ctx context.Context, text string) error {
+	return p.SendKeys(ctx, SendKeysRequest{
+		Command:   &text,
+		Literal:   true,
+		SkipEnter: true,
+	})
+}
+
+// SendLine sends line to the receiver's exact linked pane as literal UTF-8
+// followed by a separate Enter key. Any delivered text may still be
+// interpreted by the pane's application or shell.
+//
+// Enter runs as a second tmux command, so transport and context errors are
+// delivery-ambiguous between line and Enter. Stderr from either command
+// becomes a redacted [CommandError].
+func (p Pane) SendLine(ctx context.Context, line string) error {
+	return p.SendKeys(ctx, SendKeysRequest{
+		Command: &line,
+		Literal: true,
+	})
+}
+
 // sendKeysRequiresVersion avoids a probe for requests with no gated flags.
 func sendKeysRequiresVersion(request SendKeysRequest) bool {
 	return request.KeyName || request.TargetClient != ""

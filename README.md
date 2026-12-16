@@ -75,12 +75,8 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log"
-	"os"
-	"path/filepath"
-	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
 )
@@ -104,45 +100,19 @@ func showGreeting(ctx context.Context, session tmux.Session) error {
 	return nil
 }
 
-func run(ctx context.Context) (err error) {
-	directory, err := os.MkdirTemp("", "libtmux-quickstart-")
-	if err != nil {
-		return fmt.Errorf("create socket directory: %w", err)
-	}
-
-	socket := filepath.Join(directory, "tmux.sock")
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketPath: socket,
-		ConfigFile: os.DevNull,
-	})
-	if err != nil {
-		return errors.Join(
-			fmt.Errorf("configure tmux: %w", err), os.RemoveAll(directory),
-		)
-	}
-	// Cleanup runs even when ctx is the reason the program is leaving.
-	defer func() {
-		cleanupCtx, cancel := context.WithTimeout(
-			context.WithoutCancel(ctx),
-			30*time.Second,
-		)
-		defer cancel()
-		stopErr := server.Kill(cleanupCtx)
-		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
-			err = errors.Join(
-				err, fmt.Errorf("stop tmux on %q: %w", socket, stopErr),
-			)
-			return
-		}
-		err = errors.Join(err, os.RemoveAll(directory))
-	}()
-
-	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "demo"})
-	if err != nil {
-		return fmt.Errorf("create session: %w", err)
-	}
-
-	return showGreeting(ctx, session)
+func run(ctx context.Context) error {
+	return tmux.WithTempServer(
+		ctx,
+		tmux.ServerOptions{},
+		func(ctx context.Context, server tmux.Server) error {
+			req := tmux.NewSessionRequest{Name: "demo"}
+			session, err := server.NewSession(ctx, req)
+			if err != nil {
+				return fmt.Errorf("create session: %w", err)
+			}
+			return showGreeting(ctx, session)
+		},
+	)
 }
 ```
 
@@ -298,7 +268,7 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 	}
 	fmt.Println("typed panes:", len(panes))
 
-	live := tmux.TmuxFilter("#{==:#{session_name},libtmux-filter}")
+	live := tmux.FormatFilter("#{==:#{session_name},libtmux-filter}")
 	sessions, err := server.SearchSessions(ctx, &live)
 	if err != nil {
 		return err
@@ -384,7 +354,7 @@ the identity probes that detect a replaced daemon:
 
 ```go
 // Given: ctx context.Context; server tmux.Server
-live := tmux.TmuxFilter("#{==:#{session_name},libtmux-filter}")
+live := tmux.FormatFilter("#{==:#{session_name},libtmux-filter}")
 sessions, err := server.SearchSessions(ctx, &live)
 if err != nil {
 	return err
@@ -778,7 +748,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"os"
 	"strings"
 	"time"
 
@@ -796,16 +765,8 @@ func start() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// The name may select an existing server. Cleanup removes our session.
-	// The empty config keeps personal settings out of a new server.
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketName: "libtmux-planned-build",
-		ConfigFile: os.DevNull,
-	})
-	if err != nil {
-		return fmt.Errorf("configure tmux server: %w", err)
-	}
-	return run(ctx, server)
+	// WithTempServer isolates the server so cleanup stops only its daemon.
+	return tmux.WithTempServer(ctx, tmux.ServerOptions{}, run)
 }
 
 // run accepts injected server state so tests can isolate the example.
