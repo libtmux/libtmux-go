@@ -30,12 +30,8 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log"
-	"os"
-	"path/filepath"
-	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
 )
@@ -59,45 +55,19 @@ func showGreeting(ctx context.Context, session tmux.Session) error {
 	return nil
 }
 
-func run(ctx context.Context) (err error) {
-	directory, err := os.MkdirTemp("", "libtmux-quickstart-")
-	if err != nil {
-		return fmt.Errorf("create socket directory: %w", err)
-	}
-
-	socket := filepath.Join(directory, "tmux.sock")
-	server, err := tmux.NewServer(tmux.ServerOptions{
-		SocketPath: socket,
-		ConfigFile: os.DevNull,
-	})
-	if err != nil {
-		return errors.Join(
-			fmt.Errorf("configure tmux: %w", err), os.RemoveAll(directory),
-		)
-	}
-	// Cleanup runs even when ctx is the reason the program is leaving.
-	defer func() {
-		cleanupCtx, cancel := context.WithTimeout(
-			context.WithoutCancel(ctx),
-			30*time.Second,
-		)
-		defer cancel()
-		stopErr := server.Kill(cleanupCtx)
-		if stopErr != nil && !errors.Is(stopErr, tmux.ErrNoServer) {
-			err = errors.Join(
-				err, fmt.Errorf("stop tmux on %q: %w", socket, stopErr),
-			)
-			return
-		}
-		err = errors.Join(err, os.RemoveAll(directory))
-	}()
-
-	session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "demo"})
-	if err != nil {
-		return fmt.Errorf("create session: %w", err)
-	}
-
-	return showGreeting(ctx, session)
+func run(ctx context.Context) error {
+	return tmux.WithTempServer(
+		ctx,
+		tmux.ServerOptions{},
+		func(ctx context.Context, server tmux.Server) error {
+			req := tmux.NewSessionRequest{Name: "demo"}
+			session, err := server.NewSession(ctx, req)
+			if err != nil {
+				return fmt.Errorf("create session: %w", err)
+			}
+			return showGreeting(ctx, session)
+		},
+	)
 }
 ```
 
@@ -109,15 +79,15 @@ func run(ctx context.Context) (err error) {
 window with a tty and returns its exit status and the screen tmux rendered. A
 nonzero status is a result, not an error; see [`run-to-completion`](../run-to-completion).
 
-**The server is the program's own.** Its `SocketPath` is in a directory from
-`os.MkdirTemp`. `ConfigFile: os.DevNull` keeps personal configuration out, and
-`NewServer` starts nothing.
+**The server is the program's own.** `tmux.WithTempServer` allocates a temporary
+socket directory, defaults `ConfigFile` to `os.DevNull`, and starts nothing
+before the callback runs.
 
-**Cleanup outlives the context.** The deferred `server.Kill` takes
-`context.WithoutCancel(ctx)`, so it runs even when a deadline or cancellation
-ends the program. Cleanup removes the directory once the server stops. If
-shutdown fails, it keeps the directory and reports the socket path. `main`
-calls `run` because `log.Fatal` skips deferred calls.
+**Cleanup outlives the context.** When the callback returns, `TempServer.Close`
+stops the daemon with `context.WithoutCancel(ctx)`, so cleanup runs even when a
+deadline or cancellation ends the program. It removes the directory once the
+server stops, or keeps the directory and reports the socket path if shutdown
+fails. `main` calls `run` because `log.Fatal` skips deferred calls.
 
 ## Running its test
 
