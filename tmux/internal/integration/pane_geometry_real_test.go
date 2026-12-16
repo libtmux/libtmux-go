@@ -49,11 +49,11 @@ func TestPaneGeometryAgainstRealTmux(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SetWidth() error = %v", err)
 	}
-	if right, ok := horizontal.AtRight(); !ok || !right {
-		t.Fatalf("horizontal AtRight() = (%t, %t), want (true, true)", right, ok)
+	if right, ok := horizontal.Formats().PaneAtRight(); !ok || !right {
+		t.Fatalf("horizontal PaneAtRight() = (%t, %t), want (true, true)", right, ok)
 	}
-	if left, ok := horizontal.AtLeft(); !ok || left {
-		t.Fatalf("horizontal AtLeft() = (%t, %t), want (false, true)", left, ok)
+	if left, ok := horizontal.Formats().PaneAtLeft(); !ok || left {
+		t.Fatalf("horizontal PaneAtLeft() = (%t, %t), want (false, true)", left, ok)
 	}
 	if width, _ := horizontal.Width(); width != 20 {
 		t.Fatalf("SetWidth() pane width = %d, want 20", width)
@@ -117,11 +117,11 @@ func TestPaneGeometryAgainstRealTmux(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SetHeight() error = %v", err)
 	}
-	if bottom, ok := vertical.AtBottom(); !ok || !bottom {
-		t.Fatalf("vertical AtBottom() = (%t, %t), want (true, true)", bottom, ok)
+	if bottom, ok := vertical.Formats().PaneAtBottom(); !ok || !bottom {
+		t.Fatalf("vertical PaneAtBottom() = (%t, %t), want (true, true)", bottom, ok)
 	}
-	if top, ok := vertical.AtTop(); !ok || top {
-		t.Fatalf("vertical AtTop() = (%t, %t), want (false, true)", top, ok)
+	if top, ok := vertical.Formats().PaneAtTop(); !ok || top {
+		t.Fatalf("vertical PaneAtTop() = (%t, %t), want (false, true)", top, ok)
 	}
 	if height, _ := vertical.Height(); height != 8 {
 		t.Fatalf("SetHeight() pane height = %d, want 8", height)

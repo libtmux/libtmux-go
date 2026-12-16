@@ -408,7 +408,7 @@ func TestCommandRunPresenceTreatsDeadPaneAsEnded(t *testing.T) {
 	withoutCallerEnvironment(t)
 	_, _, panes := threePaneInputFixture(ctx, t)
 	pane := panes[0]
-	if err := pane.SetRemainOnExit(ctx, tmux.RemainOnExitOn); err != nil {
+	if err := pane.EditOptions().SetRemainOnExit(ctx, tmux.RemainOnExitOn); err != nil {
 		t.Fatal(err)
 	}
 	command := "exit 7"

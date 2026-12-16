@@ -371,13 +371,13 @@ func TestLifecycleCreationOptionsAgainstRealTmux(t *testing.T) {
 	for _, test := range []struct {
 		name      string
 		direction tmux.PaneDirection
-		edge      func(tmux.Pane) (bool, bool)
+		edge      func(tmux.FormatValues) (bool, bool)
 		dimension func(tmux.Pane) (int, bool)
 	}{
-		{name: "above", direction: tmux.PaneDirectionAbove, edge: tmux.Pane.AtTop, dimension: tmux.Pane.Height},
-		{name: "below", direction: tmux.PaneDirectionBelow, edge: tmux.Pane.AtBottom, dimension: tmux.Pane.Height},
-		{name: "left", direction: tmux.PaneDirectionLeft, edge: tmux.Pane.AtLeft, dimension: tmux.Pane.Width},
-		{name: "right", direction: tmux.PaneDirectionRight, edge: tmux.Pane.AtRight, dimension: tmux.Pane.Width},
+		{name: "above", direction: tmux.PaneDirectionAbove, edge: tmux.FormatValues.PaneAtTop, dimension: tmux.Pane.Height},
+		{name: "below", direction: tmux.PaneDirectionBelow, edge: tmux.FormatValues.PaneAtBottom, dimension: tmux.Pane.Height},
+		{name: "left", direction: tmux.PaneDirectionLeft, edge: tmux.FormatValues.PaneAtLeft, dimension: tmux.Pane.Width},
+		{name: "right", direction: tmux.PaneDirectionRight, edge: tmux.FormatValues.PaneAtRight, dimension: tmux.Pane.Width},
 	} {
 		t.Run("split "+test.name, func(t *testing.T) {
 			window, err := session.NewWindow(ctx, tmux.NewWindowRequest{
@@ -398,7 +398,7 @@ func TestLifecycleCreationOptionsAgainstRealTmux(t *testing.T) {
 			if err != nil {
 				t.Fatalf("SplitPane() error = %v", err)
 			}
-			if edge, _ := test.edge(pane); !edge {
+			if edge, _ := test.edge(pane.Formats()); !edge {
 				t.Fatalf("%s split edge = false, want true", test.name)
 			}
 			if dimension, _ := test.dimension(pane); dimension != 6 {
@@ -440,7 +440,7 @@ func TestLifecycleCreationOptionsAgainstRealTmux(t *testing.T) {
 		if active, _ := percentagePane.Active(); !active {
 			t.Fatal("attached percentage pane active = false, want true")
 		}
-		if bottom, _ := percentagePane.AtBottom(); !bottom {
+		if bottom, _ := percentagePane.Formats().PaneAtBottom(); !bottom {
 			t.Fatal("below percentage pane at bottom = false, want true")
 		}
 		paneHeight := realFormatInt(t, percentagePane.Height)

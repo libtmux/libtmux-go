@@ -545,14 +545,12 @@ func setterName(entry entrySpec) string {
 
 func validateSetterMethods(entries []entrySpec) error {
 	reserved := map[string]map[string]bool{
-		"Server":             {"SetBuffer": true, "SetEnvironment": true, "SetOption": true},
-		"Session":            {"SetEnvironment": true, "SetHook": true, "SetHooks": true, "SetOption": true},
-		"Window":             {"SetHook": true, "SetHooks": true, "SetOption": true},
-		"Pane":               {"SetHeight": true, "SetHook": true, "SetHooks": true, "SetOption": true, "SetTitle": true, "SetWidth": true},
-		"GlobalSessionScope": {"SetHook": true, "SetHooks": true, "SetOption": true},
-		"GlobalWindowScope":  {"SetHook": true, "SetHooks": true, "SetOption": true},
+		"ServerOptionEditor":  {"SetOption": true},
+		"SessionOptionEditor": {"SetOption": true},
+		"WindowOptionEditor":  {"SetOption": true},
+		"PaneOptionEditor":    {"SetOption": true},
 	}
-	seen := make(map[string]map[string]string)
+	seen := make(map[string]map[string]string, len(reserved))
 	for receiver := range reserved {
 		seen[receiver] = make(map[string]string)
 	}
@@ -695,6 +693,7 @@ func generateOptions(spec optionSpec) ([]byte, error) {
 	for _, surface := range generatedSurfaces(spec) {
 		writeSurface(&output, surface)
 	}
+	writeOptionEditors(&output)
 	writeScalarSetters(&output, spec.Options)
 	writeArraySetters(&output, spec.Options)
 
@@ -1095,7 +1094,7 @@ func setterReceivers(entry entrySpec) []string {
 			scopes[scope] = true
 		}
 	}
-	receivers := make([]string, 0, 6)
+	receivers := make([]string, 0, 4)
 	for _, scope := range []string{"server", "session", "window", "pane"} {
 		if scopes[scope] {
 			receivers = append(receivers, scopeSetterReceivers(scope)...)
@@ -1108,71 +1107,158 @@ func setterReceivers(entry entrySpec) []string {
 // tmux option scope, in the order generated documentation cites them.
 func scopeSetterReceivers(scope string) []string {
 	return map[string][]string{
-		"server":  {"Server"},
-		"session": {"Session", "GlobalSessionScope"},
-		"window":  {"Window", "GlobalWindowScope"},
-		"pane":    {"Pane"},
+		"server":  {"ServerOptionEditor"},
+		"session": {"SessionOptionEditor"},
+		"window":  {"WindowOptionEditor"},
+		"pane":    {"PaneOptionEditor"},
 	}[scope]
 }
 
-// setterValueSurface names the value set and the acquisition method that read
-// back what one setter receiver stores.
-func setterValueSurface(receiver string) (typeName string, source string) {
+// setterValueSurface names the value set, the acquisition methods, and the
+// unset methods that pair with one option editor receiver.
+func setterValueSurface(receiver string) (typeName, source, unset string) {
 	switch receiver {
-	case "Server":
-		return "ServerOptionValues", "[Server.Options]"
-	case "Session":
-		return "SessionOptionValues", "[Session.Options]"
-	case "GlobalSessionScope":
-		return "SessionOptionValues", "[GlobalSessionScope.Options]"
-	case "Window":
-		return "WindowOptionValues", "[Window.Options]"
-	case "GlobalWindowScope":
-		return "WindowOptionValues", "[GlobalWindowScope.Options]"
-	case "Pane":
-		return "PaneOptionValues", "[Pane.Options]"
+	case "ServerOptionEditor":
+		return "ServerOptionValues", "[Server.Options]", "[Server.UnsetOption]"
+	case "SessionOptionEditor":
+		return "SessionOptionValues", "[Session.Options] or [GlobalSessionScope.Options]", "[Session.UnsetOption] or [GlobalSessionScope.UnsetOption]"
+	case "WindowOptionEditor":
+		return "WindowOptionValues", "[Window.Options] or [GlobalWindowScope.Options]", "[Window.UnsetOption] or [GlobalWindowScope.UnsetOption]"
+	case "PaneOptionEditor":
+		return "PaneOptionValues", "[Pane.Options]", "[Pane.UnsetOption]"
 	default:
 		panic("unknown option setter receiver " + receiver)
 	}
 }
 
-func setterReceiverName(receiver string) string {
-	switch receiver {
-	case "Window":
-		return "w"
-	case "Pane":
-		return "p"
-	default:
-		return "s"
-	}
+func writeOptionEditors(output *bytes.Buffer) {
+	output.WriteString("type optionEditorScopeKind uint8\n\n")
+	output.WriteString("const (\n")
+	output.WriteString("optionEditorScopeUninitialized optionEditorScopeKind = iota\n")
+	output.WriteString("optionEditorScopeGlobal\n")
+	output.WriteString("optionEditorScopeTarget\n")
+	output.WriteString(")\n\n")
+
+	output.WriteString("// ServerOptionEditor sets typed server-scope options without refreshing existing models.\n")
+	output.WriteString("// Obtain it with [Server.EditOptions]. Its zero value is invalid and returns [ErrInvalidServer].\n")
+	output.WriteString("type ServerOptionEditor struct {\n")
+	output.WriteString("server Server\n")
+	output.WriteString("kind optionEditorScopeKind\n")
+	output.WriteString("}\n\n")
+	output.WriteString("// EditOptions returns a [ServerOptionEditor] for typed server-scope options without refreshing existing models.\n")
+	output.WriteString("func (s Server) EditOptions() ServerOptionEditor {\n")
+	output.WriteString("return ServerOptionEditor{server: s, kind: optionEditorScopeGlobal}\n")
+	output.WriteString("}\n\n")
+	output.WriteString("func (e ServerOptionEditor) runtimeScope() (Server, []string, error) {\n")
+	output.WriteString("if e.kind != optionEditorScopeGlobal {\n")
+	output.WriteString("return Server{}, nil, errUninitializedOptionEditor(\"server\")\n")
+	output.WriteString("}\n")
+	output.WriteString("if _, err := e.server.stateForUse(); err != nil {\n")
+	output.WriteString("return Server{}, nil, err\n")
+	output.WriteString("}\n")
+	output.WriteString("return e.server, []string{\"-s\"}, nil\n")
+	output.WriteString("}\n\n")
+
+	output.WriteString("// SessionOptionEditor sets typed session-scope options without refreshing existing models.\n")
+	output.WriteString("// Obtain it with [Session.EditOptions] or [GlobalSessionScope.EditOptions].\n")
+	output.WriteString("// Its zero value is invalid and returns an error on mutation.\n")
+	output.WriteString("type SessionOptionEditor struct {\n")
+	output.WriteString("server Server\n")
+	output.WriteString("kind optionEditorScopeKind\n")
+	output.WriteString("session Session\n")
+	output.WriteString("}\n\n")
+	output.WriteString("// EditOptions returns a [SessionOptionEditor] for typed session options at this stable session target.\n")
+	output.WriteString("func (s Session) EditOptions() SessionOptionEditor {\n")
+	output.WriteString("return SessionOptionEditor{server: s.server, kind: optionEditorScopeTarget, session: s}\n")
+	output.WriteString("}\n\n")
+	output.WriteString("// EditOptions returns a [SessionOptionEditor] for typed global session options.\n")
+	output.WriteString("func (s GlobalSessionScope) EditOptions() SessionOptionEditor {\n")
+	output.WriteString("return SessionOptionEditor{server: s.server, kind: optionEditorScopeGlobal}\n")
+	output.WriteString("}\n\n")
+	output.WriteString("func (e SessionOptionEditor) runtimeScope() (Server, []string, error) {\n")
+	output.WriteString("switch e.kind {\n")
+	output.WriteString("case optionEditorScopeGlobal:\n")
+	output.WriteString("if _, err := e.server.stateForUse(); err != nil {\n")
+	output.WriteString("return Server{}, nil, err\n")
+	output.WriteString("}\n")
+	output.WriteString("return e.server, []string{\"-g\"}, nil\n")
+	output.WriteString("case optionEditorScopeTarget:\n")
+	output.WriteString("return sessionOptionRuntimeScope(e.session)\n")
+	output.WriteString("default:\n")
+	output.WriteString("return Server{}, nil, errUninitializedOptionEditor(\"session\")\n")
+	output.WriteString("}\n")
+	output.WriteString("}\n\n")
+
+	output.WriteString("// WindowOptionEditor sets typed window-scope options without refreshing existing models.\n")
+	output.WriteString("// Obtain it with [Window.EditOptions] or [GlobalWindowScope.EditOptions].\n")
+	output.WriteString("// Its zero value is invalid and returns an error on mutation.\n")
+	output.WriteString("type WindowOptionEditor struct {\n")
+	output.WriteString("server Server\n")
+	output.WriteString("kind optionEditorScopeKind\n")
+	output.WriteString("window Window\n")
+	output.WriteString("}\n\n")
+	output.WriteString("// EditOptions returns a [WindowOptionEditor] for typed window options at this exact window target.\n")
+	output.WriteString("func (w Window) EditOptions() WindowOptionEditor {\n")
+	output.WriteString("return WindowOptionEditor{server: w.server, kind: optionEditorScopeTarget, window: w}\n")
+	output.WriteString("}\n\n")
+	output.WriteString("// EditOptions returns a [WindowOptionEditor] for typed global window options.\n")
+	output.WriteString("func (s GlobalWindowScope) EditOptions() WindowOptionEditor {\n")
+	output.WriteString("return WindowOptionEditor{server: s.server, kind: optionEditorScopeGlobal}\n")
+	output.WriteString("}\n\n")
+	output.WriteString("func (e WindowOptionEditor) runtimeScope() (Server, []string, error) {\n")
+	output.WriteString("switch e.kind {\n")
+	output.WriteString("case optionEditorScopeGlobal:\n")
+	output.WriteString("if _, err := e.server.stateForUse(); err != nil {\n")
+	output.WriteString("return Server{}, nil, err\n")
+	output.WriteString("}\n")
+	output.WriteString("return e.server, []string{\"-g\", \"-w\"}, nil\n")
+	output.WriteString("case optionEditorScopeTarget:\n")
+	output.WriteString("return windowOptionRuntimeScope(e.window)\n")
+	output.WriteString("default:\n")
+	output.WriteString("return Server{}, nil, errUninitializedOptionEditor(\"window\")\n")
+	output.WriteString("}\n")
+	output.WriteString("}\n\n")
+
+	output.WriteString("// PaneOptionEditor sets typed pane-scope options without refreshing existing models.\n")
+	output.WriteString("// Obtain it with [Pane.EditOptions].\n")
+	output.WriteString("// Its zero value is invalid and returns an error on mutation.\n")
+	output.WriteString("type PaneOptionEditor struct {\n")
+	output.WriteString("server Server\n")
+	output.WriteString("kind optionEditorScopeKind\n")
+	output.WriteString("pane Pane\n")
+	output.WriteString("}\n\n")
+	output.WriteString("// EditOptions returns a [PaneOptionEditor] for typed pane options at this exact pane target.\n")
+	output.WriteString("func (p Pane) EditOptions() PaneOptionEditor {\n")
+	output.WriteString("return PaneOptionEditor{server: p.server, kind: optionEditorScopeTarget, pane: p}\n")
+	output.WriteString("}\n\n")
+	output.WriteString("func (e PaneOptionEditor) runtimeScope() (Server, []string, error) {\n")
+	output.WriteString("switch e.kind {\n")
+	output.WriteString("case optionEditorScopeTarget:\n")
+	output.WriteString("return paneOptionRuntimeScope(e.pane)\n")
+	output.WriteString("default:\n")
+	output.WriteString("return Server{}, nil, errUninitializedOptionEditor(\"pane\")\n")
+	output.WriteString("}\n")
+	output.WriteString("}\n\n")
+}
+
+func setterScope(receiver string) string {
+	return map[string]string{
+		"ServerOptionEditor":  "server",
+		"SessionOptionEditor": "session",
+		"WindowOptionEditor":  "window",
+		"PaneOptionEditor":    "pane",
+	}[receiver]
 }
 
 func writeScalarSetter(output *bytes.Buffer, entry entrySpec, receiver string) {
 	method := setterName(entry)
-	receiverName := setterReceiverName(receiver)
-	scope := map[string]string{
-		"Server": "server", "Session": "session", "Window": "window", "Pane": "pane",
-		"GlobalSessionScope": "session", "GlobalWindowScope": "window",
-	}[receiver]
+	scope := setterScope(receiver)
 	availability := scopeAvailability(entry, scope)
-	valuesType, valuesSource := setterValueSurface(receiver)
+	valuesType, valuesSource, unsetSource := setterValueSurface(receiver)
 	fmt.Fprintf(output, "// %s stores the %q %s option as %s%s.\n", method, entry.Name, scope, entry.GoType, availability)
-	fmt.Fprintf(output, "// Read it with [%s.%s] from %s; [%s.UnsetOption] restores inheritance or the global default.\n", valuesType, entry.GoName, valuesSource, receiver)
-	fmt.Fprintf(output, "func (%s %s) %s(ctx context.Context, value %s) error {\n", receiverName, receiver, method, entry.GoType)
-	switch receiver {
-	case "Server":
-		fmt.Fprintf(output, "server := %s\nscope := []string{\"-s\"}\n", receiverName)
-	case "GlobalSessionScope":
-		fmt.Fprintf(output, "server := %s.server\nscope := []string{\"-g\"}\n", receiverName)
-	case "GlobalWindowScope":
-		fmt.Fprintf(output, "server := %s.server\nscope := []string{\"-g\", \"-w\"}\n", receiverName)
-	case "Session":
-		fmt.Fprintf(output, "server, scope, err := sessionOptionRuntimeScope(%s)\nif err != nil { return err }\n", receiverName)
-	case "Window":
-		fmt.Fprintf(output, "server, scope, err := windowOptionRuntimeScope(%s)\nif err != nil { return err }\n", receiverName)
-	case "Pane":
-		fmt.Fprintf(output, "server, scope, err := paneOptionRuntimeScope(%s)\nif err != nil { return err }\n", receiverName)
-	}
+	fmt.Fprintf(output, "// Read it with [%s.%s] from %s; %s restores inheritance or the global default.\n", valuesType, entry.GoName, valuesSource, unsetSource)
+	fmt.Fprintf(output, "func (e %s) %s(ctx context.Context, value %s) error {\n", receiver, method, entry.GoType)
+	output.WriteString("server, scope, err := e.runtimeScope()\nif err != nil { return err }\n")
 	encoded := "value"
 	switch entry.GoType {
 	case "bool":
@@ -1203,31 +1289,14 @@ func writeScalarSetter(output *bytes.Buffer, entry entrySpec, receiver string) {
 
 func writeArraySetter(output *bytes.Buffer, entry entrySpec, receiver string) {
 	method := setterName(entry)
-	receiverName := setterReceiverName(receiver)
-	scope := map[string]string{
-		"Server": "server", "Session": "session", "Window": "window", "Pane": "pane",
-		"GlobalSessionScope": "session", "GlobalWindowScope": "window",
-	}[receiver]
+	scope := setterScope(receiver)
 	availability := scopeAvailability(entry, scope)
-	valuesType, valuesSource := setterValueSurface(receiver)
+	valuesType, valuesSource, unsetSource := setterValueSurface(receiver)
 	fmt.Fprintf(output, "// %s replaces the complete %q %s option array with SparseArray[string], preserving holes and empty values%s.\n", method, entry.Name, scope, availability)
-	fmt.Fprintf(output, "// Read it with [%s.%s] from %s; [%s.UnsetOption] restores inheritance or the global default.\n", valuesType, entry.GoName, valuesSource, receiver)
+	fmt.Fprintf(output, "// Read it with [%s.%s] from %s; %s restores inheritance or the global default.\n", valuesType, entry.GoName, valuesSource, unsetSource)
 	output.WriteString("// Replacement is not atomic: the result reports confirmed writes, and failures stop without rollback. Serialize concurrent replacement of the same target and option.\n")
-	fmt.Fprintf(output, "func (%s %s) %s(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {\n", receiverName, receiver, method)
-	switch receiver {
-	case "Server":
-		fmt.Fprintf(output, "server := %s\nscope := []string{\"-s\"}\n", receiverName)
-	case "GlobalSessionScope":
-		fmt.Fprintf(output, "server := %s.server\nscope := []string{\"-g\"}\n", receiverName)
-	case "GlobalWindowScope":
-		fmt.Fprintf(output, "server := %s.server\nscope := []string{\"-g\", \"-w\"}\n", receiverName)
-	case "Session":
-		fmt.Fprintf(output, "server, scope, err := sessionOptionRuntimeScope(%s)\nif err != nil { return SetArrayResult{}, err }\n", receiverName)
-	case "Window":
-		fmt.Fprintf(output, "server, scope, err := windowOptionRuntimeScope(%s)\nif err != nil { return SetArrayResult{}, err }\n", receiverName)
-	case "Pane":
-		fmt.Fprintf(output, "server, scope, err := paneOptionRuntimeScope(%s)\nif err != nil { return SetArrayResult{}, err }\n", receiverName)
-	}
+	fmt.Fprintf(output, "func (e %s) %s(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {\n", receiver, method)
+	output.WriteString("server, scope, err := e.runtimeScope()\nif err != nil { return SetArrayResult{}, err }\n")
 	fmt.Fprintf(
 		output,
 		"return setTypedOptionArray(ctx, server, scope, generatedOptionScope%s, %s, value)\n}\n\n",

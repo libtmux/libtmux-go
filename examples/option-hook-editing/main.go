@@ -48,7 +48,7 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 	}
 
 	// docs:options given:ctx context.Context; session tmux.Session
-	if err := session.SetMouse(ctx, true); err != nil {
+	if err := session.EditOptions().SetMouse(ctx, true); err != nil {
 		return err
 	}
 	options, err := session.Options(ctx)
@@ -90,11 +90,12 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 	if err != nil {
 		return err
 	}
-	if _, err := session.SetStatusFormat(ctx, status); err != nil {
+	editor := session.EditOptions()
+	if _, err := editor.SetStatusFormat(ctx, status); err != nil {
 		return err
 	}
 
-	if err := session.SetStatus(ctx, tmux.StatusOn); err != nil {
+	if err := editor.SetStatus(ctx, tmux.StatusOn); err != nil {
 		return err
 	}
 	if err := session.SetHook(

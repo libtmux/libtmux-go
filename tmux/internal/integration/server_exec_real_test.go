@@ -150,7 +150,7 @@ case "$*" in *'kill -s KILL --'*) ;; *) exec /bin/sh "$@" ;; esac
 	if err := os.WriteFile(shell, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := session.SetDefaultShell(ctx, shell); err != nil {
+	if err := session.EditOptions().SetDefaultShell(ctx, shell); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {

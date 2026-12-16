@@ -40,6 +40,7 @@ type fieldSpec struct {
 	Since       string     `json:"since"`
 	Kind        formatKind `json:"kind"`
 	OwnAccessor string     `json:"ownAccessor,omitempty"`
+	Direct      bool       `json:"direct,omitempty"`
 }
 
 type formatKind string
@@ -203,6 +204,12 @@ func validateFormatSpec(spec formatSpec) error {
 				)
 			}
 		}
+		if field.Direct && !eligibleAnyRecordAccessor(field) {
+			return fmt.Errorf(
+				"format field %q direct is only valid for an eligible receiver-scoped field",
+				field.Name,
+			)
+		}
 		if _, _, _, _, _, err := parseVersion(field.Since); err != nil {
 			return fmt.Errorf("format field %q: %w", field.Name, err)
 		}
@@ -223,7 +230,7 @@ func validateFormatSpec(spec formatSpec) error {
 			seenAccessors[key] = field.Name
 		}
 		for _, receiver := range accessorReceivers {
-			if !generateRecordAccessor(receiver.typeName, field) {
+			if !eligibleRecordAccessor(receiver.typeName, field) {
 				continue
 			}
 			accessor := accessorNameForReceiver(receiver.typeName, field)
@@ -421,6 +428,19 @@ func generateFormatValuesAccessor(field fieldSpec) bool {
 }
 
 func generateRecordAccessor(receiver string, field fieldSpec) bool {
+	return field.Direct && eligibleRecordAccessor(receiver, field)
+}
+
+func eligibleAnyRecordAccessor(field fieldSpec) bool {
+	for _, receiver := range accessorReceivers {
+		if eligibleRecordAccessor(receiver.typeName, field) {
+			return true
+		}
+	}
+	return false
+}
+
+func eligibleRecordAccessor(receiver string, field fieldSpec) bool {
 	if field.Scope != strings.ToLower(receiver) {
 		return false
 	}

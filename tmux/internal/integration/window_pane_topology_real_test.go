@@ -41,14 +41,14 @@ func TestWindowPaneSelectionAndRotationAgainstRealTmux(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Pane.Select(mark) error = %v", err)
 	}
-	if marked, _ := second.Marked(); !marked {
+	if marked, _ := second.Formats().PaneMarked(); !marked {
 		t.Fatal("marked pane = false, want true")
 	}
 	second, err = second.Select(ctx, tmux.PaneSelectRequest{Input: tmux.PaneInputDisable})
 	if err != nil {
 		t.Fatalf("Pane.Select(disable) error = %v", err)
 	}
-	if inputOff, _ := second.InputOff(); !inputOff {
+	if inputOff, _ := second.Formats().PaneInputOff(); !inputOff {
 		t.Fatal("pane input off = false, want true")
 	}
 	second, err = second.Select(ctx, tmux.PaneSelectRequest{Mark: tmux.PaneMarkClear})
@@ -59,7 +59,7 @@ func TestWindowPaneSelectionAndRotationAgainstRealTmux(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Pane.Select(enable) error = %v", err)
 	}
-	if inputOff, _ := second.InputOff(); inputOff {
+	if inputOff, _ := second.Formats().PaneInputOff(); inputOff {
 		t.Fatal("pane input off = true, want false")
 	}
 

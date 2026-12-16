@@ -419,7 +419,7 @@ or what it looks like. Everything else returns only an error.
 
 ## Options and hooks
 
-### [`Session.SetMouse`][tmux-session-setmouse]: set an option, then read it back
+### [`SessionOptionEditor.SetMouse`][tmux-sessionoptioneditor-setmouse]: set an option, then read it back
 
 Every tmux option and hook has a [typed accessor][topic-options-and-hooks]. The
 tmux name maps to the Go name by one rule, given under "Naming and call shapes"
@@ -481,7 +481,7 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		return err
 	}
 
-	if err := session.SetMouse(ctx, true); err != nil {
+	if err := session.EditOptions().SetMouse(ctx, true); err != nil {
 		return err
 	}
 	options, err := session.Options(ctx)
@@ -520,11 +520,12 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 	if err != nil {
 		return err
 	}
-	if _, err := session.SetStatusFormat(ctx, status); err != nil {
+	editor := session.EditOptions()
+	if _, err := editor.SetStatusFormat(ctx, status); err != nil {
 		return err
 	}
 
-	if err := session.SetStatus(ctx, tmux.StatusOn); err != nil {
+	if err := editor.SetStatus(ctx, tmux.StatusOn); err != nil {
 		return err
 	}
 	if err := session.SetHook(
@@ -566,7 +567,7 @@ This block is a fragment of it:
 
 ```go
 // Given: ctx context.Context; session tmux.Session
-if err := session.SetMouse(ctx, true); err != nil {
+if err := session.EditOptions().SetMouse(ctx, true); err != nil {
 	return err
 }
 options, err := session.Options(ctx)
@@ -924,7 +925,7 @@ $ go doc github.com/libtmux/libtmux-go/tmux
 [tmux-session-runprogram]: https://libtmux.org/en/go/latest/reference/tmux-session-runprogram/
 [tmux-server-capability]: https://libtmux.org/en/go/latest/reference/tmux-server-capability/
 [tmux-session-searchwindows]: https://libtmux.org/en/go/latest/reference/tmux-session-searchwindows/
-[tmux-session-setmouse]: https://libtmux.org/en/go/latest/reference/tmux-session-setmouse/
+[tmux-sessionoptioneditor-setmouse]: https://libtmux.org/en/go/latest/reference/tmux-sessionoptioneditor-setmouse/
 [tmux-session-setoption]: https://libtmux.org/en/go/latest/reference/tmux-session-setoption/
 [tmux-session-windows]: https://libtmux.org/en/go/latest/reference/tmux-session-windows/
 [tmux-session]: https://libtmux.org/en/go/latest/reference/tmux-session/

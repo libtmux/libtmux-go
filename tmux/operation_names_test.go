@@ -210,3 +210,42 @@ func TestGoSurfaceDropsReceiverNounFromOperationNames(t *testing.T) {
 		}
 	}
 }
+
+// TestPrimaryModelMethodSurfaceBudget enforces the surface partitioning cut
+// across the four primary receivers (down from 623 prior to v0.2.0) and
+// verifies that full format coverage remains available on FormatValues.
+func TestPrimaryModelMethodSurfaceBudget(t *testing.T) {
+	t.Parallel()
+	const primaryMethodBudget = 311
+
+	surface := memberSurface(t)
+	counts := map[string]int{}
+	formatValuesMethods := 0
+	for symbol, member := range surface {
+		if !member.exported {
+			continue
+		}
+		parts := strings.Split(symbol, ".")
+		if len(parts) != 3 {
+			continue
+		}
+		if parts[1] == "FormatValues" {
+			formatValuesMethods++
+			continue
+		}
+		switch parts[1] {
+		case "Server", "Session", "Window", "Pane":
+			counts[parts[1]]++
+		}
+	}
+	total := counts["Server"] + counts["Session"] + counts["Window"] + counts["Pane"]
+	if total == 0 || total > primaryMethodBudget {
+		t.Fatalf(
+			"primary model exported methods = %d (Server=%d Session=%d Window=%d Pane=%d), want 1..%d",
+			total, counts["Server"], counts["Session"], counts["Window"], counts["Pane"], primaryMethodBudget,
+		)
+	}
+	if formatValuesMethods < 195 {
+		t.Fatalf("FormatValues exported methods = %d, want at least 195", formatValuesMethods)
+	}
+}

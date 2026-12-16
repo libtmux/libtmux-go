@@ -279,7 +279,7 @@ func TestFormatValuesAccessorsPreserveEmptyAndAbsent(t *testing.T) {
 	if raw, ok := got.Formats().Raw("pane_title"); !ok || raw != "" {
 		t.Fatalf("Raw(pane_title) = %q, %t, want empty present value", raw, ok)
 	}
-	if flag, ok := got.BracketPasteFlag(); !ok || !flag {
+	if flag, ok := got.Formats().BracketPasteFlag(); !ok || !flag {
 		t.Fatalf("BracketPasteFlag() = %t, %t, want true, true", flag, ok)
 	}
 	if value, ok := got.Formats().WindowName(); ok || value != "" {
@@ -474,8 +474,8 @@ func TestProjectedFormatAccessorsPreserveDanglingIDs(t *testing.T) {
 	assertProjectedFormatValue(t, "Client.Formats.SessionID", client.Formats().SessionID, "$94")
 	assertProjectedFormatValue(t, "Client.Formats.WindowID", client.Formats().WindowID, "@95")
 	assertProjectedFormatValue(t, "Client.Formats.PaneID", client.Formats().PaneID, "%96")
-	if value, ok := client.TermFeatures(); ok || value != "" {
-		t.Fatalf("TermFeatures() = %q, %t, want empty invalid typed value", value, ok)
+	if value, ok := client.Formats().ClientTermFeatures(); ok || value != "" {
+		t.Fatalf("ClientTermFeatures() = %q, %t, want empty invalid typed value", value, ok)
 	}
 	if value, ok := client.Formats().Raw("client_termfeatures"); !ok || value != "" {
 		t.Fatalf("Client.Formats().Raw(client_termfeatures) = %q, %t, want empty present value", value, ok)

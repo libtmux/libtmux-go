@@ -99,10 +99,10 @@ func TestSnapshotMatchesLinkedRealTmuxGraph(t *testing.T) {
 	if title, ok := firstPanes[0].Title(); !ok || title != paneTitle {
 		t.Fatalf("Title() = (%q, %t), want (%q, true)", title, ok, paneTitle)
 	}
-	if alternate, ok := firstPanes[0].AlternateOn(); !ok {
+	if alternate, ok := firstPanes[0].Formats().AlternateOn(); !ok {
 		t.Fatalf("AlternateOn() = (%t, %t), want a present boolean", alternate, ok)
 	}
-	if mouseUTF8, ok := firstPanes[0].MouseUTF8Flag(); !ok {
+	if mouseUTF8, ok := firstPanes[0].Formats().MouseUTF8Flag(); !ok {
 		t.Fatalf("MouseUTF8Flag() = (%t, %t), want a present boolean", mouseUTF8, ok)
 	}
 }
@@ -322,7 +322,7 @@ func TestPaneFormatsReportLastOutputTime(t *testing.T) {
 	if got != want || ok != (want != "") {
 		t.Fatalf("pane_last_output_time = (%q, %t), native tmux returned %q", got, ok, want)
 	}
-	stamp, present := pane.LastOutputTime()
+	stamp, present := pane.Formats().PaneLastOutputTime()
 	if present != ok || (present && strconv.FormatInt(stamp.Unix(), 10) != want) {
 		t.Fatalf("LastOutputTime() = (%v, %t), native tmux returned %q", stamp, present, want)
 	}

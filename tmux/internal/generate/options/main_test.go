@@ -154,12 +154,13 @@ func TestGeneratedOptionDocumentationIsCallerComplete(t *testing.T) {
 			if want := []string{"context.Context", entry.GoType}; !slices.Equal(signature.parameterTypes, want) {
 				t.Errorf("%s parameter types = %v, want %v", key, signature.parameterTypes, want)
 			}
-			valuesType, valuesSource := setterValueSurface(receiver)
+			valuesType, valuesSource, unsetSource := setterValueSurface(receiver)
 			wants := []string{
 				strconv.Quote(entry.Name),
 				entry.GoType,
 				"[" + valuesType + "." + entry.GoName + "]",
 				valuesSource,
+				unsetSource,
 			}
 			if since := variantsForScope(entry, scope)[0].Since; since != "" {
 				wants = append(wants, "tmux "+since)
@@ -183,8 +184,8 @@ func TestGeneratedOptionDocumentationIsCallerComplete(t *testing.T) {
 		wants  []string
 	}{
 		{method: "SessionHookValues.AfterQueue", wants: []string{"before tmux 3.8"}},
-		{method: "Session.SetDisplayPanesTime", wants: []string{"before tmux 3.8"}},
-		{method: "Window.SetDisplayPanesTime", wants: []string{"tmux 3.8 or later"}},
+		{method: "SessionOptionEditor.SetDisplayPanesTime", wants: []string{"before tmux 3.8"}},
+		{method: "WindowOptionEditor.SetDisplayPanesTime", wants: []string{"tmux 3.8 or later"}},
 		{method: "WindowHookValues.PaneCreated", wants: []string{"since tmux 3.8"}},
 		{method: "PaneOptionValues.PaneActiveBorderStyle", wants: []string{"tmux 3.7", "style option"}},
 		{method: "PaneOptionValues.PaneBorderFormat", wants: []string{"STRING"}},
@@ -265,13 +266,6 @@ func TestGeneratedOptionDocumentationIsCallerComplete(t *testing.T) {
 			t.Errorf("%s documentation omits empty-tail semantics: %s", constant, doc)
 		}
 	}
-}
-
-func setterScope(receiver string) string {
-	return map[string]string{
-		"Server": "server", "Session": "session", "Window": "window", "Pane": "pane",
-		"GlobalSessionScope": "session", "GlobalWindowScope": "window",
-	}[receiver]
 }
 
 func TestGeneratedNotificationGrammarRendersLiteralMetavariables(t *testing.T) {
@@ -549,6 +543,20 @@ func TestGenerateOptionsIsDeterministicAndEmitsConcreteSurfaces(t *testing.T) {
 		"result.windowLinked = optionValueFromDecoded(value.sparseStringValue, value.origin)",
 		"func newWindowHookValues(values []decodedOptionValue) WindowHookValues",
 		"func newPaneHookValues(values []decodedOptionValue) PaneHookValues",
+		"type ServerOptionEditor struct",
+		"type SessionOptionEditor struct",
+		"type WindowOptionEditor struct",
+		"type PaneOptionEditor struct",
+		"func (s Server) EditOptions() ServerOptionEditor",
+		"func (s Session) EditOptions() SessionOptionEditor",
+		"func (s GlobalSessionScope) EditOptions() SessionOptionEditor",
+		"func (w Window) EditOptions() WindowOptionEditor",
+		"func (s GlobalWindowScope) EditOptions() WindowOptionEditor",
+		"func (p Pane) EditOptions() PaneOptionEditor",
+		"func (e ServerOptionEditor) SetCommandAlias(ctx context.Context, value SparseArray[string]) (SetArrayResult, error)",
+		"func (e SessionOptionEditor) SetStatusStyle(ctx context.Context, value string) error",
+		"func (e WindowOptionEditor) SetAllowPassthrough(ctx context.Context, value AllowPassthrough) error",
+		"func (e PaneOptionEditor) SetAllowPassthrough(ctx context.Context, value AllowPassthrough) error",
 		"var generatedOptionDefinitions = [...]generatedOptionDefinition",
 		"var generatedHookDefinitions = [...]generatedOptionDefinition",
 		"valueKind: generatedOptionValueKindString",
@@ -634,16 +642,12 @@ func TestGeneratedChoiceAndSetterInventory(t *testing.T) {
 			if isOptionSetterReceiver(receiver.Name) &&
 				strings.HasPrefix(declaration.Name.Name, "Set") &&
 				declaration.Name.Name != "SetOption" {
-				wantReceiverName := map[string]string{
-					"Server": "s", "Session": "s", "Window": "w", "Pane": "p",
-					"GlobalSessionScope": "s", "GlobalWindowScope": "s",
-				}[receiver.Name]
-				if got := declaration.Recv.List[0].Names[0].Name; got != wantReceiverName {
+				if got := declaration.Recv.List[0].Names[0].Name; got != "e" {
 					t.Errorf(
 						"generated %s receiver name = %q, want %q",
 						key,
 						got,
-						wantReceiverName,
+						"e",
 					)
 				}
 				setters := scalarSetters
@@ -672,8 +676,8 @@ func TestGeneratedChoiceAndSetterInventory(t *testing.T) {
 	for _, receiverSet := range scalarSetters {
 		setterCount += len(receiverSet)
 	}
-	if setterCount != 335 {
-		t.Errorf("generated scalar setters = %d, want 335", setterCount)
+	if setterCount != 199 {
+		t.Errorf("generated scalar setters = %d, want 199", setterCount)
 	}
 	arrayDefinitionCount := 0
 	arrayDefinitionScopePairs := 0
@@ -700,25 +704,22 @@ func TestGeneratedChoiceAndSetterInventory(t *testing.T) {
 	for _, receiverSet := range arraySetters {
 		arraySetterCount += len(receiverSet)
 	}
-	if arraySetterCount != 12 {
-		t.Errorf("generated array setters = %d, want 12", arraySetterCount)
+	if arraySetterCount != 9 {
+		t.Errorf("generated array setters = %d, want 9", arraySetterCount)
 	}
-	if setterCount+arraySetterCount != 347 {
-		t.Errorf("generated setters = %d, want 347", setterCount+arraySetterCount)
+	if setterCount+arraySetterCount != 208 {
+		t.Errorf("generated setters = %d, want 208", setterCount+arraySetterCount)
 	}
 	wantArraySetterOrder := []string{
-		"Server.SetCodepointWidths",
-		"Server.SetCommandAlias",
-		"Window.SetPaneColours",
-		"GlobalWindowScope.SetPaneColours",
-		"Pane.SetPaneColours",
-		"Session.SetStatusFormat",
-		"GlobalSessionScope.SetStatusFormat",
-		"Server.SetTerminalFeatures",
-		"Server.SetTerminalOverrides",
-		"Session.SetUpdateEnvironment",
-		"GlobalSessionScope.SetUpdateEnvironment",
-		"Server.SetUserKeys",
+		"ServerOptionEditor.SetCodepointWidths",
+		"ServerOptionEditor.SetCommandAlias",
+		"WindowOptionEditor.SetPaneColours",
+		"PaneOptionEditor.SetPaneColours",
+		"SessionOptionEditor.SetStatusFormat",
+		"ServerOptionEditor.SetTerminalFeatures",
+		"ServerOptionEditor.SetTerminalOverrides",
+		"SessionOptionEditor.SetUpdateEnvironment",
+		"ServerOptionEditor.SetUserKeys",
 	}
 	if !slices.Equal(arraySetterOrder, wantArraySetterOrder) {
 		t.Errorf("generated array setter order = %v, want %v", arraySetterOrder, wantArraySetterOrder)
@@ -736,7 +737,11 @@ func TestGeneratedChoiceAndSetterInventory(t *testing.T) {
 			t.Errorf("generated output contains stuttering setter %s", forbidden)
 		}
 	}
-	for _, want := range []string{"Server.SetClipboard", "Session.SetTitles", "Session.SetTitlesString"} {
+	for _, want := range []string{
+		"ServerOptionEditor.SetClipboard",
+		"SessionOptionEditor.SetTitles",
+		"SessionOptionEditor.SetTitlesString",
+	} {
 		if !methods[want] {
 			t.Errorf("generated output is missing %s", want)
 		}
@@ -746,7 +751,7 @@ func TestGeneratedChoiceAndSetterInventory(t *testing.T) {
 		if strings.HasPrefix(entry.GoName, "Set") {
 			setterName = entry.GoName
 		}
-		for _, receiver := range []string{"Server", "Session", "Window", "Pane", "GlobalSessionScope", "GlobalWindowScope"} {
+		for _, receiver := range []string{"ServerOptionEditor", "SessionOptionEditor", "WindowOptionEditor", "PaneOptionEditor"} {
 			want := optionEntrySupportsSetterReceiver(entry, receiver)
 			if entry.Array {
 				if got := arraySetters[receiver][setterName]; got != want {
@@ -763,8 +768,7 @@ func TestGeneratedChoiceAndSetterInventory(t *testing.T) {
 
 func isOptionSetterReceiver(receiver string) bool {
 	return slices.Contains([]string{
-		"Server", "Session", "Window", "Pane",
-		"GlobalSessionScope", "GlobalWindowScope",
+		"ServerOptionEditor", "SessionOptionEditor", "WindowOptionEditor", "PaneOptionEditor",
 	}, receiver)
 }
 
@@ -788,11 +792,7 @@ func isArraySetterSignature(declaration *ast.FuncDecl) bool {
 }
 
 func optionEntrySupportsSetterReceiver(entry entrySpec, receiver string) bool {
-	scope := map[string]string{
-		"Server": "server", "Session": "session", "Window": "window",
-		"Pane": "pane", "GlobalSessionScope": "session",
-		"GlobalWindowScope": "window",
-	}[receiver]
+	scope := setterScope(receiver)
 	for _, variant := range entry.Variants {
 		if slices.Contains(variant.Scopes, scope) {
 			return true
@@ -938,25 +938,17 @@ func TestValidateOptionSpecRejectsInvalidContracts(t *testing.T) {
 func TestScalarSetterCollisionReservationsMatchExistingReceivers(t *testing.T) {
 	t.Parallel()
 
-	for _, name := range []string{"Height", "Width"} {
-		paneEntry := entrySpec{
-			Name:   strings.ToLower(name),
-			GoName: name,
+	for _, scope := range []string{"server", "session", "window", "pane"} {
+		reservedEntry := entrySpec{
+			Name:   "option",
+			GoName: "Option",
 			GoType: "bool",
 			Variants: []variantSpec{{
-				Since: "3.2a", TmuxKind: "FLAG", Scopes: []string{"pane"},
+				Since: "3.2a", TmuxKind: "FLAG", Scopes: []string{scope},
 			}},
 		}
-		if err := validateSetterMethods([]entrySpec{paneEntry}); err == nil {
-			t.Errorf("Pane.Set%s collision was accepted", name)
-		}
-
-		windowEntry := paneEntry
-		windowEntry.Variants = []variantSpec{{
-			Since: "3.2a", TmuxKind: "FLAG", Scopes: []string{"window"},
-		}}
-		if err := validateSetterMethods([]entrySpec{windowEntry}); err != nil {
-			t.Errorf("Window.Set%s candidate was rejected: %v", name, err)
+		if err := validateSetterMethods([]entrySpec{reservedEntry}); err == nil {
+			t.Errorf("%s SetOption collision was accepted", scope)
 		}
 	}
 }
@@ -971,7 +963,7 @@ func TestSetterCollisionValidationIncludesArrays(t *testing.T) {
 		}},
 	}
 	if err := validateSetterMethods([]entrySpec{arrayEntry}); err == nil {
-		t.Fatal("Server.SetOption array collision was accepted")
+		t.Fatal("ServerOptionEditor.SetOption array collision was accepted")
 	}
 
 	arrayEntry.Name = "command-alias"
@@ -983,7 +975,7 @@ func TestSetterCollisionValidationIncludesArrays(t *testing.T) {
 		}},
 	}
 	if err := validateSetterMethods([]entrySpec{arrayEntry, scalarEntry}); err == nil {
-		t.Fatal("scalar and array Server.SetCommandAlias collision was accepted")
+		t.Fatal("scalar and array ServerOptionEditor.SetCommandAlias collision was accepted")
 	}
 }
 

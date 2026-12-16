@@ -60,19 +60,10 @@ func (name ClientName) String() string { return string(name) }
 // where [FormatValues.Raw] tells an absent field from a present empty one.
 //
 //   - Name and time: [Session.Name], [Session.Path], [Session.Created],
-//     [Session.Activity], [Session.LastAttached]
-//   - Attached clients: [Session.Attached], [Session.AttachedList],
-//     [Session.ManyAttached]
-//   - Group: [Session.Group], [Session.Grouped], [Session.GroupSize],
-//     [Session.GroupAttached], [Session.GroupAttachedList],
-//     [Session.GroupList], [Session.GroupManyAttached]
-//   - Windows: [Session.WindowCount], [Session.ActiveWindowIndex],
-//     [Session.LastWindowIndex]
-//   - Alerts: [Session.Alert], [Session.Alerts], [Session.ActivityFlag],
-//     [Session.BellFlag], [Session.SilenceFlag]
-//   - Other: [Session.Active], [Session.Marked], [Session.Stack],
-//     [Session.Format]
-//   - Raw: [Session.Formats]
+//     [Session.Activity]
+//   - Attached and state: [Session.Attached], [Session.WindowCount],
+//     [Session.Active]
+//   - All formats and raw expansions: [Session.Formats] ([FormatValues])
 //   - Snapshot memory: [Session.WithoutSnapshot]
 //
 // # Windows and panes
@@ -137,8 +128,9 @@ func (name ClientName) String() string { return string(name) }
 //   - Read options: [Session.Options], [Session.RawOption]
 //   - Write options: [Session.SetOption], [Session.AppendOption],
 //     [Session.UnsetOption]
-//   - Typed setters, for example: [Session.SetMouse], [Session.SetStatus],
-//     [Session.SetHistoryLimit]
+//   - Typed editor: [Session.EditOptions] returning [SessionOptionEditor], for
+//     example: [SessionOptionEditor.SetMouse], [SessionOptionEditor.SetStatus],
+//     [SessionOptionEditor.SetHistoryLimit]
 //   - Read hooks: [Session.Hooks], [Session.RawHook]
 //   - Write hooks: [Session.SetHook], [Session.SetHooks], [Session.AppendHook],
 //     [Session.UnsetHook], [Session.RunHook]
@@ -253,10 +245,10 @@ func (s Session) Panes() ([]Pane, bool) {
 //   - Identity: [Window.ID], [Window.Index], [Window.SessionID],
 //     [Window.Server], [Window.Ref], [Window.Equal], [Window.String]
 //   - Name and state: [Window.Name], [Window.Active], [Window.Flags],
-//     [Window.Layout], [Window.ZoomedFlag], [Window.PaneCount]
+//     [Window.Layout], [Window.ZoomedFlag], [Window.PaneCount],
+//     [Window.Linked]
 //   - Size: [Window.Width], [Window.Height]
-//   - Alerts: [Window.ActivityFlag], [Window.BellFlag], [Window.SilenceFlag]
-//   - Raw: [Window.Formats]
+//   - All formats and raw expansions: [Window.Formats] ([FormatValues])
 //   - Live and snapshot: [Window.Refresh], [Window.WithoutSnapshot]
 //
 // # Panes and sessions
@@ -337,8 +329,9 @@ func (s Session) Panes() ([]Pane, bool) {
 //   - Read options: [Window.Options], [Window.RawOption]
 //   - Write by name: [Window.SetOption], [Window.AppendOption],
 //     [Window.UnsetOption]
-//   - Typed setters, for example: [Window.SetAutomaticRename],
-//     [Window.SetSynchronizePanes], [Window.SetMainPaneWidth]
+//   - Typed editor: [Window.EditOptions] returning [WindowOptionEditor], for
+//     example: [WindowOptionEditor.SetAutomaticRename],
+//     [WindowOptionEditor.SetSynchronizePanes], [WindowOptionEditor.SetMainPaneWidth]
 //   - Read hooks: [Window.Hooks], [Window.RawHook]
 //   - Write hooks: [Window.SetHook], [Window.SetHooks], [Window.AppendHook],
 //     [Window.UnsetHook], [Window.RunHook]
@@ -437,16 +430,12 @@ func (w Window) Panes() ([]Pane, bool) {
 //   - Identity: [Pane.ID], [Pane.Index], [Pane.SessionID], [Pane.WindowID],
 //     [Pane.WindowIndex], [Pane.Server], [Pane.Ref], [Pane.Equal],
 //     [Pane.String]
-//   - Process: [Pane.CurrentCommand], [Pane.CurrentPath], [Pane.ProcessPID],
-//     [Pane.TTY], [Pane.StartCommand]
-//   - Dead panes: [Pane.Dead], [Pane.DeadStatus], [Pane.DeadSignal],
-//     [Pane.DeadTime]
-//   - Geometry: [Pane.Width], [Pane.Height], [Pane.Left], [Pane.Top],
-//     [Pane.Right], [Pane.Bottom]
-//   - State: [Pane.Active], [Pane.Title], [Pane.InMode], [Pane.Marked],
-//     [Pane.ZoomedFlag]
-//   - Cursor: [Pane.CursorX], [Pane.CursorY]
-//   - Raw: [Pane.Formats]
+//   - Process: [Pane.CurrentCommand], [Pane.CurrentPath], [Pane.StartCommand],
+//     [Pane.StartPath], [Pane.ProcessPID], [Pane.TTY]
+//   - Dead panes: [Pane.Dead], [Pane.DeadStatus], [Pane.DeadSignal]
+//   - Geometry: [Pane.Width], [Pane.Height]
+//   - State: [Pane.Active], [Pane.Title], [Pane.InMode]
+//   - All formats and raw expansions: [Pane.Formats] ([FormatValues])
 //   - Live and snapshot: [Pane.Refresh], [Pane.WithoutSnapshot]
 //
 // # Window and session
@@ -537,8 +526,9 @@ func (w Window) Panes() ([]Pane, bool) {
 //
 //   - Read options: [Pane.Options], [Pane.RawOption]
 //   - Write by name: [Pane.SetOption], [Pane.AppendOption], [Pane.UnsetOption]
-//   - Typed setters, for example: [Pane.SetWindowStyle],
-//     [Pane.SetSynchronizePanes], [Pane.SetRemainOnExit]
+//   - Typed editor: [Pane.EditOptions] returning [PaneOptionEditor], for
+//     example: [PaneOptionEditor.SetWindowStyle],
+//     [PaneOptionEditor.SetSynchronizePanes], [PaneOptionEditor.SetRemainOnExit]
 //   - Read hooks: [Pane.Hooks], [Pane.RawHook]
 //   - Write hooks: [Pane.SetHook], [Pane.SetHooks], [Pane.AppendHook],
 //     [Pane.UnsetHook], [Pane.RunHook]

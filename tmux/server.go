@@ -130,10 +130,11 @@ import (
 //   - Read: [Server.Options], [Server.RawOption]
 //   - Write by name: [Server.SetOption], [Server.AppendOption],
 //     [Server.UnsetOption]
-//   - Typed setters, for example: [Server.SetEscapeTime],
-//     [Server.SetExitEmpty], [Server.SetBufferLimit]
-//   - Array setters, for example: [Server.SetCommandAlias],
-//     [Server.SetTerminalFeatures]
+//   - Typed editor: [Server.EditOptions] returning [ServerOptionEditor], for
+//     example: [ServerOptionEditor.SetEscapeTime],
+//     [ServerOptionEditor.SetExitEmpty], [ServerOptionEditor.SetBufferLimit]
+//   - Array setters, for example: [ServerOptionEditor.SetCommandAlias],
+//     [ServerOptionEditor.SetTerminalFeatures]
 //   - Scopes: [Server.GlobalSessionScope], [Server.GlobalWindowScope]
 //   - Session-scope hooks: [GlobalSessionScope.Hooks],
 //     [GlobalSessionScope.SetHook], [GlobalSessionScope.AppendHook],

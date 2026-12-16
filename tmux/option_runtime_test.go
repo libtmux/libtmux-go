@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/libtmux/libtmux-go/tmux/internal/tmuxcmd"
 )
@@ -1149,22 +1150,22 @@ func TestTypedScalarOptionSettersEncodeEveryValueKindAndScope(t *testing.T) {
 		run  func(Server, Session, Window, Pane) error
 	}{
 		{name: "server number", want: []string{"set-option", "-s", "--", "buffer-limit", "-12"}, run: func(server Server, _ Session, _ Window, _ Pane) error {
-			return server.SetBufferLimit(context.Background(), -12)
+			return server.EditOptions().SetBufferLimit(context.Background(), -12)
 		}},
 		{name: "session bool", want: []string{"set-option", "-t", "$7", "--", "mouse", "on"}, run: func(_ Server, session Session, _ Window, _ Pane) error {
-			return session.SetMouse(context.Background(), true)
+			return session.EditOptions().SetMouse(context.Background(), true)
 		}},
 		{name: "window string", want: []string{"set-option", "-t", "@8", "-w", "--", "pane-border-format", `#{pane_id}\;`}, run: func(_ Server, _ Session, window Window, _ Pane) error {
-			return window.SetPaneBorderFormat(context.Background(), "#{pane_id};")
+			return window.EditOptions().SetPaneBorderFormat(context.Background(), "#{pane_id};")
 		}},
 		{name: "pane bool", want: []string{"set-option", "-t", "$7:.%9", "-p", "--", "synchronize-panes", "off"}, run: func(_ Server, _ Session, _ Window, pane Pane) error {
-			return pane.SetSynchronizePanes(context.Background(), false)
+			return pane.EditOptions().SetSynchronizePanes(context.Background(), false)
 		}},
 		{name: "global session string", want: []string{"set-option", "-g", "--", "status-left", `private\;`}, run: func(server Server, _ Session, _ Window, _ Pane) error {
-			return server.GlobalSessionScope().SetStatusLeft(context.Background(), "private;")
+			return server.GlobalSessionScope().EditOptions().SetStatusLeft(context.Background(), "private;")
 		}},
 		{name: "global window choice", want: []string{"set-option", "-g", "-w", "--", "mode-keys", "vi"}, run: func(server Server, _ Session, _ Window, _ Pane) error {
-			return server.GlobalWindowScope().SetModeKeys(context.Background(), ModeKeysVi)
+			return server.GlobalWindowScope().EditOptions().SetModeKeys(context.Background(), ModeKeysVi)
 		}},
 	}
 
@@ -1204,7 +1205,7 @@ func TestTypedArrayOptionSettersReplaceWithExactScopeArguments(t *testing.T) {
 				{"set-option", "-s", "--", "command-alias[4]", `trailing\;`},
 			},
 			run: func(server Server, _ Session, _ Window, _ Pane) (SetArrayResult, error) {
-				return server.SetCommandAlias(context.Background(), values)
+				return server.EditOptions().SetCommandAlias(context.Background(), values)
 			},
 		},
 		{
@@ -1215,7 +1216,7 @@ func TestTypedArrayOptionSettersReplaceWithExactScopeArguments(t *testing.T) {
 				{"set-option", "-g", "--", "status-format[4]", `trailing\;`},
 			},
 			run: func(server Server, _ Session, _ Window, _ Pane) (SetArrayResult, error) {
-				return server.GlobalSessionScope().SetStatusFormat(context.Background(), values)
+				return server.GlobalSessionScope().EditOptions().SetStatusFormat(context.Background(), values)
 			},
 		},
 		{
@@ -1226,7 +1227,7 @@ func TestTypedArrayOptionSettersReplaceWithExactScopeArguments(t *testing.T) {
 				{"set-option", "-t", "$7", "--", "update-environment[4]", `trailing\;`},
 			},
 			run: func(_ Server, session Session, _ Window, _ Pane) (SetArrayResult, error) {
-				return session.SetUpdateEnvironment(context.Background(), values)
+				return session.EditOptions().SetUpdateEnvironment(context.Background(), values)
 			},
 		},
 		{
@@ -1237,7 +1238,7 @@ func TestTypedArrayOptionSettersReplaceWithExactScopeArguments(t *testing.T) {
 				{"set-option", "-g", "-w", "--", "pane-colours[4]", `trailing\;`},
 			},
 			run: func(server Server, _ Session, _ Window, _ Pane) (SetArrayResult, error) {
-				return server.GlobalWindowScope().SetPaneColours(context.Background(), values)
+				return server.GlobalWindowScope().EditOptions().SetPaneColours(context.Background(), values)
 			},
 		},
 		{
@@ -1248,7 +1249,7 @@ func TestTypedArrayOptionSettersReplaceWithExactScopeArguments(t *testing.T) {
 				{"set-option", "-t", "@8", "-w", "--", "pane-colours[4]", `trailing\;`},
 			},
 			run: func(_ Server, _ Session, window Window, _ Pane) (SetArrayResult, error) {
-				return window.SetPaneColours(context.Background(), values)
+				return window.EditOptions().SetPaneColours(context.Background(), values)
 			},
 		},
 		{
@@ -1259,7 +1260,7 @@ func TestTypedArrayOptionSettersReplaceWithExactScopeArguments(t *testing.T) {
 				{"set-option", "-t", "$7:.%9", "-p", "--", "pane-colours[4]", `trailing\;`},
 			},
 			run: func(_ Server, _ Session, _ Window, pane Pane) (SetArrayResult, error) {
-				return pane.SetPaneColours(context.Background(), values)
+				return pane.EditOptions().SetPaneColours(context.Background(), values)
 			},
 		},
 	}
@@ -1293,7 +1294,7 @@ func TestTypedArrayOptionSetterReplacesWithExplicitEmptyArray(t *testing.T) {
 	t.Parallel()
 
 	runner := &versionQueueRunner{responses: []versionResponse{{}}}
-	result, err := serverWithRunner(runner).SetCommandAlias(
+	result, err := serverWithRunner(runner).EditOptions().SetCommandAlias(
 		context.Background(), SparseArray[string]{},
 	)
 	if err != nil {
@@ -1326,7 +1327,7 @@ func TestTypedArrayOptionSetterPrevalidatesEveryEntryBeforeMutation(t *testing.T
 			}},
 			want: ErrInvalidServerCommandRequest,
 			run: func(server Server, values SparseArray[string]) (SetArrayResult, error) {
-				return server.SetCodepointWidths(context.Background(), values)
+				return server.EditOptions().SetCodepointWidths(context.Background(), values)
 			},
 		},
 		{
@@ -1336,7 +1337,7 @@ func TestTypedArrayOptionSetterPrevalidatesEveryEntryBeforeMutation(t *testing.T
 			}},
 			want: ErrInvalidSparseIndex,
 			run: func(server Server, values SparseArray[string]) (SetArrayResult, error) {
-				return server.SetCommandAlias(context.Background(), values)
+				return server.EditOptions().SetCommandAlias(context.Background(), values)
 			},
 		},
 	}
@@ -1368,7 +1369,7 @@ func TestTypedArrayOptionSetterRejectsUnsupportedVersionBeforeMutation(t *testin
 	runner := &versionQueueRunner{responses: []versionResponse{{result: tmuxcmd.Result{
 		Stdout: []string{"tmux 3.5"},
 	}}}}
-	result, err := serverWithRunner(runner).SetCodepointWidths(
+	result, err := serverWithRunner(runner).EditOptions().SetCodepointWidths(
 		context.Background(), SparseArray[string]{},
 	)
 	if !errors.Is(err, ErrInvalidOption) {
@@ -1450,7 +1451,7 @@ func TestTypedArrayOptionSetterReportsCompletedPartialProgress(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			runner := &versionQueueRunner{responses: test.responses}
-			result, err := serverWithRunner(runner).SetCommandAlias(context.Background(), values)
+			result, err := serverWithRunner(runner).EditOptions().SetCommandAlias(context.Background(), values)
 			if !errors.Is(err, ErrOption) {
 				t.Fatalf("SetCommandAlias() error = %v, want ErrOption", err)
 			}
@@ -1514,7 +1515,7 @@ func TestTypedArrayOptionSetterReportsOnlyConfirmedProgressOnTransportFailure(t 
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			runner := &versionQueueRunner{responses: test.responses}
-			result, err := serverWithRunner(runner).SetCommandAlias(context.Background(), values)
+			result, err := serverWithRunner(runner).EditOptions().SetCommandAlias(context.Background(), values)
 			if !errors.Is(err, test.want) {
 				t.Fatalf("SetCommandAlias() error = %v, want %v", err, test.want)
 			}
@@ -1539,7 +1540,7 @@ func TestTypedArrayOptionSetterOwnsResultsAndFreezesInput(t *testing.T) {
 		t.Fatal(err)
 	}
 	mutationRunner := &mutatingSparseOptionRunner{values: &values}
-	result, err := serverWithRunner(mutationRunner).SetCommandAlias(context.Background(), values)
+	result, err := serverWithRunner(mutationRunner).EditOptions().SetCommandAlias(context.Background(), values)
 	if err != nil {
 		t.Fatalf("SetCommandAlias() error = %v", err)
 	}
@@ -1557,7 +1558,7 @@ func TestTypedArrayOptionSetterOwnsResultsAndFreezesInput(t *testing.T) {
 		t.Fatal(err)
 	}
 	versionMutationRunner := &mutatingSparseOptionRunner{values: &versionValues}
-	result, err = serverWithRunner(versionMutationRunner).SetCodepointWidths(
+	result, err = serverWithRunner(versionMutationRunner).EditOptions().SetCodepointWidths(
 		context.Background(), versionValues,
 	)
 	if err != nil {
@@ -1576,11 +1577,11 @@ func TestTypedArrayOptionSetterOwnsResultsAndFreezesInput(t *testing.T) {
 	}
 	runner := &versionQueueRunner{responses: []versionResponse{{}, {}, {}, {}}}
 	server := serverWithRunner(runner)
-	first, err := server.SetCommandAlias(context.Background(), freshValues)
+	first, err := server.EditOptions().SetCommandAlias(context.Background(), freshValues)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := server.SetCommandAlias(context.Background(), freshValues)
+	second, err := server.EditOptions().SetCommandAlias(context.Background(), freshValues)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1602,7 +1603,7 @@ func TestTypedArrayOptionSetterRejectsTargetAndScopeBeforeMutation(t *testing.T)
 		runner := &versionQueueRunner{}
 		result, err := (Session{
 			server: serverWithRunner(runner), sessionID: SessionID("$7\x00private"),
-		}).SetUpdateEnvironment(
+		}).EditOptions().SetUpdateEnvironment(
 			context.Background(), values,
 		)
 		if !errors.Is(err, ErrInvalidServerCommandRequest) || result.Replaced || result.AppliedIndices != nil {
@@ -1664,7 +1665,7 @@ func TestTypedChoiceSetterRejectsValuesWithoutDisclosureOrExecution(t *testing.T
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			runner := &versionQueueRunner{}
-			err := serverWithRunner(runner).SetExtendedKeys(context.Background(), test.value)
+			err := serverWithRunner(runner).EditOptions().SetExtendedKeys(context.Background(), test.value)
 			if !errors.Is(err, ErrInvalidOptionValue) || !errors.Is(err, ErrOption) {
 				t.Fatalf("SetExtendedKeys() error = %v, want ErrInvalidOptionValue and ErrOption", err)
 			}
@@ -1686,7 +1687,7 @@ func TestTypedChoiceSetterClassifiesNULBeforeUnionValidation(t *testing.T) {
 	t.Parallel()
 
 	runner := &versionQueueRunner{}
-	err := serverWithRunner(runner).SetExtendedKeys(
+	err := serverWithRunner(runner).EditOptions().SetExtendedKeys(
 		context.Background(), ExtendedKeys("private\x00value"),
 	)
 	if !errors.Is(err, ErrInvalidServerCommandRequest) || errors.Is(err, ErrInvalidOptionValue) {
@@ -1744,22 +1745,22 @@ func TestVersionVaryingChoiceSettersUseTheActiveDomain(t *testing.T) {
 		operation func(Server, Session, Window, Pane) error
 	}{
 		{name: "allow passthrough 3.4", before: "3.3", boundary: "3.4", operation: func(_ Server, _ Session, window Window, _ Pane) error {
-			return window.SetAllowPassthrough(context.Background(), AllowPassthroughAll)
+			return window.EditOptions().SetAllowPassthrough(context.Background(), AllowPassthroughAll)
 		}},
 		{name: "destroy unattached 3.4", before: "3.3", boundary: "3.4", operation: func(_ Server, session Session, _ Window, _ Pane) error {
-			return session.SetDestroyUnattached(context.Background(), DestroyUnattachedKeepLast)
+			return session.EditOptions().SetDestroyUnattached(context.Background(), DestroyUnattachedKeepLast)
 		}},
 		{name: "detach on destroy 3.4", before: "3.3", boundary: "3.4", operation: func(_ Server, session Session, _ Window, _ Pane) error {
-			return session.SetDetachOnDestroy(context.Background(), DetachOnDestroyPrevious)
+			return session.EditOptions().SetDetachOnDestroy(context.Background(), DetachOnDestroyPrevious)
 		}},
 		{name: "clock mode style 3.6", before: "3.5", boundary: "3.6", operation: func(_ Server, _ Session, window Window, _ Pane) error {
-			return window.SetClockModeStyle(context.Background(), ClockModeStyle12WithSeconds)
+			return window.EditOptions().SetClockModeStyle(context.Background(), ClockModeStyle12WithSeconds)
 		}},
 		{name: "pane border lines 3.6", before: "3.5", boundary: "3.6", operation: func(_ Server, _ Session, window Window, _ Pane) error {
-			return window.SetPaneBorderLines(context.Background(), PaneBorderLinesSpaces)
+			return window.EditOptions().SetPaneBorderLines(context.Background(), PaneBorderLinesSpaces)
 		}},
 		{name: "remain on exit 3.7", before: "3.6", boundary: "3.7", operation: func(_ Server, _ Session, _ Window, pane Pane) error {
-			return pane.SetRemainOnExit(context.Background(), RemainOnExitKey)
+			return pane.EditOptions().SetRemainOnExit(context.Background(), RemainOnExitKey)
 		}},
 	}
 
@@ -1798,7 +1799,7 @@ func TestFixedChoiceAvoidsProbeAndLaterOptionUsesCachedProbe(t *testing.T) {
 
 	fixedRunner := &versionQueueRunner{responses: []versionResponse{{result: tmuxcmd.Result{}}}}
 	_, _, window, _ := optionTestObjects(fixedRunner)
-	if err := window.SetModeKeys(context.Background(), ModeKeysVi); err != nil {
+	if err := window.EditOptions().SetModeKeys(context.Background(), ModeKeysVi); err != nil {
 		t.Fatalf("SetModeKeys() error = %v", err)
 	}
 	if fixedRunner.callCount() != 1 || slices.Equal(fixedRunner.recordedRequests()[0].Arguments, []string{"-V"}) {
@@ -1812,7 +1813,7 @@ func TestFixedChoiceAvoidsProbeAndLaterOptionUsesCachedProbe(t *testing.T) {
 	}}
 	server := serverWithRunner(laterRunner)
 	for range 2 {
-		if err := server.SetGetClipboard(context.Background(), GetClipboardBoth); err != nil {
+		if err := server.EditOptions().SetGetClipboard(context.Background(), GetClipboardBoth); err != nil {
 			t.Fatalf("SetGetClipboard() error = %v", err)
 		}
 	}
@@ -2127,5 +2128,129 @@ func TestARefusedOptionDoesNotReportAnExitStatus(t *testing.T) {
 	}
 	if !strings.Contains(message, "main-pane-height") {
 		t.Errorf("refusal does not name the option: %q", message)
+	}
+}
+
+func TestZeroValueOptionEditorsReturnExplicitErrors(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	tests := []struct {
+		name string
+		want error
+		run  func() error
+	}{
+		{
+			name: "zero ServerOptionEditor scalar",
+			want: ErrInvalidServer,
+			run: func() error {
+				return (ServerOptionEditor{}).SetEscapeTime(ctx, 10*time.Millisecond)
+			},
+		},
+		{
+			name: "zero ServerOptionEditor array",
+			want: ErrInvalidServer,
+			run: func() error {
+				_, err := (ServerOptionEditor{}).SetCommandAlias(ctx, SparseArray[string]{})
+				return err
+			},
+		},
+		{
+			name: "zero Server EditOptions",
+			want: ErrInvalidServer,
+			run: func() error {
+				return (Server{}).EditOptions().SetExitEmpty(ctx, true)
+			},
+		},
+		{
+			name: "zero SessionOptionEditor scalar",
+			want: ErrInvalidServer,
+			run: func() error {
+				return (SessionOptionEditor{}).SetMouse(ctx, true)
+			},
+		},
+		{
+			name: "zero SessionOptionEditor array",
+			want: ErrInvalidServer,
+			run: func() error {
+				_, err := (SessionOptionEditor{}).SetStatusFormat(ctx, SparseArray[string]{})
+				return err
+			},
+		},
+		{
+			name: "zero GlobalSessionScope EditOptions",
+			want: ErrInvalidServer,
+			run: func() error {
+				return (GlobalSessionScope{}).EditOptions().SetMouse(ctx, true)
+			},
+		},
+		{
+			name: "zero Session EditOptions",
+			want: ErrMissingTarget,
+			run: func() error {
+				return (Session{}).EditOptions().SetMouse(ctx, true)
+			},
+		},
+		{
+			name: "zero WindowOptionEditor scalar",
+			want: ErrInvalidServer,
+			run: func() error {
+				return (WindowOptionEditor{}).SetModeKeys(ctx, ModeKeysVi)
+			},
+		},
+		{
+			name: "zero WindowOptionEditor array",
+			want: ErrInvalidServer,
+			run: func() error {
+				_, err := (WindowOptionEditor{}).SetPaneColours(ctx, SparseArray[string]{})
+				return err
+			},
+		},
+		{
+			name: "zero GlobalWindowScope EditOptions",
+			want: ErrInvalidServer,
+			run: func() error {
+				return (GlobalWindowScope{}).EditOptions().SetModeKeys(ctx, ModeKeysVi)
+			},
+		},
+		{
+			name: "zero Window EditOptions",
+			want: ErrMissingTarget,
+			run: func() error {
+				return (Window{}).EditOptions().SetModeKeys(ctx, ModeKeysVi)
+			},
+		},
+		{
+			name: "zero PaneOptionEditor scalar",
+			want: ErrInvalidServer,
+			run: func() error {
+				return (PaneOptionEditor{}).SetRemainOnExit(ctx, RemainOnExitOn)
+			},
+		},
+		{
+			name: "zero PaneOptionEditor array",
+			want: ErrInvalidServer,
+			run: func() error {
+				_, err := (PaneOptionEditor{}).SetPaneColours(ctx, SparseArray[string]{})
+				return err
+			},
+		},
+		{
+			name: "zero Pane EditOptions",
+			want: ErrMissingTarget,
+			run: func() error {
+				return (Pane{}).EditOptions().SetRemainOnExit(ctx, RemainOnExitOn)
+			},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			err := test.run()
+			if !errors.Is(err, test.want) {
+				t.Fatalf("error = %v, want %v", err, test.want)
+			}
+		})
 	}
 }

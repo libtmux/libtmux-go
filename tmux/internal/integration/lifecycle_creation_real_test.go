@@ -313,7 +313,7 @@ func TestLinkedSplitAndFloatingPaneContextAgainstRealTmux(t *testing.T) {
 	if floating.SessionID() != guest.ID() || floating.WindowID() != linked.ID() {
 		t.Fatalf("Window.NewPane() = %#v, want linked guest context", floating)
 	}
-	if flag, _ := floating.FloatingFlag(); !flag {
+	if flag, _ := floating.Formats().PaneFloatingFlag(); !flag {
 		t.Fatal("floating pane flag = false, want true")
 	}
 }

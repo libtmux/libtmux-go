@@ -308,11 +308,11 @@ func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []s
 	if err != nil {
 		return nil, err
 	}
-	if err := pane.SetRemainOnExit(ctx, RemainOnExitOn); err != nil {
+	if err := pane.EditOptions().SetRemainOnExit(ctx, RemainOnExitOn); err != nil {
 		return nil, err
 	}
 	// An empty notice keeps tmux's status text out of captured command output.
-	if err := pane.SetRemainOnExitFormat(ctx, ""); err != nil {
+	if err := pane.EditOptions().SetRemainOnExitFormat(ctx, ""); err != nil {
 		return nil, err
 	}
 	version := pane.formats.tmuxVersion()
@@ -329,7 +329,7 @@ func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []s
 	// records the attempt's own result so finish stops only the pipe it
 	// opened, never one a caller's own hook installed.
 	var installedPipe bool
-	if piping, _ := pane.Piping(); !piping && !version.AtLeast(paneExitDrainPipeVersion) {
+	if piping, _ := pane.Formats().PanePipe(); !piping && !version.AtLeast(paneExitDrainPipeVersion) {
 		installedPipe = pane.Pipe(ctx, PipePaneRequest{Command: new("exec cat")}) == nil
 	}
 	// Channels are server-global, and tmux keeps a signal nobody is waiting

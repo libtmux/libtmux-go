@@ -1,5 +1,7 @@
 package tmux
 
+import "fmt"
+
 // GlobalSessionScope is an immutable handle for global session options and
 // hooks. Its zero value is invalid because it contains a zero [Server].
 type GlobalSessionScope struct {
@@ -61,4 +63,8 @@ func paneOptionRuntimeScope(pane Pane) (Server, []string, error) {
 		return Server{}, nil, err
 	}
 	return pane.server, []string{"-t", target, "-p"}, nil
+}
+
+func errUninitializedOptionEditor(scope string) error {
+	return fmt.Errorf("%w: uninitialized %s option editor", ErrInvalidServer, scope)
 }

@@ -10,7 +10,8 @@ import (
 // including inherited values. A read or transport failure is returned rather
 // than answered with zero values; context errors propagate.
 // Each returned accessor names the setter that writes it, so
-// [ServerOptionValues.BufferLimit] pairs with [Server.SetBufferLimit].
+// [ServerOptionValues.BufferLimit] pairs with [ServerOptionEditor.SetBufferLimit]
+// via [Server.EditOptions].
 func (s Server) Options(ctx context.Context) (ServerOptionValues, error) {
 	values, err := readTypedOptionValues(
 		ctx,
@@ -30,7 +31,8 @@ func (s Server) Options(ctx context.Context) (ServerOptionValues, error) {
 // options, including defaults. A read failure is returned rather than answered
 // with zero values; context errors propagate.
 // Each returned accessor names the setter that writes it, so
-// [SessionOptionValues.Status] pairs with [GlobalSessionScope.SetStatus].
+// [SessionOptionValues.Status] pairs with [SessionOptionEditor.SetStatus]
+// via [GlobalSessionScope.EditOptions].
 func (s GlobalSessionScope) Options(ctx context.Context) (SessionOptionValues, error) {
 	values, err := readTypedOptionValues(
 		ctx,
@@ -51,7 +53,7 @@ func (s GlobalSessionScope) Options(ctx context.Context) (SessionOptionValues, e
 // with zero values; context errors propagate.
 // Each returned accessor names the setter that writes it, so
 // [WindowOptionValues.MainPaneWidth] pairs with
-// [GlobalWindowScope.SetMainPaneWidth].
+// [WindowOptionEditor.SetMainPaneWidth] via [GlobalWindowScope.EditOptions].
 func (s GlobalWindowScope) Options(ctx context.Context) (WindowOptionValues, error) {
 	values, err := readTypedOptionValues(
 		ctx,
@@ -71,7 +73,8 @@ func (s GlobalWindowScope) Options(ctx context.Context) (WindowOptionValues, err
 // stable session target, including inherited values. A read failure is returned
 // rather than answered with zero values; context errors propagate.
 // Each returned accessor names the setter that writes it, so
-// [SessionOptionValues.Mouse] pairs with [Session.SetMouse].
+// [SessionOptionValues.Mouse] pairs with [SessionOptionEditor.SetMouse]
+// via [Session.EditOptions].
 func (s Session) Options(ctx context.Context) (SessionOptionValues, error) {
 	server, scope, err := sessionOptionRuntimeScope(s)
 	if err != nil {
@@ -96,7 +99,8 @@ func (s Session) Options(ctx context.Context) (SessionOptionValues, error) {
 // session context controls tmux format evaluation. A read failure is returned
 // rather than answered with zero values.
 // Each returned accessor names the setter that writes it, so
-// [WindowOptionValues.MainPaneWidth] pairs with [Window.SetMainPaneWidth].
+// [WindowOptionValues.MainPaneWidth] pairs with [WindowOptionEditor.SetMainPaneWidth]
+// via [Window.EditOptions].
 func (w Window) Options(ctx context.Context) (WindowOptionValues, error) {
 	server, scope, err := windowOptionRuntimeScope(w)
 	if err != nil {
@@ -121,7 +125,8 @@ func (w Window) Options(ctx context.Context) (WindowOptionValues, error) {
 // session context controls tmux format evaluation. A read failure is returned
 // rather than answered with zero values.
 // Each returned accessor names the setter that writes it, so
-// [PaneOptionValues.WindowStyle] pairs with [Pane.SetWindowStyle].
+// [PaneOptionValues.WindowStyle] pairs with [PaneOptionEditor.SetWindowStyle]
+// via [Pane.EditOptions].
 func (p Pane) Options(ctx context.Context) (PaneOptionValues, error) {
 	server, scope, err := paneOptionRuntimeScope(p)
 	if err != nil {

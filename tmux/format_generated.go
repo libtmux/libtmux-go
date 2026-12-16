@@ -888,75 +888,17 @@ func (v FormatValues) WindowZoomedFlag() (bool, bool) { return v.values.getBool(
 // WrapFlag returns tmux #{wrap_flag} as bool from materialized pane-scoped fields.
 func (v FormatValues) WrapFlag() (bool, bool) { return v.values.getBool("wrap_flag") }
 
-// ActiveWindowIndex returns tmux #{active_window_index} as int from this Session's materialized session-scoped fields.
-func (s Session) ActiveWindowIndex() (int, bool) { return s.formats.getInt("active_window_index") }
-
-// LastWindowIndex returns tmux #{last_window_index} as int from this Session's materialized session-scoped fields.
-func (s Session) LastWindowIndex() (int, bool) { return s.formats.getInt("last_window_index") }
-
 // Active returns tmux #{session_active} as bool from this Session's materialized session-scoped fields (tmux 3.6 or later).
 func (s Session) Active() (bool, bool) { return s.formats.getBool("session_active") }
 
 // Activity returns tmux #{session_activity} as time.Time from this Session's materialized session-scoped fields.
 func (s Session) Activity() (time.Time, bool) { return s.formats.getTime("session_activity") }
 
-// ActivityFlag returns tmux #{session_activity_flag} as bool from this Session's materialized session-scoped fields (tmux 3.6 or later).
-func (s Session) ActivityFlag() (bool, bool) { return s.formats.getBool("session_activity_flag") }
-
-// Alert returns tmux #{session_alert} as string from this Session's materialized session-scoped fields (tmux 3.6 or later).
-func (s Session) Alert() (string, bool) { return s.formats.getString("session_alert") }
-
-// Alerts returns tmux #{session_alerts} as string from this Session's materialized session-scoped fields.
-func (s Session) Alerts() (string, bool) { return s.formats.getString("session_alerts") }
-
 // Attached returns tmux #{session_attached} as int from this Session's materialized session-scoped fields.
 func (s Session) Attached() (int, bool) { return s.formats.getInt("session_attached") }
 
-// AttachedList returns tmux #{session_attached_list} as string from this Session's materialized session-scoped fields.
-func (s Session) AttachedList() (string, bool) { return s.formats.getString("session_attached_list") }
-
-// BellFlag returns tmux #{session_bell_flag} as bool from this Session's materialized session-scoped fields (tmux 3.6 or later).
-func (s Session) BellFlag() (bool, bool) { return s.formats.getBool("session_bell_flag") }
-
 // Created returns tmux #{session_created} as time.Time from this Session's materialized session-scoped fields.
 func (s Session) Created() (time.Time, bool) { return s.formats.getTime("session_created") }
-
-// Format returns tmux #{session_format} as bool from this Session's materialized session-scoped fields.
-func (s Session) Format() (bool, bool) { return s.formats.getBool("session_format") }
-
-// Group returns tmux #{session_group} as string from this Session's materialized session-scoped fields.
-func (s Session) Group() (string, bool) { return s.formats.getString("session_group") }
-
-// GroupAttached returns tmux #{session_group_attached} as int from this Session's materialized session-scoped fields.
-func (s Session) GroupAttached() (int, bool) { return s.formats.getInt("session_group_attached") }
-
-// GroupAttachedList returns tmux #{session_group_attached_list} as string from this Session's materialized session-scoped fields.
-func (s Session) GroupAttachedList() (string, bool) {
-	return s.formats.getString("session_group_attached_list")
-}
-
-// GroupList returns tmux #{session_group_list} as string from this Session's materialized session-scoped fields.
-func (s Session) GroupList() (string, bool) { return s.formats.getString("session_group_list") }
-
-// GroupManyAttached returns tmux #{session_group_many_attached} as bool from this Session's materialized session-scoped fields.
-func (s Session) GroupManyAttached() (bool, bool) {
-	return s.formats.getBool("session_group_many_attached")
-}
-
-// GroupSize returns tmux #{session_group_size} as int from this Session's materialized session-scoped fields.
-func (s Session) GroupSize() (int, bool) { return s.formats.getInt("session_group_size") }
-
-// Grouped returns tmux #{session_grouped} as bool from this Session's materialized session-scoped fields.
-func (s Session) Grouped() (bool, bool) { return s.formats.getBool("session_grouped") }
-
-// LastAttached returns tmux #{session_last_attached} as time.Time from this Session's materialized session-scoped fields.
-func (s Session) LastAttached() (time.Time, bool) { return s.formats.getTime("session_last_attached") }
-
-// ManyAttached returns tmux #{session_many_attached} as bool from this Session's materialized session-scoped fields.
-func (s Session) ManyAttached() (bool, bool) { return s.formats.getBool("session_many_attached") }
-
-// Marked returns tmux #{session_marked} as bool from this Session's materialized session-scoped fields.
-func (s Session) Marked() (bool, bool) { return s.formats.getBool("session_marked") }
 
 // Name returns tmux #{session_name} as string from this Session's materialized session-scoped fields.
 func (s Session) Name() (string, bool) { return s.formats.getString("session_name") }
@@ -964,66 +906,17 @@ func (s Session) Name() (string, bool) { return s.formats.getString("session_nam
 // Path returns tmux #{session_path} as string from this Session's materialized session-scoped fields.
 func (s Session) Path() (string, bool) { return s.formats.getString("session_path") }
 
-// SilenceFlag returns tmux #{session_silence_flag} as bool from this Session's materialized session-scoped fields (tmux 3.6 or later).
-func (s Session) SilenceFlag() (bool, bool) { return s.formats.getBool("session_silence_flag") }
-
-// Stack returns tmux #{session_stack} as string from this Session's materialized session-scoped fields.
-func (s Session) Stack() (string, bool) { return s.formats.getString("session_stack") }
-
 // WindowCount returns tmux #{session_windows} as int from this Session's materialized session-scoped fields.
 func (s Session) WindowCount() (int, bool) { return s.formats.getInt("session_windows") }
 
 // Active returns tmux #{window_active} as bool from this Window's materialized window-scoped fields.
 func (w Window) Active() (bool, bool) { return w.formats.getBool("window_active") }
 
-// ActiveClients returns tmux #{window_active_clients} as int from this Window's materialized window-scoped fields.
-func (w Window) ActiveClients() (int, bool) { return w.formats.getInt("window_active_clients") }
-
-// ActiveClientsList returns tmux #{window_active_clients_list} as string from this Window's materialized window-scoped fields.
-func (w Window) ActiveClientsList() (string, bool) {
-	return w.formats.getString("window_active_clients_list")
-}
-
-// ActiveSessions returns tmux #{window_active_sessions} as int from this Window's materialized window-scoped fields.
-func (w Window) ActiveSessions() (int, bool) { return w.formats.getInt("window_active_sessions") }
-
-// ActiveSessionsList returns tmux #{window_active_sessions_list} as string from this Window's materialized window-scoped fields.
-func (w Window) ActiveSessionsList() (string, bool) {
-	return w.formats.getString("window_active_sessions_list")
-}
-
-// Activity returns tmux #{window_activity} as time.Time from this Window's materialized window-scoped fields.
-func (w Window) Activity() (time.Time, bool) { return w.formats.getTime("window_activity") }
-
-// ActivityFlag returns tmux #{window_activity_flag} as bool from this Window's materialized window-scoped fields.
-func (w Window) ActivityFlag() (bool, bool) { return w.formats.getBool("window_activity_flag") }
-
-// BellFlag returns tmux #{window_bell_flag} as bool from this Window's materialized window-scoped fields.
-func (w Window) BellFlag() (bool, bool) { return w.formats.getBool("window_bell_flag") }
-
-// Bigger returns tmux #{window_bigger} as bool from this Window's materialized window-scoped fields.
-func (w Window) Bigger() (bool, bool) { return w.formats.getBool("window_bigger") }
-
-// CellHeight returns tmux #{window_cell_height} as int from this Window's materialized window-scoped fields.
-func (w Window) CellHeight() (int, bool) { return w.formats.getInt("window_cell_height") }
-
-// CellWidth returns tmux #{window_cell_width} as int from this Window's materialized window-scoped fields.
-func (w Window) CellWidth() (int, bool) { return w.formats.getInt("window_cell_width") }
-
-// EndFlag returns tmux #{window_end_flag} as bool from this Window's materialized window-scoped fields.
-func (w Window) EndFlag() (bool, bool) { return w.formats.getBool("window_end_flag") }
-
 // Flags returns tmux #{window_flags} as string from this Window's materialized window-scoped fields.
 func (w Window) Flags() (string, bool) { return w.formats.getString("window_flags") }
 
-// Format returns tmux #{window_format} as bool from this Window's materialized window-scoped fields.
-func (w Window) Format() (bool, bool) { return w.formats.getBool("window_format") }
-
 // Height returns tmux #{window_height} as int from this Window's materialized window-scoped fields.
 func (w Window) Height() (int, bool) { return w.formats.getInt("window_height") }
-
-// LastFlag returns tmux #{window_last_flag} as bool from this Window's materialized window-scoped fields.
-func (w Window) LastFlag() (bool, bool) { return w.formats.getBool("window_last_flag") }
 
 // Layout returns tmux #{window_layout} as string from this Window's materialized window-scoped fields.
 func (w Window) Layout() (string, bool) { return w.formats.getString("window_layout") }
@@ -1031,49 +924,11 @@ func (w Window) Layout() (string, bool) { return w.formats.getString("window_lay
 // Linked returns tmux #{window_linked} as bool from this Window's materialized window-scoped fields.
 func (w Window) Linked() (bool, bool) { return w.formats.getBool("window_linked") }
 
-// LinkedSessionCount returns tmux #{window_linked_sessions} as int from this Window's materialized window-scoped fields.
-func (w Window) LinkedSessionCount() (int, bool) { return w.formats.getInt("window_linked_sessions") }
-
-// LinkedSessionsList returns tmux #{window_linked_sessions_list} as string from this Window's materialized window-scoped fields.
-func (w Window) LinkedSessionsList() (string, bool) {
-	return w.formats.getString("window_linked_sessions_list")
-}
-
-// ManualHeight returns tmux #{window_manual_height} as int from this Window's materialized window-scoped fields (tmux 3.8 or later).
-func (w Window) ManualHeight() (int, bool) { return w.formats.getInt("window_manual_height") }
-
-// ManualWidth returns tmux #{window_manual_width} as int from this Window's materialized window-scoped fields (tmux 3.8 or later).
-func (w Window) ManualWidth() (int, bool) { return w.formats.getInt("window_manual_width") }
-
-// MarkedFlag returns tmux #{window_marked_flag} as bool from this Window's materialized window-scoped fields.
-func (w Window) MarkedFlag() (bool, bool) { return w.formats.getBool("window_marked_flag") }
-
 // Name returns tmux #{window_name} as string from this Window's materialized window-scoped fields.
 func (w Window) Name() (string, bool) { return w.formats.getString("window_name") }
 
-// OffsetX returns tmux #{window_offset_x} as int from this Window's materialized window-scoped fields.
-func (w Window) OffsetX() (int, bool) { return w.formats.getInt("window_offset_x") }
-
-// OffsetY returns tmux #{window_offset_y} as int from this Window's materialized window-scoped fields.
-func (w Window) OffsetY() (int, bool) { return w.formats.getInt("window_offset_y") }
-
 // PaneCount returns tmux #{window_panes} as int from this Window's materialized window-scoped fields.
 func (w Window) PaneCount() (int, bool) { return w.formats.getInt("window_panes") }
-
-// RawFlags returns tmux #{window_raw_flags} as string from this Window's materialized window-scoped fields.
-func (w Window) RawFlags() (string, bool) { return w.formats.getString("window_raw_flags") }
-
-// SilenceFlag returns tmux #{window_silence_flag} as bool from this Window's materialized window-scoped fields.
-func (w Window) SilenceFlag() (bool, bool) { return w.formats.getBool("window_silence_flag") }
-
-// StackIndex returns tmux #{window_stack_index} as int from this Window's materialized window-scoped fields.
-func (w Window) StackIndex() (int, bool) { return w.formats.getInt("window_stack_index") }
-
-// StartFlag returns tmux #{window_start_flag} as bool from this Window's materialized window-scoped fields.
-func (w Window) StartFlag() (bool, bool) { return w.formats.getBool("window_start_flag") }
-
-// VisibleLayout returns tmux #{window_visible_layout} as string from this Window's materialized window-scoped fields.
-func (w Window) VisibleLayout() (string, bool) { return w.formats.getString("window_visible_layout") }
 
 // Width returns tmux #{window_width} as int from this Window's materialized window-scoped fields.
 func (w Window) Width() (int, bool) { return w.formats.getInt("window_width") }
@@ -1081,116 +936,8 @@ func (w Window) Width() (int, bool) { return w.formats.getInt("window_width") }
 // ZoomedFlag returns tmux #{window_zoomed_flag} as bool from this Window's materialized window-scoped fields.
 func (w Window) ZoomedFlag() (bool, bool) { return w.formats.getBool("window_zoomed_flag") }
 
-// AlternateOn returns tmux #{alternate_on} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) AlternateOn() (bool, bool) { return p.formats.getBool("alternate_on") }
-
-// AlternateSavedX returns tmux #{alternate_saved_x} as int from this Pane's materialized pane-scoped fields.
-func (p Pane) AlternateSavedX() (int, bool) { return p.formats.getInt("alternate_saved_x") }
-
-// AlternateSavedY returns tmux #{alternate_saved_y} as int from this Pane's materialized pane-scoped fields.
-func (p Pane) AlternateSavedY() (int, bool) { return p.formats.getInt("alternate_saved_y") }
-
-// BracketPasteFlag returns tmux #{bracket_paste_flag} as bool from this Pane's materialized pane-scoped fields (tmux 3.7 or later).
-func (p Pane) BracketPasteFlag() (bool, bool) { return p.formats.getBool("bracket_paste_flag") }
-
-// CursorBlinking returns tmux #{cursor_blinking} as bool from this Pane's materialized pane-scoped fields (tmux 3.6 or later).
-func (p Pane) CursorBlinking() (bool, bool) { return p.formats.getBool("cursor_blinking") }
-
-// CursorCharacter returns tmux #{cursor_character} as string from this Pane's materialized pane-scoped fields.
-func (p Pane) CursorCharacter() (string, bool) { return p.formats.getString("cursor_character") }
-
-// CursorColour returns tmux #{cursor_colour} as string from this Pane's materialized pane-scoped fields (tmux 3.6 or later).
-func (p Pane) CursorColour() (string, bool) { return p.formats.getString("cursor_colour") }
-
-// CursorFlag returns tmux #{cursor_flag} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) CursorFlag() (bool, bool) { return p.formats.getBool("cursor_flag") }
-
-// CursorShape returns tmux #{cursor_shape} as string from this Pane's materialized pane-scoped fields (tmux 3.6 or later).
-func (p Pane) CursorShape() (string, bool) { return p.formats.getString("cursor_shape") }
-
-// CursorVeryVisible returns tmux #{cursor_very_visible} as bool from this Pane's materialized pane-scoped fields (tmux 3.6 or later).
-func (p Pane) CursorVeryVisible() (bool, bool) { return p.formats.getBool("cursor_very_visible") }
-
-// CursorX returns tmux #{cursor_x} as int from this Pane's materialized pane-scoped fields.
-func (p Pane) CursorX() (int, bool) { return p.formats.getInt("cursor_x") }
-
-// CursorY returns tmux #{cursor_y} as int from this Pane's materialized pane-scoped fields.
-func (p Pane) CursorY() (int, bool) { return p.formats.getInt("cursor_y") }
-
-// HistoryAdded returns tmux #{history_added} as int from this Pane's materialized pane-scoped fields (tmux 3.8 or later).
-func (p Pane) HistoryAdded() (int, bool) { return p.formats.getInt("history_added") }
-
-// HistoryAllBytes returns tmux #{history_all_bytes} as string from this Pane's materialized pane-scoped fields.
-func (p Pane) HistoryAllBytes() (string, bool) { return p.formats.getString("history_all_bytes") }
-
-// HistoryBytes returns tmux #{history_bytes} as int from this Pane's materialized pane-scoped fields.
-func (p Pane) HistoryBytes() (int, bool) { return p.formats.getInt("history_bytes") }
-
-// HistoryCollected returns tmux #{history_collected} as int from this Pane's materialized pane-scoped fields (tmux 3.8 or later).
-func (p Pane) HistoryCollected() (int, bool) { return p.formats.getInt("history_collected") }
-
-// HistoryGeneration returns tmux #{history_generation} as int from this Pane's materialized pane-scoped fields (tmux 3.8 or later).
-func (p Pane) HistoryGeneration() (int, bool) { return p.formats.getInt("history_generation") }
-
-// HistoryLimit returns tmux #{history_limit} as int from this Pane's materialized pane-scoped fields.
-func (p Pane) HistoryLimit() (int, bool) { return p.formats.getInt("history_limit") }
-
-// HistorySize returns tmux #{history_size} as int from this Pane's materialized pane-scoped fields.
-func (p Pane) HistorySize() (int, bool) { return p.formats.getInt("history_size") }
-
-// InsertFlag returns tmux #{insert_flag} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) InsertFlag() (bool, bool) { return p.formats.getBool("insert_flag") }
-
-// KeypadCursorFlag returns tmux #{keypad_cursor_flag} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) KeypadCursorFlag() (bool, bool) { return p.formats.getBool("keypad_cursor_flag") }
-
-// KeypadFlag returns tmux #{keypad_flag} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) KeypadFlag() (bool, bool) { return p.formats.getBool("keypad_flag") }
-
-// MouseAllFlag returns tmux #{mouse_all_flag} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) MouseAllFlag() (bool, bool) { return p.formats.getBool("mouse_all_flag") }
-
-// MouseAnyFlag returns tmux #{mouse_any_flag} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) MouseAnyFlag() (bool, bool) { return p.formats.getBool("mouse_any_flag") }
-
-// MouseButtonFlag returns tmux #{mouse_button_flag} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) MouseButtonFlag() (bool, bool) { return p.formats.getBool("mouse_button_flag") }
-
-// MouseSGRFlag returns tmux #{mouse_sgr_flag} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) MouseSGRFlag() (bool, bool) { return p.formats.getBool("mouse_sgr_flag") }
-
-// MouseStandardFlag returns tmux #{mouse_standard_flag} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) MouseStandardFlag() (bool, bool) { return p.formats.getBool("mouse_standard_flag") }
-
-// MouseUTF8Flag returns tmux #{mouse_utf8_flag} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) MouseUTF8Flag() (bool, bool) { return p.formats.getBool("mouse_utf8_flag") }
-
-// OriginFlag returns tmux #{origin_flag} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) OriginFlag() (bool, bool) { return p.formats.getBool("origin_flag") }
-
 // Active returns tmux #{pane_active} as bool from this Pane's materialized pane-scoped fields.
 func (p Pane) Active() (bool, bool) { return p.formats.getBool("pane_active") }
-
-// AtBottom returns tmux #{pane_at_bottom} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) AtBottom() (bool, bool) { return p.formats.getBool("pane_at_bottom") }
-
-// AtLeft returns tmux #{pane_at_left} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) AtLeft() (bool, bool) { return p.formats.getBool("pane_at_left") }
-
-// AtRight returns tmux #{pane_at_right} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) AtRight() (bool, bool) { return p.formats.getBool("pane_at_right") }
-
-// AtTop returns tmux #{pane_at_top} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) AtTop() (bool, bool) { return p.formats.getBool("pane_at_top") }
-
-// BG returns tmux #{pane_bg} as string from this Pane's materialized pane-scoped fields.
-func (p Pane) BG() (string, bool) { return p.formats.getString("pane_bg") }
-
-// Bottom returns tmux #{pane_bottom} as int from this Pane's materialized pane-scoped fields.
-func (p Pane) Bottom() (int, bool) { return p.formats.getInt("pane_bottom") }
-
-// CommandRunning returns tmux #{pane_command_running} as bool from this Pane's materialized pane-scoped fields (tmux 3.8 or later).
-func (p Pane) CommandRunning() (bool, bool) { return p.formats.getBool("pane_command_running") }
 
 // CurrentCommand returns tmux #{pane_current_command} as string from this Pane's materialized pane-scoped fields.
 func (p Pane) CurrentCommand() (string, bool) { return p.formats.getString("pane_current_command") }
@@ -1207,156 +954,32 @@ func (p Pane) DeadSignal() (string, bool) { return p.formats.getString("pane_dea
 // DeadStatus returns tmux #{pane_dead_status} as int from this Pane's materialized pane-scoped fields.
 func (p Pane) DeadStatus() (int, bool) { return p.formats.getInt("pane_dead_status") }
 
-// DeadTime returns tmux #{pane_dead_time} as time.Time from this Pane's materialized pane-scoped fields.
-func (p Pane) DeadTime() (time.Time, bool) { return p.formats.getTime("pane_dead_time") }
-
-// FG returns tmux #{pane_fg} as string from this Pane's materialized pane-scoped fields.
-func (p Pane) FG() (string, bool) { return p.formats.getString("pane_fg") }
-
-// Flags returns tmux #{pane_flags} as string from this Pane's materialized pane-scoped fields (tmux 3.7 or later).
-func (p Pane) Flags() (string, bool) { return p.formats.getString("pane_flags") }
-
-// FloatingFlag returns tmux #{pane_floating_flag} as bool from this Pane's materialized pane-scoped fields (tmux 3.7 or later).
-func (p Pane) FloatingFlag() (bool, bool) { return p.formats.getBool("pane_floating_flag") }
-
-// Format returns tmux #{pane_format} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) Format() (bool, bool) { return p.formats.getBool("pane_format") }
-
 // Height returns tmux #{pane_height} as int from this Pane's materialized pane-scoped fields.
 func (p Pane) Height() (int, bool) { return p.formats.getInt("pane_height") }
 
 // InMode returns tmux #{pane_in_mode} as int from this Pane's materialized pane-scoped fields.
 func (p Pane) InMode() (int, bool) { return p.formats.getInt("pane_in_mode") }
 
-// InputOff returns tmux #{pane_input_off} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) InputOff() (bool, bool) { return p.formats.getBool("pane_input_off") }
-
-// KeyMode returns tmux #{pane_key_mode} as string from this Pane's materialized pane-scoped fields (tmux 3.5 or later).
-func (p Pane) KeyMode() (string, bool) { return p.formats.getString("pane_key_mode") }
-
-// Last returns tmux #{pane_last} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) Last() (bool, bool) { return p.formats.getBool("pane_last") }
-
-// LastOutputTime returns tmux #{pane_last_output_time} as time.Time from this Pane's materialized pane-scoped fields (tmux 3.8 or later).
-func (p Pane) LastOutputTime() (time.Time, bool) { return p.formats.getTime("pane_last_output_time") }
-
-// Left returns tmux #{pane_left} as int from this Pane's materialized pane-scoped fields.
-func (p Pane) Left() (int, bool) { return p.formats.getInt("pane_left") }
-
-// Marked returns tmux #{pane_marked} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) Marked() (bool, bool) { return p.formats.getBool("pane_marked") }
-
-// MarkedSet returns tmux #{pane_marked_set} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) MarkedSet() (bool, bool) { return p.formats.getBool("pane_marked_set") }
-
-// ModalFlag returns tmux #{pane_modal_flag} as bool from this Pane's materialized pane-scoped fields (tmux 3.8 or later).
-func (p Pane) ModalFlag() (bool, bool) { return p.formats.getBool("pane_modal_flag") }
-
-// Mode returns tmux #{pane_mode} as string from this Pane's materialized pane-scoped fields.
-func (p Pane) Mode() (string, bool) { return p.formats.getString("pane_mode") }
-
-// OutputGeneration returns tmux #{pane_output_generation} as int from this Pane's materialized pane-scoped fields (tmux 3.8 or later).
-func (p Pane) OutputGeneration() (int, bool) { return p.formats.getInt("pane_output_generation") }
-
-// Path returns tmux #{pane_path} as string from this Pane's materialized pane-scoped fields.
-func (p Pane) Path() (string, bool) { return p.formats.getString("pane_path") }
-
-// PBProgress returns tmux #{pane_pb_progress} as int from this Pane's materialized pane-scoped fields (tmux 3.7 or later).
-func (p Pane) PBProgress() (int, bool) { return p.formats.getInt("pane_pb_progress") }
-
-// PBState returns tmux #{pane_pb_state} as string from this Pane's materialized pane-scoped fields (tmux 3.7 or later).
-func (p Pane) PBState() (string, bool) { return p.formats.getString("pane_pb_state") }
-
 // ProcessPID returns tmux #{pane_pid} as int from this Pane's materialized pane-scoped fields.
 func (p Pane) ProcessPID() (int, bool) { return p.formats.getInt("pane_pid") }
-
-// Piping returns tmux #{pane_pipe} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) Piping() (bool, bool) { return p.formats.getBool("pane_pipe") }
-
-// PipePID returns tmux #{pane_pipe_pid} as int from this Pane's materialized pane-scoped fields (tmux 3.7 or later).
-func (p Pane) PipePID() (int, bool) { return p.formats.getInt("pane_pipe_pid") }
-
-// PrivateModes returns tmux #{pane_private_modes} as string from this Pane's materialized pane-scoped fields (tmux 3.8 or later).
-func (p Pane) PrivateModes() (string, bool) { return p.formats.getString("pane_private_modes") }
-
-// Right returns tmux #{pane_right} as int from this Pane's materialized pane-scoped fields.
-func (p Pane) Right() (int, bool) { return p.formats.getInt("pane_right") }
-
-// SearchString returns tmux #{pane_search_string} as string from this Pane's materialized pane-scoped fields.
-func (p Pane) SearchString() (string, bool) { return p.formats.getString("pane_search_string") }
 
 // StartCommand returns tmux #{pane_start_command} as string from this Pane's materialized pane-scoped fields.
 func (p Pane) StartCommand() (string, bool) { return p.formats.getString("pane_start_command") }
 
-// StartCommandList returns tmux #{pane_start_command_list} as string from this Pane's materialized pane-scoped fields (tmux 3.8 or later).
-func (p Pane) StartCommandList() (string, bool) {
-	return p.formats.getString("pane_start_command_list")
-}
-
 // StartPath returns tmux #{pane_start_path} as string from this Pane's materialized pane-scoped fields.
 func (p Pane) StartPath() (string, bool) { return p.formats.getString("pane_start_path") }
-
-// Synchronized returns tmux #{pane_synchronized} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) Synchronized() (bool, bool) { return p.formats.getBool("pane_synchronized") }
-
-// Tabs returns tmux #{pane_tabs} as string from this Pane's materialized pane-scoped fields.
-func (p Pane) Tabs() (string, bool) { return p.formats.getString("pane_tabs") }
 
 // Title returns tmux #{pane_title} as string from this Pane's materialized pane-scoped fields.
 func (p Pane) Title() (string, bool) { return p.formats.getString("pane_title") }
 
-// Top returns tmux #{pane_top} as int from this Pane's materialized pane-scoped fields.
-func (p Pane) Top() (int, bool) { return p.formats.getInt("pane_top") }
-
 // TTY returns tmux #{pane_tty} as string from this Pane's materialized pane-scoped fields.
 func (p Pane) TTY() (string, bool) { return p.formats.getString("pane_tty") }
-
-// UnseenChanges returns tmux #{pane_unseen_changes} as bool from this Pane's materialized pane-scoped fields (tmux 3.4 or later).
-func (p Pane) UnseenChanges() (bool, bool) { return p.formats.getBool("pane_unseen_changes") }
-
-// UnzoomedHeight returns tmux #{pane_unzoomed_height} as int from this Pane's materialized pane-scoped fields (tmux 3.8 or later).
-func (p Pane) UnzoomedHeight() (int, bool) { return p.formats.getInt("pane_unzoomed_height") }
-
-// UnzoomedWidth returns tmux #{pane_unzoomed_width} as int from this Pane's materialized pane-scoped fields (tmux 3.8 or later).
-func (p Pane) UnzoomedWidth() (int, bool) { return p.formats.getInt("pane_unzoomed_width") }
 
 // Width returns tmux #{pane_width} as int from this Pane's materialized pane-scoped fields.
 func (p Pane) Width() (int, bool) { return p.formats.getInt("pane_width") }
 
-// X returns tmux #{pane_x} as int from this Pane's materialized pane-scoped fields (tmux 3.7 or later).
-func (p Pane) X() (int, bool) { return p.formats.getInt("pane_x") }
-
-// Y returns tmux #{pane_y} as int from this Pane's materialized pane-scoped fields (tmux 3.7 or later).
-func (p Pane) Y() (int, bool) { return p.formats.getInt("pane_y") }
-
-// Z returns tmux #{pane_z} as int from this Pane's materialized pane-scoped fields (tmux 3.7 or later).
-func (p Pane) Z() (int, bool) { return p.formats.getInt("pane_z") }
-
-// ZoomedFlag returns tmux #{pane_zoomed_flag} as bool from this Pane's materialized pane-scoped fields (tmux 3.7 or later).
-func (p Pane) ZoomedFlag() (bool, bool) { return p.formats.getBool("pane_zoomed_flag") }
-
-// ScrollRegionLower returns tmux #{scroll_region_lower} as int from this Pane's materialized pane-scoped fields.
-func (p Pane) ScrollRegionLower() (int, bool) { return p.formats.getInt("scroll_region_lower") }
-
-// ScrollRegionUpper returns tmux #{scroll_region_upper} as int from this Pane's materialized pane-scoped fields.
-func (p Pane) ScrollRegionUpper() (int, bool) { return p.formats.getInt("scroll_region_upper") }
-
-// SynchronizedOutputFlag returns tmux #{synchronized_output_flag} as bool from this Pane's materialized pane-scoped fields (tmux 3.7 or later).
-func (p Pane) SynchronizedOutputFlag() (bool, bool) {
-	return p.formats.getBool("synchronized_output_flag")
-}
-
-// WrapFlag returns tmux #{wrap_flag} as bool from this Pane's materialized pane-scoped fields.
-func (p Pane) WrapFlag() (bool, bool) { return p.formats.getBool("wrap_flag") }
-
 // Activity returns tmux #{client_activity} as time.Time from this Client's materialized client-scoped fields.
 func (c Client) Activity() (time.Time, bool) { return c.formats.getTime("client_activity") }
-
-// CellHeight returns tmux #{client_cell_height} as int from this Client's materialized client-scoped fields.
-func (c Client) CellHeight() (int, bool) { return c.formats.getInt("client_cell_height") }
-
-// CellWidth returns tmux #{client_cell_width} as int from this Client's materialized client-scoped fields.
-func (c Client) CellWidth() (int, bool) { return c.formats.getInt("client_cell_width") }
 
 // ControlMode returns tmux #{client_control_mode} as bool from this Client's materialized client-scoped fields.
 func (c Client) ControlMode() (bool, bool) { return c.formats.getBool("client_control_mode") }
@@ -1364,29 +987,8 @@ func (c Client) ControlMode() (bool, bool) { return c.formats.getBool("client_co
 // Created returns tmux #{client_created} as time.Time from this Client's materialized client-scoped fields.
 func (c Client) Created() (time.Time, bool) { return c.formats.getTime("client_created") }
 
-// Discarded returns tmux #{client_discarded} as int from this Client's materialized client-scoped fields.
-func (c Client) Discarded() (int, bool) { return c.formats.getInt("client_discarded") }
-
-// Flags returns tmux #{client_flags} as string from this Client's materialized client-scoped fields.
-func (c Client) Flags() (string, bool) { return c.formats.getString("client_flags") }
-
 // Height returns tmux #{client_height} as int from this Client's materialized client-scoped fields.
 func (c Client) Height() (int, bool) { return c.formats.getInt("client_height") }
-
-// KeyTable returns tmux #{client_key_table} as string from this Client's materialized client-scoped fields.
-func (c Client) KeyTable() (string, bool) { return c.formats.getString("client_key_table") }
-
-// LastSession returns tmux #{client_last_session} as string from this Client's materialized client-scoped fields.
-func (c Client) LastSession() (string, bool) { return c.formats.getString("client_last_session") }
-
-// ModeFormat returns tmux #{client_mode_format} as string from this Client's materialized client-scoped fields.
-func (c Client) ModeFormat() (string, bool) { return c.formats.getString("client_mode_format") }
-
-// ProcessPID returns tmux #{client_pid} as int from this Client's materialized client-scoped fields.
-func (c Client) ProcessPID() (int, bool) { return c.formats.getInt("client_pid") }
-
-// Prefix returns tmux #{client_prefix} as bool from this Client's materialized client-scoped fields.
-func (c Client) Prefix() (bool, bool) { return c.formats.getBool("client_prefix") }
 
 // ReadOnly returns tmux #{client_readonly} as bool from this Client's materialized client-scoped fields.
 func (c Client) ReadOnly() (bool, bool) { return c.formats.getBool("client_readonly") }
@@ -1394,29 +996,8 @@ func (c Client) ReadOnly() (bool, bool) { return c.formats.getBool("client_reado
 // Session returns tmux #{client_session} as string from this Client's materialized client-scoped fields.
 func (c Client) Session() (string, bool) { return c.formats.getString("client_session") }
 
-// TermFeatures returns tmux #{client_termfeatures} as string from this Client's materialized client-scoped fields.
-func (c Client) TermFeatures() (string, bool) { return c.formats.getString("client_termfeatures") }
-
-// TermName returns tmux #{client_termname} as string from this Client's materialized client-scoped fields.
-func (c Client) TermName() (string, bool) { return c.formats.getString("client_termname") }
-
-// TermType returns tmux #{client_termtype} as string from this Client's materialized client-scoped fields.
-func (c Client) TermType() (string, bool) { return c.formats.getString("client_termtype") }
-
 // TTY returns tmux #{client_tty} as string from this Client's materialized client-scoped fields.
 func (c Client) TTY() (string, bool) { return c.formats.getString("client_tty") }
 
-// ProcessUID returns tmux #{client_uid} as int from this Client's materialized client-scoped fields.
-func (c Client) ProcessUID() (int, bool) { return c.formats.getInt("client_uid") }
-
-// ProcessUser returns tmux #{client_user} as string from this Client's materialized client-scoped fields.
-func (c Client) ProcessUser() (string, bool) { return c.formats.getString("client_user") }
-
-// UTF8 returns tmux #{client_utf8} as bool from this Client's materialized client-scoped fields.
-func (c Client) UTF8() (bool, bool) { return c.formats.getBool("client_utf8") }
-
 // Width returns tmux #{client_width} as int from this Client's materialized client-scoped fields.
 func (c Client) Width() (int, bool) { return c.formats.getInt("client_width") }
-
-// Written returns tmux #{client_written} as int from this Client's materialized client-scoped fields.
-func (c Client) Written() (int, bool) { return c.formats.getInt("client_written") }

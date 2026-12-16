@@ -585,7 +585,7 @@ func TestRunShellLoadSwitchesWithoutAPane(t *testing.T) {
 func TestHumanLoadRetainsClientGeneration(t *testing.T) {
 	ctx, server, pane := handoffServer(t)
 	selected := handoffClient(ctx, t, server, true)
-	pid, _ := selected.ProcessPID()
+	pid, _ := selected.Formats().ClientPID()
 	input := handoffInput(t, pane)
 	t.Setenv("TMUX", server.SocketPath()+","+daemonPID(t, server)+",0")
 	t.Setenv("TMUX_PANE", pane.ID().String())
@@ -609,7 +609,7 @@ func TestHumanLoadRetainsClientGeneration(t *testing.T) {
 	}
 	handoffWait(ctx, t, func() bool {
 		live, err := server.Client(ctx, selected.Name())
-		currentPID, ok := live.ProcessPID()
+		currentPID, ok := live.Formats().ClientPID()
 		return err == nil && ok && currentPID != pid
 	})
 	if err := os.WriteFile(release, nil, 0o600); err != nil {
@@ -757,7 +757,7 @@ func TestHumanLoadClientProjection(t *testing.T) {
 				t.Fatalf("attached snapshot: %v %v", snapshot.Clients(), err)
 			}
 			selected := snapshot.Clients()[0]
-			flags, hasFlags := selected.Flags()
+			flags, hasFlags := selected.Formats().ClientFlags()
 			if !hasFlags || slices.Contains(strings.Split(flags, ","), "active-pane") != independent {
 				t.Fatalf("client flags = %q, want independent focus %v", flags, independent)
 			}

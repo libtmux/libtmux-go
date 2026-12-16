@@ -624,7 +624,7 @@ It prints `20 columns, showing "hello"`.
 [`Session.Kill`][tmux-session-kill] and [`Server.Kill`][tmux-server-kill] remove
 what a program made.
 
-[`Session.SetMouse`][tmux-session-setmouse] and the other typed setters change
+[`SessionOptionEditor.SetMouse`][tmux-sessionoptioneditor-setmouse] and the other typed setters change
 [options and hooks](tmux/README.md#options-and-hooks).
 
 ## Watch tmux change
@@ -1414,7 +1414,7 @@ Part of the [libtmux.org](https://libtmux.org/) family alongside Python
 [tmux-session-runprogram]: https://libtmux.org/en/go/latest/reference/tmux-session-runprogram/
 [tmux-session-startprogram]: https://libtmux.org/en/go/latest/reference/tmux-session-startprogram/
 [tmux-server-capability]: https://libtmux.org/en/go/latest/reference/tmux-server-capability/
-[tmux-session-setmouse]: https://libtmux.org/en/go/latest/reference/tmux-session-setmouse/
+[tmux-sessionoptioneditor-setmouse]: https://libtmux.org/en/go/latest/reference/tmux-sessionoptioneditor-setmouse/
 [tmux-session]: https://libtmux.org/en/go/latest/reference/tmux-session/
 [tmux-window-kill]: https://libtmux.org/en/go/latest/reference/tmux-window-kill/
 [tmux-window-refresh]: https://libtmux.org/en/go/latest/reference/tmux-window-refresh/

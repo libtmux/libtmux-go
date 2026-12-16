@@ -137,7 +137,7 @@ func TestServerPointLookupsUseScopedFramedListings(t *testing.T) {
 			},
 			lookup: func(server Server) (string, string, Server, error) {
 				value, err := server.Client(context.Background(), ClientName("/dev/pts/9"))
-				format, _ := value.TermName()
+				format, _ := value.Formats().ClientTermName()
 				return value.clientName.String(), format, value.Server(), err
 			},
 			wantID:     "/dev/pts/9",
@@ -900,8 +900,8 @@ func TestModelRefreshReturnsNewLiveValue(t *testing.T) {
 			refresh: func(server Server) (string, string, Server, bool, error) {
 				stale := Client{server: server, clientName: ClientName("/dev/pts/9")}
 				fresh, err := stale.Refresh(context.Background())
-				name, ok := fresh.TermName()
-				_, staleHasName := stale.TermName()
+				name, ok := fresh.Formats().ClientTermName()
+				_, staleHasName := stale.Formats().ClientTermName()
 				return fresh.clientName.String(), name, fresh.Server(), ok && !staleHasName, err
 			},
 			wantID: "/dev/pts/9", wantName: "fresh-client",

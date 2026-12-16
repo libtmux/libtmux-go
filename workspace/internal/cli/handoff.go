@@ -75,7 +75,7 @@ func (r *invocation) prepareHandoff(server tmux.Server) (*loadHandoff, error) {
 			}
 			continue
 		}
-		flags, hasFlags := client.Flags()
+		flags, hasFlags := client.Formats().ClientFlags()
 		if !hasFlags || slices.Contains(strings.Split(flags, ","), "active-pane") {
 			return nil, usage("cannot identify independent active-pane client focus; use -d or --append")
 		}
@@ -91,7 +91,7 @@ func (r *invocation) prepareHandoff(server tmux.Server) (*loadHandoff, error) {
 	if selected.Name() == "" {
 		selected = fallback
 	}
-	pid, hasPID := selected.ProcessPID()
+	pid, hasPID := selected.Formats().ClientPID()
 	_, hasCreated := selected.Created()
 	if selected.Name() == "" || !hasPID || pid <= 0 || !hasCreated {
 		return nil, usage("no client is attached to this session; use -d or --append")
@@ -116,8 +116,8 @@ func (h *loadHandoff) attach(ctx context.Context, session tmux.Session) error {
 	if err != nil {
 		return errors.Join(&failure{"client_changed", "the invoking client changed before handoff", 1}, err)
 	}
-	oldPID, _ := h.client.ProcessPID()
-	pid, hasPID := live.ProcessPID()
+	oldPID, _ := h.client.Formats().ClientPID()
+	pid, hasPID := live.Formats().ClientPID()
 	oldCreated, _ := h.client.Created()
 	created, hasCreated := live.Created()
 	oldTTY, _ := h.client.TTY()
@@ -128,7 +128,7 @@ func (h *loadHandoff) attach(ctx context.Context, session tmux.Session) error {
 	window, hasWindow := live.Formats().WindowID()
 	oldPane, _ := h.client.Formats().PaneID()
 	pane, hasPane := live.Formats().PaneID()
-	flags, hasFlags := live.Flags()
+	flags, hasFlags := live.Formats().ClientFlags()
 	if !h.client.Equal(live) || !hasPID || pid != oldPID ||
 		!hasCreated || !created.Equal(oldCreated) || !hasTTY || tty != oldTTY ||
 		!hasSession || currentSession != oldSession || !hasWindow || window != oldWindow ||
