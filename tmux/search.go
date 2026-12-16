@@ -176,7 +176,7 @@ func (s Server) searchSnapshot(
 }
 
 // searchSnapshotProjected is searchSnapshot with projected reporting which
-// hierarchy collections each pane row also materializes completely.
+// hierarchy collections each listed row also materializes completely.
 func (s Server) searchSnapshotProjected(
 	ctx context.Context,
 	command string,
@@ -231,10 +231,34 @@ func (s Server) searchSnapshotProjected(
 	}
 	records, listed := searchSnapshotRecords(collection, rows), searchListedCollection(collection)
 	if projected != 0 {
-		records = paneRowHierarchy(rows)
+		switch collection {
+		case searchWindows:
+			records = windowRowHierarchy(rows)
+		case searchPanes:
+			records = paneRowHierarchy(rows)
+		case searchSessions, searchClients:
+			// Only window and pane listings embed parent entity fields.
+		}
 		listed = projected
 	}
 	return newSnapshotWithIdentity(s, identity.version, records, listed, &identity)
+}
+
+// windowRowHierarchy reads the sessions holding rows out of the rows
+// themselves, which carry every session-scope field. Each session is kept
+// once: every window in a session repeats its fields, and duplicate session
+// records would make relation lookups ambiguous.
+func windowRowHierarchy(rows []formatValues) snapshotRecords {
+	records := snapshotRecords{windows: rows}
+	sessions := make(map[string]struct{}, len(rows))
+	for _, row := range rows {
+		sessionID, _ := row.get("session_id")
+		if _, seen := sessions[sessionID]; !seen {
+			sessions[sessionID] = struct{}{}
+			records.sessions = append(records.sessions, row)
+		}
+	}
+	return records
 }
 
 // paneRowHierarchy reads the sessions and windows holding rows out of the rows
@@ -307,6 +331,21 @@ func searchListedCollection(collection searchCollection) snapshotCollections {
 		return listedClients
 	}
 	return 0
+}
+
+// hierarchyFromWindows lists windows and reads the sessions holding them out
+// of the same rows, which carry every session-scope field. projected names the
+// relation completeness guarantees that follow from the command's targeting
+// scope.
+func (s Server) hierarchyFromWindows(
+	ctx context.Context,
+	extra []string,
+	projected snapshotCollections,
+	matches ...searchRowMatch,
+) (Snapshot, error) {
+	return s.searchSnapshotProjected(
+		ctx, "list-windows", extra, nil, searchWindows, projected, matches...,
+	)
 }
 
 // hierarchyFromPanes lists panes and reads the sessions and windows holding

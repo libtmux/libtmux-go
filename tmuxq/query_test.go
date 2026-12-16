@@ -380,3 +380,37 @@ func TestSequenceCardinalityHelpers(t *testing.T) {
 		t.Fatalf("ExactlyOneSeq() duplicate error = %v, want ErrMultipleMatches", err)
 	}
 }
+
+func TestScratchCopyOverwritePreventsCrossIterationLeak(t *testing.T) {
+	t.Parallel()
+
+	input := []testValue{
+		{ID: 1, Mutable: "first"},
+		{ID: 2, Mutable: "second"},
+	}
+	var seen []string
+	got := Where(input, func(value *testValue) bool {
+		seen = append(seen, value.Mutable)
+		value.Mutable = "poisoned"
+		return value.ID == 2
+	})
+	if want := []string{"first", "second"}; !slices.Equal(seen, want) {
+		t.Fatalf("predicate saw %#v, want %#v", seen, want)
+	}
+	if want := []testValue{{ID: 2, Mutable: "second"}}; !slices.Equal(got, want) {
+		t.Fatalf("Where() = %#v, want %#v", got, want)
+	}
+
+	seenSeq := []string{}
+	gotSeq := slices.Collect(WhereSeq(slices.Values(input), func(value *testValue) bool {
+		seenSeq = append(seenSeq, value.Mutable)
+		value.Mutable = "poisoned"
+		return value.ID == 2
+	}))
+	if want := []string{"first", "second"}; !slices.Equal(seenSeq, want) {
+		t.Fatalf("WhereSeq predicate saw %#v, want %#v", seenSeq, want)
+	}
+	if want := []testValue{{ID: 2, Mutable: "second"}}; !slices.Equal(gotSeq, want) {
+		t.Fatalf("WhereSeq() = %#v, want %#v", gotSeq, want)
+	}
+}

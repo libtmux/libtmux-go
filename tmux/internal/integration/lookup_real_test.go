@@ -153,6 +153,45 @@ func TestLiveRelationshipResolversAgainstRealTmux(t *testing.T) {
 	}
 }
 
+func TestPaneResolveWindowSurvivesAdditionalSameSessionLink(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), hangguard.Wait)
+	defer cancel()
+
+	server := tmuxtest.NewServer(ctx, t)
+	session := mustRealSnapshot(t, server).Sessions()[0]
+	initialWindow, err := session.ResolveActiveWindow(ctx)
+	if err != nil {
+		t.Fatalf("ResolveActiveWindow() error = %v", err)
+	}
+	pane, err := initialWindow.ResolveActivePane(ctx)
+	if err != nil {
+		t.Fatalf("ResolveActivePane() error = %v", err)
+	}
+
+	// Capture pane when the window has a single link in this session, then link
+	// the same window at another index and activate the newer link.
+	sourceTarget := session.ID().String() + ":" + strconv.Itoa(initialWindow.Index())
+	secondTarget := session.ID().String() + ":7"
+	mustRealCommand(t, server, "link-window", "-s", sourceTarget, "-t", secondTarget)
+	mustRealCommand(t, server, "select-window", "-t", secondTarget)
+
+	resolvedWindow, err := pane.ResolveWindow(ctx)
+	if err != nil {
+		t.Fatalf("Pane.ResolveWindow() after second link error = %v", err)
+	}
+	if resolvedWindow.SessionID() != session.ID() || resolvedWindow.ID() != initialWindow.ID() || resolvedWindow.Index() != initialWindow.Index() {
+		t.Fatalf("Pane.ResolveWindow() = %#v, want original winlink %s:%d:%s",
+			resolvedWindow, session.ID(), initialWindow.Index(), initialWindow.ID())
+	}
+	resolvedSession, err := pane.ResolveSession(ctx)
+	if err != nil {
+		t.Fatalf("Pane.ResolveSession() after second link error = %v", err)
+	}
+	if resolvedSession.ID() != session.ID() {
+		t.Fatalf("Pane.ResolveSession() = %s, want %s", resolvedSession.ID(), session.ID())
+	}
+}
+
 // relatedWindows and relatedPanes read a record's materialized relations and
 // fail when it carries none.
 //

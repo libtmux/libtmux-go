@@ -91,7 +91,9 @@ func TestLiveRelationshipResolversHydrateExactGraph(t *testing.T) {
 	}
 
 	t.Run("session active window", func(t *testing.T) {
-		session, _, _, runner := newSubjects(t)
+		session, _, _, _ := newSubjects(t)
+		runner := paneListingRunner(t, version, records.panes)
+		session.server = serverWithRunner(runner)
 		window, err := session.ResolveActiveWindow(context.Background())
 		if err != nil {
 			t.Fatalf("ResolveActiveWindow() error = %v", err)
@@ -99,8 +101,11 @@ func TestLiveRelationshipResolversHydrateExactGraph(t *testing.T) {
 		if window.sessionID != SessionID("$2") || window.windowID != WindowID("@8") || window.windowIndex != 7 {
 			t.Fatalf("ResolveActiveWindow() = %#v, want exact $2:7:@8 winlink", window)
 		}
-		if got := len(runner.recordedRequests()); got != 6 {
-			t.Fatalf("ResolveActiveWindow() command count = %d, want one six-command Snapshot", got)
+		if panes, ok := window.Panes(); !ok || len(panes) == 0 {
+			t.Fatalf("ResolveActiveWindow().Panes() = (%d, %t), want materialized child panes", len(panes), ok)
+		}
+		if got := len(runner.recordedRequests()); got != 3 {
+			t.Fatalf("ResolveActiveWindow() command count = %d, want one three-command listing", got)
 		}
 	})
 
@@ -108,7 +113,8 @@ func TestLiveRelationshipResolversHydrateExactGraph(t *testing.T) {
 		session, _, _, _ := newSubjects(t)
 		// A scoped resolver reads one pane listing, and each row carries the
 		// session and window fields too, so the graph comes from that alone.
-		session.server = serverWithRunner(paneListingRunner(t, version, records.panes))
+		runner := paneListingRunner(t, version, records.panes)
+		session.server = serverWithRunner(runner)
 		pane, err := session.ResolveActivePane(context.Background())
 		if err != nil {
 			t.Fatalf("ResolveActivePane() error = %v", err)
@@ -116,10 +122,15 @@ func TestLiveRelationshipResolversHydrateExactGraph(t *testing.T) {
 		if pane.sessionID != SessionID("$2") || pane.windowIndex != 7 || pane.paneID != PaneID("%2") {
 			t.Fatalf("ResolveActivePane() = %#v, want exact $2:7:%%2 view", pane)
 		}
+		if got := len(runner.recordedRequests()); got != 3 {
+			t.Fatalf("ResolveActivePane() command count = %d, want one three-command listing", got)
+		}
 	})
 
 	t.Run("window session", func(t *testing.T) {
 		_, window, _, _ := newSubjects(t)
+		runner := windowListingRunner(t, version, records.windows)
+		window.server = serverWithRunner(runner)
 		session, err := window.ResolveSession(context.Background())
 		if err != nil {
 			t.Fatalf("ResolveSession() error = %v", err)
@@ -127,13 +138,17 @@ func TestLiveRelationshipResolversHydrateExactGraph(t *testing.T) {
 		if session.sessionID != SessionID("$2") {
 			t.Fatalf("ResolveSession() = %#v, want $2", session)
 		}
+		if got := len(runner.recordedRequests()); got != 3 {
+			t.Fatalf("ResolveSession() command count = %d, want one three-command listing", got)
+		}
 	})
 
 	t.Run("window active pane", func(t *testing.T) {
 		_, window, _, _ := newSubjects(t)
 		// A scoped resolver reads one pane listing, and each row carries the
 		// session and window fields too, so the graph comes from that alone.
-		window.server = serverWithRunner(paneListingRunner(t, version, records.panes))
+		runner := paneListingRunner(t, version, records.panes)
+		window.server = serverWithRunner(runner)
 		pane, err := window.ResolveActivePane(context.Background())
 		if err != nil {
 			t.Fatalf("ResolveActivePane() error = %v", err)
@@ -141,10 +156,15 @@ func TestLiveRelationshipResolversHydrateExactGraph(t *testing.T) {
 		if pane.sessionID != SessionID("$2") || pane.windowIndex != 7 || pane.paneID != PaneID("%2") {
 			t.Fatalf("ResolveActivePane() = %#v, want exact $2:7:%%2 view", pane)
 		}
+		if got := len(runner.recordedRequests()); got != 3 {
+			t.Fatalf("ResolveActivePane() command count = %d, want one three-command listing", got)
+		}
 	})
 
 	t.Run("pane window", func(t *testing.T) {
 		_, _, pane, _ := newSubjects(t)
+		runner := paneListingRunner(t, version, records.panes)
+		pane.server = serverWithRunner(runner)
 		window, err := pane.ResolveWindow(context.Background())
 		if err != nil {
 			t.Fatalf("ResolveWindow() error = %v", err)
@@ -152,16 +172,28 @@ func TestLiveRelationshipResolversHydrateExactGraph(t *testing.T) {
 		if window.sessionID != SessionID("$2") || window.windowID != WindowID("@8") || window.windowIndex != 7 {
 			t.Fatalf("ResolveWindow() = %#v, want exact $2:7:@8 winlink", window)
 		}
+		requests := runner.recordedRequests()
+		if got := len(requests); got != 3 {
+			t.Fatalf("ResolveWindow() command count = %d, want one three-command listing", got)
+		}
+		if len(requests[1].Arguments) < 3 || requests[1].Arguments[0] != "list-panes" || requests[1].Arguments[1] != "-t" || requests[1].Arguments[2] != "$2:7" {
+			t.Fatalf("ResolveWindow() listing args = %q, want list-panes -t $2:7 ...", requests[1].Arguments)
+		}
 	})
 
 	t.Run("pane session", func(t *testing.T) {
 		_, _, pane, _ := newSubjects(t)
+		runner := paneListingRunner(t, version, records.panes)
+		pane.server = serverWithRunner(runner)
 		session, err := pane.ResolveSession(context.Background())
 		if err != nil {
 			t.Fatalf("ResolveSession() error = %v", err)
 		}
 		if session.sessionID != SessionID("$2") {
 			t.Fatalf("ResolveSession() = %#v, want $2", session)
+		}
+		if got := len(runner.recordedRequests()); got != 3 {
+			t.Fatalf("ResolveSession() command count = %d, want one three-command listing", got)
 		}
 	})
 }
@@ -174,12 +206,17 @@ func TestLiveRelationshipResolversPreserveCardinalityAndOptionalPanes(t *testing
 		"session_id", "$2", "window_id", "@8", "window_index", "7",
 		"window_active", "1",
 	)
-	sessionRow := snapshotValues(t, version, "session_id", "$2")
+	activeWindowPane := snapshotValues(t, version,
+		"session_id", "$2", "window_id", "@8", "window_index", "7",
+		"window_active", "1", "pane_id", "%2", "pane_index", "0", "pane_active", "1",
+	)
+	inactiveWindowPane := snapshotValues(t, version,
+		"session_id", "$2", "window_id", "@8", "window_index", "7",
+		"window_active", "0", "pane_id", "%2", "pane_index", "0", "pane_active", "1",
+	)
 
 	t.Run("active window missing", func(t *testing.T) {
-		runner := attachmentSnapshotRunner(t, version, snapshotRecords{
-			sessions: []formatValues{sessionRow},
-		})
+		runner := paneListingRunner(t, version, []formatValues{inactiveWindowPane})
 		session := Session{server: serverWithRunner(runner), sessionID: SessionID("$2")}
 		_, err := session.ResolveActiveWindow(context.Background())
 		if !errors.Is(err, ErrNotFound) {
@@ -188,14 +225,11 @@ func TestLiveRelationshipResolversPreserveCardinalityAndOptionalPanes(t *testing
 	})
 
 	t.Run("active window ambiguous", func(t *testing.T) {
-		otherActiveWindow := snapshotValues(t, version,
+		otherActiveWindowPane := snapshotValues(t, version,
 			"session_id", "$2", "window_id", "@9", "window_index", "8",
-			"window_active", "1",
+			"window_active", "1", "pane_id", "%4", "pane_index", "0", "pane_active", "1",
 		)
-		runner := attachmentSnapshotRunner(t, version, snapshotRecords{
-			sessions: []formatValues{sessionRow},
-			windows:  []formatValues{activeWindow, otherActiveWindow},
-		})
+		runner := paneListingRunner(t, version, []formatValues{activeWindowPane, otherActiveWindowPane})
 		session := Session{server: serverWithRunner(runner), sessionID: SessionID("$2")}
 		_, err := session.ResolveActiveWindow(context.Background())
 		if !errors.Is(err, ErrSnapshotAmbiguous) {
@@ -204,9 +238,7 @@ func TestLiveRelationshipResolversPreserveCardinalityAndOptionalPanes(t *testing
 	})
 
 	t.Run("window receiver missing", func(t *testing.T) {
-		runner := attachmentSnapshotRunner(t, version, snapshotRecords{
-			sessions: []formatValues{sessionRow},
-		})
+		runner := windowListingRunner(t, version, nil)
 		window := Window{
 			server: serverWithRunner(runner), sessionID: SessionID("$2"),
 			windowID: WindowID("@8"), windowIndex: 7,
@@ -218,10 +250,7 @@ func TestLiveRelationshipResolversPreserveCardinalityAndOptionalPanes(t *testing
 	})
 
 	t.Run("window receiver ambiguous", func(t *testing.T) {
-		runner := attachmentSnapshotRunner(t, version, snapshotRecords{
-			sessions: []formatValues{sessionRow},
-			windows:  []formatValues{activeWindow, activeWindow},
-		})
+		runner := windowListingRunner(t, version, []formatValues{activeWindow, activeWindow})
 		window := Window{
 			server: serverWithRunner(runner), sessionID: SessionID("$2"),
 			windowID: WindowID("@8"), windowIndex: 7,
@@ -241,11 +270,7 @@ func TestLiveRelationshipResolversPreserveCardinalityAndOptionalPanes(t *testing
 			"session_id", "$2", "window_id", "@8", "window_index", "7",
 			"pane_id", "%3", "pane_index", "1", "pane_active", "1",
 		)
-		records := snapshotRecords{
-			sessions: []formatValues{sessionRow}, windows: []formatValues{activeWindow},
-			panes: []formatValues{firstActivePane, secondActivePane},
-		}
-		runner := paneListingRunner(t, version, records.panes)
+		runner := paneListingRunner(t, version, []formatValues{firstActivePane, secondActivePane})
 		window := Window{
 			server: serverWithRunner(runner), sessionID: SessionID("$2"),
 			windowID: WindowID("@8"), windowIndex: 7,
@@ -268,19 +293,36 @@ func TestLiveRelationshipResolversPreserveCardinalityAndOptionalPanes(t *testing
 	)
 	tests := []struct {
 		name    string
-		records snapshotRecords
+		runner  func(*testing.T) *versionQueueRunner
 		resolve func(Server) error
 		want    error
 	}{
 		{
-			name: "session receiver missing",
+			name: "session receiver missing for active window",
+			runner: func(t *testing.T) *versionQueueRunner {
+				return paneListingRunner(t, version, nil)
+			},
+			resolve: func(server Server) error {
+				_, err := (Session{
+					server:    server,
+					sessionID: SessionID("$2"),
+				}).ResolveActiveWindow(context.Background())
+				return err
+			},
+			want: ErrNotFound,
+		},
+		{
+			name: "session receiver missing for active pane",
+			runner: func(t *testing.T) *versionQueueRunner {
+				return paneListingRunner(t, version, nil)
+			},
 			resolve: func(server Server) error {
 				// A session that has gone lists no panes, which is the only
 				// way a scoped listing reports it: tmux answers the command
 				// with an error this package classifies as ErrNotFound, and a
 				// listing that simply comes back empty says the same thing.
 				_, err := (Session{
-					server:    serverWithRunner(paneListingRunner(t, version, nil)),
+					server:    server,
 					sessionID: SessionID("$2"),
 				}).ResolveActivePane(context.Background())
 				return err
@@ -288,45 +330,9 @@ func TestLiveRelationshipResolversPreserveCardinalityAndOptionalPanes(t *testing
 			want: ErrNotFound,
 		},
 		{
-			name:    "session receiver ambiguous",
-			records: snapshotRecords{sessions: []formatValues{sessionRow, sessionRow}},
-			resolve: func(server Server) error {
-				_, err := (Session{server: server, sessionID: SessionID("$2")}).ResolveActiveWindow(context.Background())
-				return err
-			},
-			want: ErrSnapshotAmbiguous,
-		},
-		{
-			name:    "window parent missing",
-			records: snapshotRecords{windows: []formatValues{activeWindow}},
-			resolve: func(server Server) error {
-				_, err := (Window{
-					server: server, sessionID: SessionID("$2"),
-					windowID: WindowID("@8"), windowIndex: 7,
-				}).ResolveSession(context.Background())
-				return err
-			},
-			want: ErrNotFound,
-		},
-		{
-			name: "window parent ambiguous",
-			records: snapshotRecords{
-				sessions: []formatValues{sessionRow, sessionRow},
-				windows:  []formatValues{activeWindow},
-			},
-			resolve: func(server Server) error {
-				_, err := (Window{
-					server: server, sessionID: SessionID("$2"),
-					windowID: WindowID("@8"), windowIndex: 7,
-				}).ResolveSession(context.Background())
-				return err
-			},
-			want: ErrSnapshotAmbiguous,
-		},
-		{
 			name: "pane receiver missing",
-			records: snapshotRecords{
-				sessions: []formatValues{sessionRow}, windows: []formatValues{activeWindow},
+			runner: func(t *testing.T) *versionQueueRunner {
+				return paneListingRunner(t, version, nil)
 			},
 			resolve: func(server Server) error {
 				_, err := relationshipPane(server).ResolveWindow(context.Background())
@@ -336,55 +342,8 @@ func TestLiveRelationshipResolversPreserveCardinalityAndOptionalPanes(t *testing
 		},
 		{
 			name: "pane receiver ambiguous",
-			records: snapshotRecords{
-				sessions: []formatValues{sessionRow}, windows: []formatValues{activeWindow},
-				panes: []formatValues{paneRow, paneRow},
-			},
-			resolve: func(server Server) error {
-				_, err := relationshipPane(server).ResolveSession(context.Background())
-				return err
-			},
-			want: ErrSnapshotAmbiguous,
-		},
-		{
-			name: "pane parent window missing",
-			records: snapshotRecords{
-				sessions: []formatValues{sessionRow}, panes: []formatValues{paneRow},
-			},
-			resolve: func(server Server) error {
-				_, err := relationshipPane(server).ResolveWindow(context.Background())
-				return err
-			},
-			want: ErrNotFound,
-		},
-		{
-			name: "pane parent window ambiguous",
-			records: snapshotRecords{
-				sessions: []formatValues{sessionRow}, windows: []formatValues{activeWindow, activeWindow},
-				panes: []formatValues{paneRow},
-			},
-			resolve: func(server Server) error {
-				_, err := relationshipPane(server).ResolveWindow(context.Background())
-				return err
-			},
-			want: ErrSnapshotAmbiguous,
-		},
-		{
-			name: "pane parent session missing",
-			records: snapshotRecords{
-				windows: []formatValues{activeWindow}, panes: []formatValues{paneRow},
-			},
-			resolve: func(server Server) error {
-				_, err := relationshipPane(server).ResolveSession(context.Background())
-				return err
-			},
-			want: ErrNotFound,
-		},
-		{
-			name: "pane parent session ambiguous",
-			records: snapshotRecords{
-				sessions: []formatValues{sessionRow, sessionRow}, windows: []formatValues{activeWindow},
-				panes: []formatValues{paneRow},
+			runner: func(t *testing.T) *versionQueueRunner {
+				return paneListingRunner(t, version, []formatValues{paneRow, paneRow})
 			},
 			resolve: func(server Server) error {
 				_, err := relationshipPane(server).ResolveSession(context.Background())
@@ -395,8 +354,7 @@ func TestLiveRelationshipResolversPreserveCardinalityAndOptionalPanes(t *testing
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			runner := attachmentSnapshotRunner(t, version, test.records)
-			err := test.resolve(serverWithRunner(runner))
+			err := test.resolve(serverWithRunner(test.runner(t)))
 			if !errors.Is(err, test.want) {
 				t.Fatalf("resolver error = %v, want %v", err, test.want)
 			}
@@ -608,6 +566,105 @@ func TestScopedResolversDoNotReportIncompleteRelationsAsComplete(t *testing.T) {
 	}
 	if linked, ok := activeWin.LinkedSessions(); ok || linked != nil {
 		t.Fatalf("session-scoped activeWin.LinkedSessions() = (%#v, %t), want (nil, false)", linked, ok)
+	}
+
+	// Session.ResolveActiveWindow lists every pane and window of that one
+	// session: Windows(), Panes(), and the active window's Panes() are
+	// complete, while LinkedSessions() remains incomplete because other sessions
+	// were not listed.
+	win0Row := snapshotValues(t, version,
+		"session_id", "$2", "session_windows", "2",
+		"window_id", "@8", "window_index", "0", "window_active", "0",
+	)
+	win1Row := snapshotValues(t, version,
+		"session_id", "$2", "session_windows", "2",
+		"window_id", "@9", "window_index", "1", "window_active", "1",
+	)
+	winSession := Session{
+		server:    serverWithRunner(paneListingRunner(t, version, []formatValues{win0Pane, win1Pane})),
+		sessionID: SessionID("$2"),
+	}
+	resolvedActiveWin, err := winSession.ResolveActiveWindow(context.Background())
+	if err != nil {
+		t.Fatalf("Session.ResolveActiveWindow() error = %v", err)
+	}
+	if panes, ok := resolvedActiveWin.Panes(); !ok || len(panes) != 1 {
+		t.Fatalf("ResolveActiveWindow().Panes() = (%d, %t), want (1, true)", len(panes), ok)
+	}
+	if linked, ok := resolvedActiveWin.LinkedSessions(); ok || linked != nil {
+		t.Fatalf("ResolveActiveWindow().LinkedSessions() = (%#v, %t), want (nil, false)", linked, ok)
+	}
+	parentFromWin, ok := resolvedActiveWin.Session()
+	if !ok {
+		t.Fatal("ResolveActiveWindow().Session() = false, want true")
+	}
+	if windows, ok := parentFromWin.Windows(); !ok || len(windows) != 2 {
+		t.Fatalf("ResolveActiveWindow().Session().Windows() = (%d, %t), want (2, true)", len(windows), ok)
+	}
+	if panes, ok := parentFromWin.Panes(); !ok || len(panes) != 2 {
+		t.Fatalf("ResolveActiveWindow().Session().Panes() = (%d, %t), want (2, true)", len(panes), ok)
+	}
+
+	// Window.ResolveSession lists that session's windows as well.
+	targetWin := Window{
+		server:      serverWithRunner(windowListingRunner(t, version, []formatValues{win0Row, win1Row})),
+		sessionID:   SessionID("$2"),
+		windowID:    WindowID("@8"),
+		windowIndex: 0,
+	}
+	winParentSession, err := targetWin.ResolveSession(context.Background())
+	if err != nil {
+		t.Fatalf("Window.ResolveSession() error = %v", err)
+	}
+	if windows, ok := winParentSession.Windows(); !ok || len(windows) != 2 {
+		t.Fatalf("ResolveSession().Windows() = (%d, %t), want (2, true)", len(windows), ok)
+	}
+	if panes, ok := winParentSession.Panes(); ok || panes != nil {
+		t.Fatalf("ResolveSession().Panes() = (%#v, %t), want (nil, false)", panes, ok)
+	}
+
+	// Pane.ResolveWindow and Pane.ResolveSession list only that pane's window,
+	// so window.Panes() is complete while session.Windows(), session.Panes(),
+	// and window.LinkedSessions() stay incomplete.
+	targetPane := Pane{
+		server:      serverWithRunner(paneListingRunner(t, version, []formatValues{win0Pane})),
+		sessionID:   SessionID("$2"),
+		windowID:    WindowID("@8"),
+		windowIndex: 0,
+		paneID:      PaneID("%2"),
+		paneIndex:   0,
+	}
+	paneWin, err := targetPane.ResolveWindow(context.Background())
+	if err != nil {
+		t.Fatalf("Pane.ResolveWindow() error = %v", err)
+	}
+	if panes, ok := paneWin.Panes(); !ok || len(panes) != 1 {
+		t.Fatalf("Pane.ResolveWindow().Panes() = (%d, %t), want (1, true)", len(panes), ok)
+	}
+	if linked, ok := paneWin.LinkedSessions(); ok || linked != nil {
+		t.Fatalf("Pane.ResolveWindow().LinkedSessions() = (%#v, %t), want (nil, false)", linked, ok)
+	}
+	paneParentSession, ok := paneWin.Session()
+	if !ok {
+		t.Fatal("Pane.ResolveWindow().Session() = false, want true")
+	}
+	if windows, ok := paneParentSession.Windows(); ok || windows != nil {
+		t.Fatalf("Pane.ResolveWindow().Session().Windows() = (%#v, %t), want (nil, false)", windows, ok)
+	}
+
+	targetPane.server = serverWithRunner(paneListingRunner(t, version, []formatValues{win0Pane}))
+	directPaneSession, err := targetPane.ResolveSession(context.Background())
+	if err != nil {
+		t.Fatalf("Pane.ResolveSession() error = %v", err)
+	}
+	if count, ok := directPaneSession.WindowCount(); !ok || count != 2 {
+		t.Fatalf("Pane.ResolveSession().WindowCount() = (%d, %t), want (2, true)", count, ok)
+	}
+	if windows, ok := directPaneSession.Windows(); ok || windows != nil {
+		t.Fatalf("Pane.ResolveSession().Windows() = (%#v, %t), want (nil, false)", windows, ok)
+	}
+	if panes, ok := directPaneSession.Panes(); ok || panes != nil {
+		t.Fatalf("Pane.ResolveSession().Panes() = (%#v, %t), want (nil, false)", panes, ok)
 	}
 }
 

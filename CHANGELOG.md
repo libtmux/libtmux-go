@@ -104,6 +104,20 @@ span modules, such as documentation, CI and release tooling, are listed here.
   limit.
 - `Session.StartProgram` now falls back to `sh` resolved from `PATH` when
   `/bin/sh` is unavailable.
+- `Session.ResolveActiveWindow`, `Window.ResolveSession`, `Pane.ResolveWindow`,
+  and `Pane.ResolveSession` now run targeted window or pane listings instead of
+  a whole-server snapshot, cutting each resolution from six commands to three
+  (or one on a daemon-bound handle). `Server.Sessions`, `Server.Windows`,
+  `Server.Panes`, and `Server.Clients` document their six-command snapshot cost.
+  (#306)
+
+### tmuxq
+
+- `Where`, `First`, `ExactlyOne`, `WhereSeq`, `FirstSeq`, and `ExactlyOneSeq`
+  now reuse and clear one scratch candidate across iterations, reducing
+  1,000-record `Where` and `Matching` passes from 1,001 heap allocations to 2
+  and zero-match `First` passes to 1; predicates must not retain the `*T`
+  pointer across calls or after a query returns. (#306)
 
 ### tmux/tmuxtest
 
@@ -197,6 +211,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
   settings use private servers. (#8)
 - `fast-path` and `quickstart` report their temporary socket paths and keep
   their socket directories if tmux refuses to shut down. (#8)
+- `BENCHMARKS.md` refreshes the tmux 3.4 execution-path measurement, adds a
+  local `tmuxq` allocation table, corrects the direct-path process count note
+  from 32 to 17, and labels pre-version-gate tables as historical. (#275, #306)
 
 ### workspace
 
