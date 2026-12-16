@@ -696,12 +696,23 @@ func TestManagedProgramBirthPreservesHookPanes(t *testing.T) {
 				}
 			}
 			launched := filepath.Join(t.TempDir(), "application-launched")
+			script := `printf executed > "$1"; printf owned`
+			if mode == "active" {
+				// Wait for "owned" on tmux's screen before exiting so SIGCHLD cannot outrace kernel PTY draining.
+				script = `printf executed > "$1"; printf owned; IFS= read -r _ || true`
+			}
 			running, startErr := session.StartProgram(callCtx, "sh", []string{
-				"-c", `printf executed > "$1"; printf owned`, "birth-test", launched,
+				"-c", script, "birth-test", launched,
 			}, tmux.RunOptions{WindowName: "birth-program-" + mode})
 			if mode == "active" {
 				if startErr != nil {
 					t.Fatal(startErr)
+				}
+				if _, err := running.Pane().WaitForText(ctx, tmux.WaitForTextRequest{Text: "owned"}); err != nil {
+					t.Fatal(err)
+				}
+				if err := running.Enter(ctx); err != nil {
+					t.Fatal(err)
 				}
 				result, err := running.Wait(ctx)
 				if err != nil || result.Status != 0 || !slices.Equal(result.Lines, []string{"owned"}) {
