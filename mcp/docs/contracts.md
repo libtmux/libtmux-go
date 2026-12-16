@@ -102,8 +102,10 @@ arguments are kept from being read as tmux syntax.
 resource, and reports the same descriptions beside the selection in force.
 
 The selected tools and the static [`tmux://capabilities`][tmux-capabilities]
-resource come from one native manifest, so each tool carries the same
-capability row the resource reports.
+resource come from one native manifest: each tool carries the nine disclosure
+fields under `_meta["com.git-pull.libtmux-mcp/capability"]`, while the resource
+reports complete rows including `name`, `title`, `description`, `annotations`,
+`inputSchema`, and `outputSchema`.
 
 The resource also reports its schema version, frozen surface, effective names,
 the listed prompts with the tools each names, connection provenance, and common
@@ -270,20 +272,6 @@ user's authority.
   tools return an explicit version error on older supported daemons. The
   runtime uses subprocess commands below 3.7 and a retained control connection
   from 3.7.
-- **Every tool is annotated as destructive.** Each one,
-  [`list_sessions`][list_sessions] included, carries `destructiveHint=true` and
-  `openWorldHint=true`, and none carries `readOnlyHint`. A client that skips
-  approval for read-only tools prompts on all of them. Classify by
-  `tmuxEffects` in each tool's `_meta` instead.
-- **`tools/list` is large.** More than half of the reply is the `_meta`
-  description, which repeats each tool's text and schemas. A client that wants
-  a smaller reply can ignore `_meta`: each tool's text and schemas are also at
-  the top level.
-- **Some tools spell their results differently.** `run_shell_command`,
-  `send_keys`, `paste_text`, and
-  [`clear_pane_scrollback`][clear_pane_scrollback] return fields such as
-  `exit_status`; every other tool returns fields such as `paneId`. Read a
-  tool's schema before relying on a field.
 - **One tmux server for the life of the process.** A client cannot name
   another socket in a call.
 - **An empty `TMUX` counts as set.** Input tools refuse when `TMUX` or

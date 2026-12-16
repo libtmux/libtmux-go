@@ -8,18 +8,19 @@ import (
 )
 
 type mcpDependencies struct {
-	probeSessions        func(context.Context, tmux.Server) ([]tmux.Session, error)
-	newSessionConnection func(context.Context, tmux.Server, tmux.NewSessionRequest) (tmux.Session, *tmux.Connection, error)
-	waitForChannel       func(context.Context, tmux.Server, tmux.WaitForRequest) error
-	newWindow            func(context.Context, tmux.Session, tmux.NewWindowRequest) (tmux.Window, error)
-	refreshWindow        func(context.Context, tmux.Server, tmux.WindowID) (tmux.Window, error)
-	probeSibling         func(context.Context, tmux.Server) (bool, int)
-	snapshot             func(context.Context, tmux.Server) (tmux.Snapshot, error)
-	sendKeySequence      func(context.Context, tmux.Pane, tmux.SendKeySequenceRequest) error
-	setBuffer            func(context.Context, tmux.Server, tmux.SetBufferRequest) error
-	pasteBuffer          func(context.Context, tmux.Pane, tmux.PasteBufferRequest) error
-	beforeRunDispatch    func(context.Context) error
-	observeWaitOutput    func(string)
+	probeSessions            func(context.Context, tmux.Server) ([]tmux.Session, error)
+	newSessionConnection     func(context.Context, tmux.Server, tmux.NewSessionRequest) (tmux.Session, *tmux.Connection, error)
+	resolveSessionActivePane func(context.Context, tmux.Session) (tmux.Pane, error)
+	waitForChannel           func(context.Context, tmux.Server, tmux.WaitForRequest) error
+	newWindow                func(context.Context, tmux.Session, tmux.NewWindowRequest) (tmux.Window, error)
+	refreshWindow            func(context.Context, tmux.Server, tmux.WindowID) (tmux.Window, error)
+	probeSibling             func(context.Context, tmux.Server) (bool, int)
+	snapshot                 func(context.Context, tmux.Server) (tmux.Snapshot, error)
+	sendKeySequence          func(context.Context, tmux.Pane, tmux.SendKeySequenceRequest) error
+	setBuffer                func(context.Context, tmux.Server, tmux.SetBufferRequest) error
+	pasteBuffer              func(context.Context, tmux.Pane, tmux.PasteBufferRequest) error
+	beforeRunDispatch        func(context.Context) error
+	observeWaitOutput        func(string)
 	// inputSettleGrace is how long input waits for a starting pane's
 	// foreground command to stop moving.
 	inputSettleGrace time.Duration
@@ -35,7 +36,7 @@ func defaultMCPDependencies() mcpDependencies {
 			if !alive {
 				return nil, tmux.ErrNoServer
 			}
-			return server.Sessions(ctx)
+			return server.SearchSessions(ctx, nil)
 		},
 		newSessionConnection: func(
 			ctx context.Context,
@@ -43,6 +44,12 @@ func defaultMCPDependencies() mcpDependencies {
 			request tmux.NewSessionRequest,
 		) (tmux.Session, *tmux.Connection, error) {
 			return server.NewSessionConnection(ctx, request, tmux.ConnectionOptions{})
+		},
+		resolveSessionActivePane: func(
+			ctx context.Context,
+			session tmux.Session,
+		) (tmux.Pane, error) {
+			return session.ResolveActivePane(ctx)
 		},
 		waitForChannel: func(
 			ctx context.Context,
@@ -100,7 +107,7 @@ func probeSiblingServer(ctx context.Context, server tmux.Server) (bool, int) {
 	if err != nil || !alive {
 		return false, 0
 	}
-	sessions, err := server.Sessions(ctx)
+	sessions, err := server.SearchSessions(ctx, nil)
 	if err != nil {
 		return true, 0
 	}

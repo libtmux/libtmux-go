@@ -200,7 +200,7 @@ left out, and each reply shows only the fields that answer the call:
 → wait_for_text {"pane_id":"%1","patterns":["agent-workflow-ready"],"stop":["agent-workflow-failed"],"timeout":30}
 ← {"found":true,"matched":"agent-workflow-ready","outcome":"matched"}
 → run_shell_command {"command":"printf 'bounded work\\n'","pane_id":"%1","timeout":30}
-← {"exit_status":0,"output":["bounded work"],"timed_out":false}
+← {"exitStatus":0,"output":["bounded work"],"timedOut":false}
 ```
 
 <!-- docs:end -->
@@ -256,7 +256,7 @@ exit status and output, without reading the screen at all.
 
 <!-- docs:checked mcp/examples/agent-workflow/trace.txt -->
 The trace runs a command that prints `"bounded work"` and gets back
-`"exit_status":0`.
+`"exitStatus":0`.
 <!-- docs:end -->
 
 [`run_shell_command`][run_shell_command] refuses a pane linked with others by
@@ -484,16 +484,6 @@ elicitation request, a question the client puts to you. From protocol
   tools return an explicit version error on older supported daemons. The
   runtime uses subprocess commands below 3.7 and a retained control connection
   from 3.7.
-- **Every tool is annotated as destructive.** [`list_sessions`][list_sessions]
-  included, each carries `destructiveHint=true` and no `readOnlyHint`. Classify
-  by `tmuxEffects` in each tool's `_meta`.
-- **`tools/list` is large.** More than half of it is the `_meta`
-  description. A client that wants a smaller reply can ignore `_meta`.
-- **Some tools spell results differently.**
-  [`run_shell_command`][run_shell_command], [`send_keys`][send_keys],
-  [`paste_text`][paste_text], and
-  [`clear_pane_scrollback`][clear_pane_scrollback] return fields such as
-  `exit_status`; the rest return fields such as `paneId`.
 - **An empty `TMUX` counts as set.** Input tools refuse when `TMUX` or
   `TMUX_PANE` is set to nothing. Unset them instead.
 

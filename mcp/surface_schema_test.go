@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -608,5 +609,197 @@ func TestABlankIDRefusalIsAudited(t *testing.T) {
 	if !strings.Contains(string(record), `"tool":"send_keys"`) ||
 		!strings.Contains(string(record), `"outcome":"refused"`) {
 		t.Fatalf("audit record = %q, want send_keys refused", record)
+	}
+}
+
+func decodeStructuredMap(t *testing.T, result *sdk.CallToolResult) map[string]any {
+	t.Helper()
+	encoded, err := json.Marshal(result.StructuredContent)
+	if err != nil {
+		t.Fatalf("encode reply: %v", err)
+	}
+	var decoded map[string]any
+	if err := json.Unmarshal(encoded, &decoded); err != nil {
+		t.Fatalf("decode reply: %v", err)
+	}
+	return decoded
+}
+
+func TestCreateSessionReturnsInitialWindowAndPaneIDs(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	request := tmux.NewSessionRequest{Name: "seed"}
+	target := tmuxtest.NewServerWithOptions(ctx, t, tmuxtest.ServerOptions{
+		FixedShell: true, InitialSession: &request,
+	})
+	session, closeSession, err := connectExampleClient(ctx, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeSession)
+
+	created, err := session.CallTool(ctx, &sdk.CallToolParams{
+		Name:      "create_session",
+		Arguments: map[string]any{"session_name": "alpha"},
+	})
+	if err != nil || created.IsError {
+		t.Fatalf("create_session = (%q, %v)", surfaceResultText(created), err)
+	}
+	fields := decodeStructuredMap(t, created)
+	windowID, _ := fields["windowId"].(string)
+	paneID, _ := fields["paneId"].(string)
+	if !strings.HasPrefix(windowID, "@") || !strings.HasPrefix(paneID, "%") {
+		t.Fatalf("create_session ids = %#v, want windowId (@...) and paneId (%%...)", fields)
+	}
+	paneInfo, err := session.CallTool(ctx, &sdk.CallToolParams{
+		Name:      "get_pane_info",
+		Arguments: map[string]any{"pane_id": paneID},
+	})
+	if err != nil || paneInfo.IsError {
+		t.Fatalf("get_pane_info(%s) = (%q, %v)", paneID, surfaceResultText(paneInfo), err)
+	}
+}
+
+func TestScopedLookupsAndFiltersAvoidFullSnapshots(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	request := tmux.NewSessionRequest{Name: "alpha"}
+	base := tmuxtest.NewServerWithOptions(ctx, t, tmuxtest.ServerOptions{
+		FixedShell: true, InitialSession: &request,
+	})
+	if _, err := base.NewSession(ctx, tmux.NewSessionRequest{Name: "beta"}); err != nil {
+		t.Fatal(err)
+	}
+	var snapshotListings atomic.Int32
+	observed, err := tmux.NewServer(tmux.ServerOptions{
+		SocketPath:         base.SocketPath(),
+		ConfigFile:         base.ConfigFile(),
+		ProcessEnvironment: base.ProcessEnvironment(),
+		CommandObserver: func(trace tmux.CommandTrace) {
+			if trace.Subcommand == "list-clients" {
+				snapshotListings.Add(1)
+			}
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, closeSession, err := connectExampleClient(ctx, observed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeSession)
+
+	listedSessions, err := session.CallTool(ctx, &sdk.CallToolParams{
+		Name:      "list_sessions",
+		Arguments: map[string]any{"name": "beta"},
+	})
+	if err != nil || listedSessions.IsError {
+		t.Fatalf("list_sessions(name) = (%q, %v)", surfaceResultText(listedSessions), err)
+	}
+	rows, _ := decodeStructuredMap(t, listedSessions)["sessions"].([]any)
+	if len(rows) != 1 {
+		t.Fatalf("list_sessions(name=beta) = %#v, want only beta", rows)
+	}
+	firstRow, ok := rows[0].(map[string]any)
+	if !ok || firstRow["name"] != "beta" {
+		t.Fatalf("list_sessions(name=beta) = %#v, want only beta", rows)
+	}
+	alphaSession, err := base.SessionByName(ctx, "alpha")
+	if err != nil {
+		t.Fatal(err)
+	}
+	betaSession, err := base.SessionByName(ctx, "beta")
+	if err != nil {
+		t.Fatal(err)
+	}
+	alphaWindow, err := alphaSession.ResolveActiveWindow(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	snapshotListings.Store(0)
+	for _, call := range []struct {
+		name string
+		args map[string]any
+	}{
+		{"get_session_info", map[string]any{"session_id": alphaSession.ID().String()}},
+		{"list_windows", map[string]any{"session_id": alphaSession.ID().String()}},
+		{"list_panes", map[string]any{"session_id": alphaSession.ID().String()}},
+		{"list_panes", map[string]any{"window_id": alphaWindow.ID().String()}},
+		{"show_environment", map[string]any{"session_id": alphaSession.ID().String()}},
+		{"rename_session", map[string]any{"session_id": betaSession.ID().String(), "new_name": "gamma"}},
+	} {
+		result, callErr := session.CallTool(ctx, &sdk.CallToolParams{Name: call.name, Arguments: call.args})
+		if callErr != nil || result.IsError {
+			t.Fatalf("%s(%#v) = (%q, %v)", call.name, call.args, surfaceResultText(result), callErr)
+		}
+	}
+	if got := snapshotListings.Load(); got != 0 {
+		t.Fatalf("scoped session/window operations triggered %d list-clients full snapshots, want 0", got)
+	}
+
+	alphaPane, err := alphaWindow.ResolveActivePane(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify fractional sub-second wait timeout rounds up via math.Ceil on wire calls.
+	subSecondWait, err := session.CallTool(ctx, &sdk.CallToolParams{
+		Name: "wait_for_text",
+		Arguments: map[string]any{
+			"pane_id": alphaPane.ID().String(),
+			"patterns": []string{
+				"NEVER_MATCH_SUBSECOND_CEILING",
+			},
+			"timeout": 0.1,
+		},
+	})
+	if err != nil || subSecondWait.IsError {
+		t.Fatalf("wait_for_text(0.1s) = (%q, %v)", surfaceResultText(subSecondWait), err)
+	}
+	if effective, _ := decodeStructuredMap(t, subSecondWait)["effectiveTimeoutSeconds"].(float64); effective != 1 {
+		t.Fatalf("wait_for_text(0.1s) effectiveTimeoutSeconds = %v, want 1", effective)
+	}
+
+	// tmux.Session.NewWindow runs one refreshCreatedWindow snapshot inside the
+	// core module; confirm MCP adds no extra resolveSession full snapshot.
+	snapshotListings.Store(0)
+	createdWindow, callErr := session.CallTool(ctx, &sdk.CallToolParams{
+		Name:      "create_window",
+		Arguments: map[string]any{"session_id": alphaSession.ID().String(), "window_name": "extra"},
+	})
+	if callErr != nil || createdWindow.IsError {
+		t.Fatalf("create_window = (%q, %v)", surfaceResultText(createdWindow), callErr)
+	}
+	if got := snapshotListings.Load(); got > 1 {
+		t.Fatalf("create_window triggered %d list-clients full snapshots, want at most 1", got)
+	}
+
+	// Conflicting selectors, retired parameters, nonexistent targets, and malformed IDs.
+	for _, invalid := range []struct {
+		name string
+		args map[string]any
+	}{
+		{"list_windows", map[string]any{"session": "alpha", "session_id": alphaSession.ID().String()}},
+		{"show_environment", map[string]any{"session": "alpha", "session_id": alphaSession.ID().String()}},
+		{"list_panes", map[string]any{"session_id": alphaSession.ID().String(), "window_id": alphaWindow.ID().String()}},
+		{"wait_for_channel", map[string]any{"channel": "c", "drain_first": true}},
+		{"get_session_info", map[string]any{"session_id": "$999"}},
+		{"list_windows", map[string]any{"session_id": "$999"}},
+		{"list_panes", map[string]any{"session_id": "$999"}},
+		{"list_panes", map[string]any{"window_id": "@999"}},
+		{"show_environment", map[string]any{"session_id": "$999"}},
+		{"rename_session", map[string]any{"session_id": "$999", "new_name": "delta"}},
+		{"move_window", map[string]any{"window_id": alphaWindow.ID().String(), "session_id": "$999"}},
+		{"create_window", map[string]any{"session_id": "$999"}},
+		{"kill_session", map[string]any{"session_id": "$999"}},
+		{"list_panes", map[string]any{"window_id": "not-a-window-id"}},
+		{"list_windows", map[string]any{"session_id": "not-a-session-id"}},
+	} {
+		result, callErr := session.CallTool(ctx, &sdk.CallToolParams{Name: invalid.name, Arguments: invalid.args})
+		if callErr == nil && !result.IsError {
+			t.Errorf("%s(%#v) succeeded, want rejection", invalid.name, invalid.args)
+		}
 	}
 }

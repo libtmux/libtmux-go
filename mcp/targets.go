@@ -27,7 +27,7 @@ func (missing) Is(target error) bool { return target == tmux.ErrNotFound }
 
 // resolveSession finds the session a call names, or the only one there is.
 func (t *tools) resolveSession(ctx context.Context, name string) (tmux.Session, error) {
-	sessions, err := t.tmux(ctx).Sessions(ctx)
+	sessions, err := t.tmux(ctx).SearchSessions(ctx, nil)
 	if err != nil {
 		return tmux.Session{}, err
 	}

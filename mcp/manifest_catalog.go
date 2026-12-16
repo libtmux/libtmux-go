@@ -112,7 +112,7 @@ func bindAggregateSchema(definition *toolDefinition, byName map[string]toolDefin
 }
 
 func buildToolManifest() []toolDefinition {
-	definitions := make([]toolDefinition, 0, 45)
+	definitions := make([]toolDefinition, 0, 47)
 	definitions = appendInspectDefinitions(definitions)
 	definitions = appendManageDefinitions(definitions)
 	definitions = appendExecuteDefinitions(definitions)
@@ -125,27 +125,33 @@ func appendInspectDefinitions(definitions []toolDefinition) []toolDefinition {
 	definitions = append(definitions,
 		defineTool(toolDefinition{
 			name: "list_sessions", title: "List sessions",
-			details: "Lists sessions on the pinned tmux server.",
+			details: "Lists sessions on the pinned tmux server, optionally matching one exact name.",
 			toolset: toolsetInspect, processReach: processNone,
 			effects: effects(effectObserve), outputClasses: metadata,
 			mayExposeSecrets: true, mayReturnUntrustedContent: true,
-			inputSinks: sinkMap(),
+			inputSinks: sinkMap(input("name", sinkTmuxLookup)),
 		}, (*tools).catalogListSessions),
 		defineTool(toolDefinition{
 			name: "list_windows", title: "List windows",
-			details: "Lists windows, optionally only those in one named session.",
+			details: "Lists windows, optionally filtered by one session name or session id.",
 			toolset: toolsetInspect, processReach: processNone,
 			effects: effects(effectObserve), outputClasses: metadata,
 			mayExposeSecrets: true, mayReturnUntrustedContent: true,
-			inputSinks: sinkMap(input("session", sinkTmuxLookup)),
+			inputSinks: sinkMap(
+				input("session", sinkTmuxLookup),
+				input("session_id", sinkTmuxLookup),
+			),
 		}, (*tools).catalogListWindows),
 		defineTool(toolDefinition{
 			name: "list_panes", title: "List panes",
-			details: "Lists pane metadata and stable pane IDs.",
+			details: "Lists pane metadata and stable pane IDs, optionally filtered by one session id or window id.",
 			toolset: toolsetInspect, processReach: processNone,
 			effects: effects(effectObserve), outputClasses: metadata,
 			mayExposeSecrets: true, mayReturnUntrustedContent: true,
-			inputSinks: sinkMap(),
+			inputSinks: sinkMap(
+				input("session_id", sinkTmuxLookup),
+				input("window_id", sinkTmuxLookup),
+			),
 		}, (*tools).catalogListPanes),
 		defineTool(toolDefinition{
 			name: "get_server_info", title: "Get server info",
@@ -289,7 +295,10 @@ func appendInspectDefinitions(definitions []toolDefinition) []toolDefinition {
 			toolset: toolsetInspect, processReach: processNone,
 			effects: effects(effectObserve), outputClasses: outputs(outputProcessEnvironment),
 			mayExposeSecrets: true,
-			inputSinks:       sinkMap(input("session", sinkTmuxLookup)),
+			inputSinks: sinkMap(
+				input("session", sinkTmuxLookup),
+				input("session_id", sinkTmuxLookup),
+			),
 		}, (*tools).catalogShowEnvironment),
 		defineTool(toolDefinition{
 			name: "show_hooks", title: "Show hooks",
@@ -434,7 +443,6 @@ func appendManageDefinitions(definitions []toolDefinition) []toolDefinition {
 			outputClasses: outputs(outputTmuxMetadata), mayReturnUntrustedContent: true,
 			inputSinks: sinkMap(
 				input("channel", sinkTmuxState), input("timeout", sinkNone),
-				input("drain_first", sinkTmuxState),
 			),
 		}, (*tools).catalogWaitForChannel),
 		defineTool(manage(

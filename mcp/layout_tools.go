@@ -267,47 +267,36 @@ func (t *tools) resizeWindow(
 	}, nil
 }
 
-type moveWindowInput struct {
-	WindowID    string `json:"windowId" jsonschema:"the tmux window id to move"`
-	SessionName string `json:"sessionName,omitempty" jsonschema:"the session to move it to; empty keeps it in its own"`
-	Index       *int   `json:"index,omitempty" jsonschema:"the index to move it to; omit to use the next free one"`
-}
-
 type moveWindowOutput struct {
 	WindowID string `json:"windowId"`
 	Session  string `json:"session"`
 	Index    int    `json:"index"`
 }
 
-func (t *tools) moveWindow(
+func (t *tools) moveWindowTo(
 	ctx context.Context,
-	_ *mcp.CallToolRequest,
-	input moveWindowInput,
+	windowID string,
+	targetSession tmux.SessionID,
+	index *int,
 ) (*mcp.CallToolResult, moveWindowOutput, error) {
-	if strings.TrimSpace(input.WindowID) == "" {
+	if strings.TrimSpace(windowID) == "" {
 		return nil, moveWindowOutput{}, errors.New("windowId is required")
 	}
-	window, err := t.tmux(ctx).Window(ctx, tmux.WindowID(input.WindowID))
+	window, err := t.tmux(ctx).Window(ctx, tmux.WindowID(windowID))
 	if err != nil {
-		return nil, moveWindowOutput{}, notFound(err, "window", input.WindowID, "list_windows")
+		return nil, moveWindowOutput{}, notFound(err, "window", windowID, "list_windows")
 	}
-	request := tmux.MoveWindowRequest{TargetIndex: input.Index}
-	if name := strings.TrimSpace(input.SessionName); name != "" {
-		session, err := t.resolveSession(ctx, name)
-		if err != nil {
-			return nil, moveWindowOutput{}, err
-		}
-		request.TargetSession = session.ID()
-	}
-	moved, err := window.Move(ctx, request)
+	moved, err := window.Move(ctx, tmux.MoveWindowRequest{
+		TargetSession: targetSession, TargetIndex: index,
+	})
 	if err != nil {
 		return nil, moveWindowOutput{}, err
 	}
 	formats := moved.Formats()
 	session, _ := formats.SessionName()
-	index, _ := formats.WindowIndex()
+	movedIndex, _ := formats.WindowIndex()
 	return nil, moveWindowOutput{
-		WindowID: moved.ID().String(), Session: session, Index: index,
+		WindowID: moved.ID().String(), Session: session, Index: movedIndex,
 	}, nil
 }
 

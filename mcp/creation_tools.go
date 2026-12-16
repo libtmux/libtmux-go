@@ -27,11 +27,19 @@ func (t *tools) createWindow(
 	_ *mcp.CallToolRequest,
 	input createWindowInput,
 ) (*mcp.CallToolResult, createWindowOutput, error) {
-	server := t.tmux(ctx)
 	session, err := t.resolveSession(ctx, input.SessionName)
 	if err != nil {
 		return nil, createWindowOutput{}, err
 	}
+	return t.createWindowInSession(ctx, session, input)
+}
+
+func (t *tools) createWindowInSession(
+	ctx context.Context,
+	session tmux.Session,
+	input createWindowInput,
+) (*mcp.CallToolResult, createWindowOutput, error) {
+	server := t.tmux(ctx)
 
 	request := tmux.NewWindowRequest{
 		Command:        input.Command,
@@ -97,6 +105,8 @@ type createSessionInput struct {
 type createSessionOutput struct {
 	SessionID   string `json:"sessionId"`
 	SessionName string `json:"sessionName"`
+	WindowID    string `json:"windowId,omitempty"`
+	PaneID      string `json:"paneId,omitempty"`
 }
 
 // createSession keeps an attached control client as the runtime command lane.
@@ -130,7 +140,19 @@ func (t *tools) createSession(
 		}, nil
 	}
 	name, _ := session.Name()
-	return nil, createSessionOutput{
+	created := createSessionOutput{
 		SessionID: session.ID().String(), SessionName: name,
-	}, nil
+	}
+	pane, paneErr := t.runtime.deps.resolveSessionActivePane(ctx, session)
+	if paneErr != nil {
+		t.runtime.observe(paneErr)
+		return toolFailure(fmt.Errorf(
+			"%w; tmux created session %q (%s) before initial pane lookup failed; "+
+				"use the returned ID to inspect or remove it before retrying",
+			paneErr, name, session.ID(),
+		)), created, nil
+	}
+	created.WindowID = pane.WindowID().String()
+	created.PaneID = pane.ID().String()
+	return nil, created, nil
 }

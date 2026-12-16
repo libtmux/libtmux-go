@@ -45,8 +45,8 @@ func TestRunShellCommandIgnoresInheritedShellState(t *testing.T) {
 			if result.IsError {
 				t.Fatalf("run_shell_command refusal = %q", callToolResultText(result))
 			}
-			if got := structuredMap(t, result)["exit_status"]; got != float64(23) {
-				t.Fatalf("exit_status = %#v, want 23", got)
+			if got := structuredMap(t, result)["exitStatus"]; got != float64(23) {
+				t.Fatalf("exitStatus = %#v, want 23", got)
 			}
 		})
 	}

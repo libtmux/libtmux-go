@@ -96,11 +96,11 @@ func TestSendConfiguredMembershipReal(t *testing.T) {
 	if result.IsError {
 		t.Fatalf("send_keys refusal = %q", callToolResultText(result))
 	}
-	if got := structuredStringSlice(t, result, "resolved_pane_ids"); !slices.Equal(got, want) {
+	if got := structuredStringSlice(t, result, "resolvedPaneIds"); !slices.Equal(got, want) {
 		t.Errorf("send_keys configured membership = %v, want %v", got, want)
 	}
-	if _, camel := structuredMap(t, result)["resolvedPaneIds"]; camel {
-		t.Error("send_keys exposed camel-case configured membership")
+	if _, snake := structuredMap(t, result)["resolved_pane_ids"]; snake {
+		t.Error("send_keys exposed snake-case configured membership")
 	}
 
 	batch := callInputTool(ctx, t, client, "send_keys_batch", map[string]any{
@@ -110,13 +110,13 @@ func TestSendConfiguredMembershipReal(t *testing.T) {
 		},
 	})
 	rows := structuredRows(t, batch, "results")
-	if len(rows) != 2 || !slices.Equal(anyStringSlice(rows[0]["resolved_pane_ids"]), want) ||
-		!slices.Equal(anyStringSlice(rows[1]["resolved_pane_ids"]), []string{panes[2].ID().String()}) {
+	if len(rows) != 2 || !slices.Equal(anyStringSlice(rows[0]["resolvedPaneIds"]), want) ||
+		!slices.Equal(anyStringSlice(rows[1]["resolvedPaneIds"]), []string{panes[2].ID().String()}) {
 		t.Errorf("send_keys_batch configured memberships = %#v", rows)
 	}
 	if len(rows) != 0 {
-		if _, camel := rows[0]["resolvedPaneIds"]; camel {
-			t.Error("send_keys_batch exposed camel-case configured membership")
+		if _, snake := rows[0]["resolved_pane_ids"]; snake {
+			t.Error("send_keys_batch exposed snake-case configured membership")
 		}
 	}
 
@@ -223,11 +223,11 @@ func TestRunConfiguredMembershipReal(t *testing.T) {
 	if single.IsError {
 		t.Fatalf("singleton run refusal = %q", callToolResultText(single))
 	}
-	if got := structuredStringSlice(t, single, "resolved_pane_ids"); !slices.Equal(got, []string{panes[0].ID().String()}) {
+	if got := structuredStringSlice(t, single, "resolvedPaneIds"); !slices.Equal(got, []string{panes[0].ID().String()}) {
 		t.Errorf("singleton run configured membership = %v", got)
 	}
-	if _, camel := structuredMap(t, single)["resolvedPaneIds"]; camel {
-		t.Error("run_shell_command exposed camel-case configured membership")
+	if _, snake := structuredMap(t, single)["resolved_pane_ids"]; snake {
+		t.Error("run_shell_command exposed snake-case configured membership")
 	}
 }
 

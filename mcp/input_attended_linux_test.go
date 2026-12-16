@@ -191,8 +191,8 @@ func TestAttendedInputIsDeliveredOnlyWhenTheOperatorAllowsIt(t *testing.T) {
 	if result.IsError {
 		t.Fatalf("run_shell_command with the setting on refused: %q", callToolResultText(result))
 	}
-	if status := structuredMap(t, result)["exit_status"]; status != float64(0) {
-		t.Errorf("run_shell_command exit_status = %v, want 0", status)
+	if status := structuredMap(t, result)["exitStatus"]; status != float64(0) {
+		t.Errorf("run_shell_command exitStatus = %v, want 0", status)
 	}
 
 	if result := send(refusing, refusedMarker); !result.IsError {

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/libtmux/libtmux-go/tmux"
 	mcp "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -260,6 +261,14 @@ func (t *tools) showEnvironment(
 	if err != nil {
 		return nil, showEnvironmentOutput{}, err
 	}
+	return t.showEnvironmentFor(ctx, session, input)
+}
+
+func (t *tools) showEnvironmentFor(
+	ctx context.Context,
+	session tmux.Session,
+	input showEnvironmentInput,
+) (*mcp.CallToolResult, showEnvironmentOutput, error) {
 	name, _ := session.Formats().SessionName()
 	output := showEnvironmentOutput{SessionName: name}
 

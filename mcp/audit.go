@@ -32,7 +32,7 @@ var auditIdentifiers = map[string]bool{
 	"percent": true, "width": true, "height": true, "index": true,
 	"regex": true, "history": true, "effective": true, "suppress_history": true,
 	"literal": true, "enter": true, "attach": true, "enabled": true,
-	"confirm_self": true, "drain_first": true, "lines": true,
+	"confirm_self": true, "lines": true,
 	"on_error": true, "tool": true,
 }
 
