@@ -10,6 +10,7 @@ import (
 
 type globalSessionScopeSignatures interface {
 	Options(context.Context) (tmux.SessionOptionValues, error)
+	EditOptions() tmux.SessionOptionEditor
 	RawOption(context.Context, string) (string, bool, error)
 	SetOption(context.Context, string, string, tmux.SetOptionOptions) error
 	AppendOption(context.Context, string, string, tmux.SetOptionOptions) error
@@ -30,6 +31,7 @@ type globalSessionScopeSignatures interface {
 
 type globalWindowScopeSignatures interface {
 	Options(context.Context) (tmux.WindowOptionValues, error)
+	EditOptions() tmux.WindowOptionEditor
 	RawOption(context.Context, string) (string, bool, error)
 	SetOption(context.Context, string, string, tmux.SetOptionOptions) error
 	AppendOption(context.Context, string, string, tmux.SetOptionOptions) error

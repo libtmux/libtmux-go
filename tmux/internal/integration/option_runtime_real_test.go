@@ -25,8 +25,8 @@ func TestOptionRuntimePreservesAllRealScopesAndValueStates(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	if err := server.SetBufferLimit(ctx, 73); err != nil {
-		t.Fatalf("Server.SetBufferLimit() error = %v", err)
+	if err := server.EditOptions().SetBufferLimit(ctx, 73); err != nil {
+		t.Fatalf("Server.EditOptions().SetBufferLimit() error = %v", err)
 	}
 	serverValues, err := server.Options(ctx)
 	if err != nil {
@@ -98,8 +98,8 @@ func TestOptionRuntimePreservesAllRealScopesAndValueStates(t *testing.T) {
 	}
 
 	globalSessionScope := server.GlobalSessionScope()
-	if err := globalSessionScope.SetStatusLeft(ctx, "global-left"); err != nil {
-		t.Fatalf("GlobalSessionScope.SetStatusLeft() error = %v", err)
+	if err := globalSessionScope.EditOptions().SetStatusLeft(ctx, "global-left"); err != nil {
+		t.Fatalf("GlobalSessionScope.EditOptions().SetStatusLeft() error = %v", err)
 	}
 	if got, ok, err := globalSessionScope.RawOption(ctx, "status-left"); err != nil || !ok || got != "global-left" {
 		t.Fatalf("GlobalSessionScope.RawOption() = (%q, %t, %v)", got, ok, err)
@@ -121,8 +121,8 @@ func TestOptionRuntimePreservesAllRealScopesAndValueStates(t *testing.T) {
 	if origin, ok := inheritedSession.StatusLeft().Origin(); !ok || origin != tmux.OptionOriginInherited {
 		t.Fatalf("inherited StatusLeft().Origin() = (%v, %t)", origin, ok)
 	}
-	if err := session.SetStatusLeft(ctx, ""); err != nil {
-		t.Fatalf("Session.SetStatusLeft(empty) error = %v", err)
+	if err := session.EditOptions().SetStatusLeft(ctx, ""); err != nil {
+		t.Fatalf("Session.EditOptions().SetStatusLeft(empty) error = %v", err)
 	}
 	if got, ok, err := session.RawOption(ctx, "status-left"); err != nil || !ok || got != "" {
 		t.Fatalf("Session.RawOption(empty) = (%q, %t, %v)", got, ok, err)
@@ -163,8 +163,8 @@ func TestOptionRuntimePreservesAllRealScopesAndValueStates(t *testing.T) {
 	}
 
 	globalWindowScope := server.GlobalWindowScope()
-	if err := globalWindowScope.SetWindowStyle(ctx, "fg=red"); err != nil {
-		t.Fatalf("GlobalWindowScope.SetWindowStyle() error = %v", err)
+	if err := globalWindowScope.EditOptions().SetWindowStyle(ctx, "fg=red"); err != nil {
+		t.Fatalf("GlobalWindowScope.EditOptions().SetWindowStyle() error = %v", err)
 	}
 	if got, ok, err := globalWindowScope.RawOption(ctx, "window-style"); err != nil || !ok || got != "fg=red" {
 		t.Fatalf("GlobalWindowScope.RawOption() = (%q, %t, %v)", got, ok, err)
@@ -183,14 +183,14 @@ func TestOptionRuntimePreservesAllRealScopesAndValueStates(t *testing.T) {
 	if got, ok := windowValues.WindowStyle().Get(); !ok || got != "fg=red" {
 		t.Fatalf("WindowStyle().Get() = (%q, %t)", got, ok)
 	}
-	if err := window.SetWindowStyle(ctx, "fg=green"); err != nil {
-		t.Fatalf("Window.SetWindowStyle() error = %v", err)
+	if err := window.EditOptions().SetWindowStyle(ctx, "fg=green"); err != nil {
+		t.Fatalf("Window.EditOptions().SetWindowStyle() error = %v", err)
 	}
 	if err := window.UnsetOption(ctx, "window-style", tmux.UnsetOptionOptions{}); err != nil {
 		t.Fatalf("Window.UnsetOption() error = %v", err)
 	}
-	if err := pane.SetWindowStyle(ctx, "bg=blue"); err != nil {
-		t.Fatalf("Pane.SetWindowStyle() error = %v", err)
+	if err := pane.EditOptions().SetWindowStyle(ctx, "bg=blue"); err != nil {
+		t.Fatalf("Pane.EditOptions().SetWindowStyle() error = %v", err)
 	}
 	paneValues, err := pane.Options(ctx)
 	if err != nil {
@@ -257,13 +257,13 @@ func TestTypedArrayOptionReplacementPreservesRealState(t *testing.T) {
 		tmux.SparseEntry[string]{Index: 0, Value: "global"},
 		tmux.SparseEntry[string]{Index: 4, Value: "global tail"},
 	)
-	if result, err := server.GlobalSessionScope().SetStatusFormat(ctx, globalStatus); err != nil ||
+	if result, err := server.GlobalSessionScope().EditOptions().SetStatusFormat(ctx, globalStatus); err != nil ||
 		!result.Replaced || !slices.Equal(result.AppliedIndices, []int{0, 4}) {
-		t.Fatalf("GlobalSessionScope.SetStatusFormat() = (%#v, %v)", result, err)
+		t.Fatalf("GlobalSessionScope.EditOptions().SetStatusFormat() = (%#v, %v)", result, err)
 	}
-	result, err := session.SetStatusFormat(ctx, tmux.SparseArray[string]{})
+	result, err := session.EditOptions().SetStatusFormat(ctx, tmux.SparseArray[string]{})
 	if err != nil || !result.Replaced || result.AppliedIndices == nil || len(result.AppliedIndices) != 0 {
-		t.Fatalf("Session.SetStatusFormat(empty) = (%#v, %v)", result, err)
+		t.Fatalf("Session.EditOptions().SetStatusFormat(empty) = (%#v, %v)", result, err)
 	}
 	localSessionValues, err := session.Options(ctx)
 	if err != nil {
@@ -296,16 +296,16 @@ func TestTypedArrayOptionReplacementPreservesRealState(t *testing.T) {
 		tmux.SparseEntry[string]{Index: 1, Value: "ONE"},
 		tmux.SparseEntry[string]{Index: 2, Value: "TWO"},
 	)
-	if _, err := session.SetUpdateEnvironment(ctx, dense); err != nil {
-		t.Fatalf("Session.SetUpdateEnvironment(dense) error = %v", err)
+	if _, err := session.EditOptions().SetUpdateEnvironment(ctx, dense); err != nil {
+		t.Fatalf("Session.EditOptions().SetUpdateEnvironment(dense) error = %v", err)
 	}
 	sparse := mustSparseStrings(t,
 		tmux.SparseEntry[string]{Index: 2, Value: ""},
 		tmux.SparseEntry[string]{Index: 7, Value: "A B"},
 	)
-	result, err = session.SetUpdateEnvironment(ctx, sparse)
+	result, err = session.EditOptions().SetUpdateEnvironment(ctx, sparse)
 	if err != nil || !result.Replaced || !slices.Equal(result.AppliedIndices, []int{2, 7}) {
-		t.Fatalf("Session.SetUpdateEnvironment(sparse) = (%#v, %v)", result, err)
+		t.Fatalf("Session.EditOptions().SetUpdateEnvironment(sparse) = (%#v, %v)", result, err)
 	}
 	updatedValues, err := session.Options(ctx)
 	if err != nil {
@@ -332,17 +332,17 @@ func TestTypedArrayOptionReplacementPreservesRealState(t *testing.T) {
 	}
 	colours := mustSparseStrings(t, tmux.SparseEntry[string]{Index: 2, Value: "red"})
 	if !version.AtLeast(paneColoursFloor) {
-		result, err = window.SetPaneColours(ctx, colours)
+		result, err = window.EditOptions().SetPaneColours(ctx, colours)
 		if !errors.Is(err, tmux.ErrInvalidOption) || result.Replaced || result.AppliedIndices != nil {
-			t.Fatalf("Window.SetPaneColours(before 3.3) = (%#v, %v)", result, err)
+			t.Fatalf("Window.EditOptions().SetPaneColours(before 3.3) = (%#v, %v)", result, err)
 		}
 	} else {
-		if _, err := server.GlobalWindowScope().SetPaneColours(ctx, colours); err != nil {
-			t.Fatalf("GlobalWindowScope.SetPaneColours() error = %v", err)
+		if _, err := server.GlobalWindowScope().EditOptions().SetPaneColours(ctx, colours); err != nil {
+			t.Fatalf("GlobalWindowScope.EditOptions().SetPaneColours() error = %v", err)
 		}
 		paneColours := mustSparseStrings(t, tmux.SparseEntry[string]{Index: 5, Value: "blue"})
-		if _, err := pane.SetPaneColours(ctx, paneColours); err != nil {
-			t.Fatalf("Pane.SetPaneColours() error = %v", err)
+		if _, err := pane.EditOptions().SetPaneColours(ctx, paneColours); err != nil {
+			t.Fatalf("Pane.EditOptions().SetPaneColours() error = %v", err)
 		}
 		paneValues, err := pane.Options(ctx)
 		if err != nil {
@@ -358,13 +358,13 @@ func TestTypedArrayOptionReplacementPreservesRealState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err = server.SetCodepointWidths(ctx, tmux.SparseArray[string]{})
+	result, err = server.EditOptions().SetCodepointWidths(ctx, tmux.SparseArray[string]{})
 	if version.AtLeast(codepointFloor) {
 		if err != nil || !result.Replaced || result.AppliedIndices == nil {
-			t.Fatalf("Server.SetCodepointWidths(empty) = (%#v, %v)", result, err)
+			t.Fatalf("ServerOptionEditor.SetCodepointWidths(empty) = (%#v, %v)", result, err)
 		}
 	} else if !errors.Is(err, tmux.ErrInvalidOption) || result.Replaced || result.AppliedIndices != nil {
-		t.Fatalf("Server.SetCodepointWidths(before 3.6) = (%#v, %v)", result, err)
+		t.Fatalf("ServerOptionEditor.SetCodepointWidths(before 3.6) = (%#v, %v)", result, err)
 	}
 }
 
@@ -401,7 +401,7 @@ func TestTypedArrayOptionReplacementReportsRealPartialFailure(t *testing.T) {
 		tmux.SparseEntry[string]{Index: 4, Value: "third=display-message"},
 	)
 
-	result, err := proxyServer.SetCommandAlias(ctx, values)
+	result, err := proxyServer.EditOptions().SetCommandAlias(ctx, values)
 	if !errors.Is(err, tmux.ErrOption) || !result.Replaced ||
 		!slices.Equal(result.AppliedIndices, []int{0}) {
 		t.Fatalf("SetCommandAlias(proxy failure) = (%#v, %v)", result, err)
@@ -712,10 +712,10 @@ func TestDurationOptionsRoundTripInTmuxsOwnUnits(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewSession() error = %v", err)
 	}
-	if err := server.SetEscapeTime(ctx, 250*time.Millisecond); err != nil {
+	if err := server.EditOptions().SetEscapeTime(ctx, 250*time.Millisecond); err != nil {
 		t.Fatalf("SetEscapeTime() error = %v", err)
 	}
-	if err := session.SetStatusInterval(ctx, 5*time.Second); err != nil {
+	if err := session.EditOptions().SetStatusInterval(ctx, 5*time.Second); err != nil {
 		t.Fatalf("SetStatusInterval() error = %v", err)
 	}
 
@@ -745,9 +745,9 @@ func TestDurationOptionsRoundTripInTmuxsOwnUnits(t *testing.T) {
 	}
 
 	for name, set := range map[string]func() error{
-		"sub-millisecond": func() error { return server.SetEscapeTime(ctx, 1500*time.Microsecond) },
-		"sub-second":      func() error { return session.SetStatusInterval(ctx, 1500*time.Millisecond) },
-		"negative":        func() error { return server.SetEscapeTime(ctx, -time.Millisecond) },
+		"sub-millisecond": func() error { return server.EditOptions().SetEscapeTime(ctx, 1500*time.Microsecond) },
+		"sub-second":      func() error { return session.EditOptions().SetStatusInterval(ctx, 1500*time.Millisecond) },
+		"negative":        func() error { return server.EditOptions().SetEscapeTime(ctx, -time.Millisecond) },
 	} {
 		t.Run(name, func(t *testing.T) {
 			if err := set(); !errors.Is(err, tmux.ErrInvalidServerCommandRequest) {
@@ -775,13 +775,13 @@ func TestTmux38OptionAndHookScopes(t *testing.T) {
 	const command = "display-message pane-created"
 	const duration = 225 * time.Millisecond
 	if !version.AtLeast(minimum) {
-		if err := session.SetDisplayPanesTime(ctx, duration); err != nil {
+		if err := session.EditOptions().SetDisplayPanesTime(ctx, duration); err != nil {
 			t.Fatalf("SetDisplayPanesTime on the session: %v", err)
 		}
-		if err := window.SetDisplayPanesTime(ctx, duration); !errors.Is(err, tmux.ErrInvalidOption) {
+		if err := window.EditOptions().SetDisplayPanesTime(ctx, duration); !errors.Is(err, tmux.ErrInvalidOption) {
 			t.Errorf("SetDisplayPanesTime on the window = %v, want ErrInvalidOption", err)
 		}
-		if err := server.SetTheme(ctx, tmux.ThemeDark); !errors.Is(err, tmux.ErrInvalidOption) {
+		if err := server.EditOptions().SetTheme(ctx, tmux.ThemeDark); !errors.Is(err, tmux.ErrInvalidOption) {
 			t.Errorf("SetTheme = %v, want ErrInvalidOption", err)
 		}
 		if err := window.SetHook(ctx, "pane-created", command); !errors.Is(err, tmux.ErrInvalidOption) {
@@ -796,10 +796,10 @@ func TestTmux38OptionAndHookScopes(t *testing.T) {
 		}
 		return
 	}
-	if err := session.SetDisplayPanesTime(ctx, duration); !errors.Is(err, tmux.ErrInvalidOption) {
+	if err := session.EditOptions().SetDisplayPanesTime(ctx, duration); !errors.Is(err, tmux.ErrInvalidOption) {
 		t.Errorf("SetDisplayPanesTime on the session = %v, want ErrInvalidOption", err)
 	}
-	if err := window.SetDisplayPanesTime(ctx, duration); err != nil {
+	if err := window.EditOptions().SetDisplayPanesTime(ctx, duration); err != nil {
 		t.Fatal(err)
 	}
 	options, err := window.Options(ctx)
@@ -809,7 +809,7 @@ func TestTmux38OptionAndHookScopes(t *testing.T) {
 	if got, ok := options.DisplayPanesTime().Get(); !ok || got != duration {
 		t.Errorf("DisplayPanesTime = %v, %t, want %v", got, ok, duration)
 	}
-	if err := server.SetTheme(ctx, tmux.ThemeDark); err != nil {
+	if err := server.EditOptions().SetTheme(ctx, tmux.ThemeDark); err != nil {
 		t.Fatal(err)
 	}
 	serverOptions, err := server.Options(ctx)

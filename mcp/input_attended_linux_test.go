@@ -258,7 +258,7 @@ func TestAllowedAttendedInputKeepsTheOtherRefusals(t *testing.T) {
 		refused(t, panes[0], panes[1].ID().String())
 	})
 	t.Run("dead pane", func(t *testing.T) {
-		if err := panes[2].SetRemainOnExit(ctx, tmux.RemainOnExitOn); err != nil {
+		if err := panes[2].EditOptions().SetRemainOnExit(ctx, tmux.RemainOnExitOn); err != nil {
 			t.Fatal(err)
 		}
 		exit := "exit 7"

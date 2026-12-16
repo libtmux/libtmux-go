@@ -29,22 +29,21 @@ func TestScopedFormatSelectorSignaturesCompile(t *testing.T) {
 	requireAssignable[func() (string, bool)](window.Name)
 	requireAssignable[func() (bool, bool)](window.Active)
 	requireAssignable[func() (int, bool)](window.PaneCount)
-	requireAssignable[func() (int, bool)](window.LinkedSessionCount)
 	requireAssignable[func() (string, bool)](pane.CurrentCommand)
 	requireAssignable[func() (string, bool)](pane.Title)
-	requireAssignable[func() (bool, bool)](pane.Piping)
 	requireAssignable[func() (int, bool)](pane.ProcessPID)
 	requireAssignable[func() (bool, bool)](client.ReadOnly)
-	requireAssignable[func() (int, bool)](client.ProcessPID)
-	requireAssignable[func() (int, bool)](client.ProcessUID)
-	requireAssignable[func() (string, bool)](client.ProcessUser)
 	requireAssignable[func() (time.Time, bool)](client.Created)
-	requireAssignable[func() (string, bool)](client.TermFeatures)
 	for _, position := range []func() (bool, bool){
-		pane.AtTop, pane.AtBottom, pane.AtLeft, pane.AtRight,
+		formats.PaneAtTop, formats.PaneAtBottom, formats.PaneAtLeft, formats.PaneAtRight,
 	} {
 		requireAssignable[func() (bool, bool)](position)
 	}
+	requireAssignable[func() (int, bool)](formats.WindowLinkedSessions)
+	requireAssignable[func() (bool, bool)](formats.PanePipe)
+	requireAssignable[func() (int, bool)](formats.ClientPID)
+	requireAssignable[func() (int, bool)](formats.ClientUID)
+	requireAssignable[func() (string, bool)](formats.ClientUser)
 
 	requireAssignable[func() tmux.FormatValues](session.Formats)
 	requireAssignable[func() tmux.FormatValues](window.Formats)
@@ -130,19 +129,19 @@ func TestPanePositionAccessorsComeFromFormatGenerator(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]bool{"AtTop": true, "AtBottom": true, "AtLeft": true, "AtRight": true}
+	want := map[string]bool{"PaneAtTop": true, "PaneAtBottom": true, "PaneAtLeft": true, "PaneAtRight": true}
 	for _, declaration := range file.Decls {
 		function, ok := declaration.(*ast.FuncDecl)
 		if !ok || function.Recv == nil || len(function.Recv.List) != 1 {
 			continue
 		}
 		receiver, ok := function.Recv.List[0].Type.(*ast.Ident)
-		if ok && receiver.Name == "Pane" {
+		if ok && receiver.Name == "FormatValues" {
 			delete(want, function.Name.Name)
 		}
 	}
 	for name := range want {
-		t.Errorf("format_generated.go is missing Pane.%s", name)
+		t.Errorf("format_generated.go is missing FormatValues.%s", name)
 	}
 }
 

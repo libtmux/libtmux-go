@@ -908,7 +908,7 @@ func ExampleSession_Options() {
 		fmt.Println("create session:", err)
 		return
 	}
-	if err := session.SetMouse(ctx, true); err != nil {
+	if err := session.EditOptions().SetMouse(ctx, true); err != nil {
 		fmt.Println("set mouse:", err)
 		return
 	}
@@ -936,7 +936,7 @@ func ExampleSession_Options() {
 	// inherited
 }
 
-func ExampleServer_SetTheme() {
+func ExampleServerOptionEditor_SetTheme() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
 	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
@@ -955,7 +955,7 @@ func ExampleServer_SetTheme() {
 
 	// Theme is a server option.
 	// A pane-created hook belongs to a window or pane.
-	if err := server.SetTheme(ctx, tmux.ThemeDark); err != nil {
+	if err := server.EditOptions().SetTheme(ctx, tmux.ThemeDark); err != nil {
 		fmt.Println(err)
 		return
 	}
@@ -984,7 +984,7 @@ func ExampleServer_SetTheme() {
 	// Output: dark [0]
 }
 
-func ExampleSession_SetMouse() {
+func ExampleSessionOptionEditor_SetMouse() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
 	server, err := exampleServer()
@@ -1005,7 +1005,7 @@ func ExampleSession_SetMouse() {
 
 	// The typed setter takes the option's own type, so a boolean option is set
 	// with a bool rather than with tmux's "on" and "off".
-	if err := session.SetMouse(ctx, true); err != nil {
+	if err := session.EditOptions().SetMouse(ctx, true); err != nil {
 		fmt.Println("set mouse:", err)
 		return
 	}
@@ -1020,7 +1020,7 @@ func ExampleSession_SetMouse() {
 	// Output: true
 }
 
-func ExampleSession_SetUpdateEnvironment() {
+func ExampleSessionOptionEditor_SetUpdateEnvironment() {
 	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
 	defer cancel()
 	server, err := exampleServer()
@@ -1049,7 +1049,7 @@ func ExampleSession_SetUpdateEnvironment() {
 		fmt.Println("build array:", err)
 		return
 	}
-	result, err := session.SetUpdateEnvironment(ctx, values)
+	result, err := session.EditOptions().SetUpdateEnvironment(ctx, values)
 	if err != nil {
 		fmt.Println("set update-environment:", err)
 		return
@@ -1841,7 +1841,7 @@ func ExampleServer_RawOption() {
 	// Output: false <nil>
 }
 
-func ExampleSession_SetBellAction() {
+func ExampleSessionOptionEditor_SetBellAction() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	server, err := exampleServer()
@@ -1862,7 +1862,8 @@ func ExampleSession_SetBellAction() {
 
 	// A typed setter rejects a value tmux would not take, at compile time for
 	// the type and through Valid for the connected tmux version.
-	if err := session.SetBellAction(ctx, tmux.BellActionNone); err != nil {
+	editor := session.EditOptions()
+	if err := editor.SetBellAction(ctx, tmux.BellActionNone); err != nil {
 		fmt.Println("set bell-action:", err)
 		return
 	}

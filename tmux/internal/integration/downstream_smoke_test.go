@@ -68,12 +68,12 @@ func compileWorkflow(ctx context.Context, t *testing.T, server tmux.Server) erro
 	if err != nil {
 		return err
 	}
-	arrayResult, err := globalSession.SetStatusFormat(ctx, array)
+	arrayResult, err := globalSession.EditOptions().SetStatusFormat(ctx, array)
 	if err != nil {
 		return err
 	}
 	_, _ = arrayResult.Replaced, arrayResult.AppliedIndices
-	if err = globalSession.SetStatus(ctx, tmux.StatusOn); err != nil {
+	if err = globalSession.EditOptions().SetStatus(ctx, tmux.StatusOn); err != nil {
 		return err
 	}
 	if _, err = globalSession.Hooks(ctx); err != nil {
@@ -86,10 +86,10 @@ func compileWorkflow(ctx context.Context, t *testing.T, server tmux.Server) erro
 	if _, err = globalWindow.Options(ctx); err != nil {
 		return err
 	}
-	if err = globalWindow.SetPaneBorderStatus(ctx, tmux.PaneBorderStatusTop); err != nil {
+	if err = globalWindow.EditOptions().SetPaneBorderStatus(ctx, tmux.PaneBorderStatusTop); err != nil {
 		return err
 	}
-	if _, err = globalWindow.SetPaneColours(ctx, array); err != nil {
+	if _, err = globalWindow.EditOptions().SetPaneColours(ctx, array); err != nil {
 		return err
 	}
 	if _, err = globalWindow.Hooks(ctx); err != nil {
@@ -117,10 +117,10 @@ func compileWorkflow(ctx context.Context, t *testing.T, server tmux.Server) erro
 		return err
 	}
 	if len(sessions) != 0 {
-		if _, err = sessions[0].SetUpdateEnvironment(ctx, array); err != nil {
+		if _, err = sessions[0].EditOptions().SetUpdateEnvironment(ctx, array); err != nil {
 			return err
 		}
-		if err = sessions[0].SetMouse(ctx, true); err != nil {
+		if err = sessions[0].EditOptions().SetMouse(ctx, true); err != nil {
 			return err
 		}
 		options, optionErr := sessions[0].Options(ctx)

@@ -28,6 +28,17 @@ span modules, such as documentation, CI and release tooling, are listed here.
   separate Enter command.
 - `FormatFilter` replaces `TmuxFilter`. Callers referencing `tmux.TmuxFilter`
   must rename it to `tmux.FormatFilter`.
+- `Server.EditOptions`, `Session.EditOptions`, `GlobalSessionScope.EditOptions`,
+  `Window.EditOptions`, `GlobalWindowScope.EditOptions`, and `Pane.EditOptions`
+  return scoped option editors (`ServerOptionEditor`, `SessionOptionEditor`,
+  `WindowOptionEditor`, `PaneOptionEditor`) carrying the generated typed `Set*`
+  option setters removed from the primary receivers.
+- Materialized `Session`, `Window`, `Pane`, and `Client` values expose a
+  curated set of 38 everyday direct format accessors (`Name`, `Active`,
+  `Width`, `Height`, `CurrentCommand`, `ProcessPID`, `Dead`, and so on); all
+  195 typed format accessors remain available through `Formats()`
+  (`FormatValues`), reducing exported methods across the four primary models
+  from 623 to 300. (#307)
 
 ### Examples
 

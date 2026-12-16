@@ -14,7 +14,8 @@ import (
 // List pane records across every session and window on a private server.
 // Panes materializes each linked view, so callers that link windows may see
 // the same underlying pane ID in more than one session. On tmux 3.8 and later,
-// LastOutputTime reports when a pane last wrote. Both cat processes are silent.
+// FormatValues.PaneLastOutputTime reports when a pane last wrote. Both cat
+// processes are silent.
 func ExampleServer_Panes_complete() {
 	run := func() (runErr error) {
 		const waitBudget = 60 * time.Second
@@ -67,7 +68,7 @@ func ExampleServer_Panes_complete() {
 		}
 		withOutput := 0
 		for _, pane := range panes {
-			if _, ok := pane.LastOutputTime(); ok {
+			if _, ok := pane.Formats().PaneLastOutputTime(); ok {
 				withOutput++
 			}
 			if pane.ID() == "" {

@@ -178,16 +178,17 @@ obtain materialized values from server queries and lifecycle operations rather
 than constructing partially initialized public structs.
 
 Every format token is stored as its exact raw expansion and exposed through
-`Raw(name) (string, bool)` on materialized models. The format specification
-also assigns a closed value kind and the generator emits typed comma-ok
-accessors. Examples include `Pane.Active() (bool, bool)`,
-`Pane.Width() (int, bool)`, and `Client.Created() (time.Time, bool)`. Boolean
-formats accept only tmux's `0` and `1`; integer and Unix-time formats use
-strict decimal parsing. The typed accessor reports `ok == false` for an absent,
-empty, or malformed expansion, while `Raw` preserves the distinction between
-absence and a materialized empty value. Ambiguous composite formats remain
-strings. Stable identifiers and tmux versions use their existing nominal Go
-types.
+`FormatValues` (`record.Formats()`), which emits typed comma-ok accessors for
+every session, window, pane, client, and universal field plus `Raw(name)`. The
+core records (`Session`, `Window`, `Pane`, and `Client`) carry a curated set of
+everyday direct format accessors (`Pane.Active`, `Pane.Width`, `Client.Created`,
+and so on) so IDE autocomplete stays focused on primary operations while rare
+fields remain one `.Formats()` call away. Boolean formats accept only tmux's
+`0` and `1`; integer and Unix-time formats use strict decimal parsing. The typed
+accessor reports `ok == false` for an absent, empty, or malformed expansion, while
+`Raw` preserves the distinction between absence and a materialized empty value.
+Ambiguous composite formats remain strings. Stable identifiers and tmux versions
+use their existing nominal Go types.
 
 An accessor drops its receiver's tmux prefix: `session_name` becomes
 `Session.Name`, `window_name` becomes `Window.Name`, and
@@ -668,15 +669,17 @@ immutable parsed projections. Malformed subentries return redacted decode
 errors alongside the valid partial projection; the library does not log them.
 
 Server, session, window, and pane scopes share private request builders but
-expose scope-specific concrete APIs. Session, window, and pane typed setters
-are methods on those receivers. `Server.GlobalSessionScope` and
-`Server.GlobalWindowScope` return concrete value handles that own the global
-option and hook operations; this keeps the scope in the type system and avoids
-prefixing a global operation matrix onto `Server`. Server-scope option setters
-remain direct server methods. Option and hook setters return `error` under the
-rule in "Operation result shape": tmux keeps this state outside the four
-records, so a setter has no record to refresh and `Options`, `Hooks`,
-`RawOption`, and `RawHook` are the reads.
+expose scope-specific concrete APIs. `EditOptions()` returns a value-type option
+editor (`ServerOptionEditor`, `SessionOptionEditor`, `WindowOptionEditor`, or
+`PaneOptionEditor`) carrying the typed option setters for that scope so the
+primary receivers stay focused on lifecycle and object operations.
+`Server.GlobalSessionScope` and `Server.GlobalWindowScope` return concrete value
+handles whose `EditOptions()`, `Options`, `Hooks`, `SetHook`, and related
+methods operate on global session and window defaults; this keeps scope in the
+type system and avoids prefixing a global operation matrix onto `Server`. Option
+and hook setters return `error` under the rule in "Operation result shape": tmux
+keeps this state outside the four records, so a setter has no record to refresh
+and `Options`, `Hooks`, `RawOption`, and `RawHook` are the reads.
 
 ## Request optionality
 
@@ -955,6 +958,7 @@ two of these. That is the trade, taken deliberately.
 | MCP long-running commands | Pane-visible state observed with bounded capture or wait tools; no MCP job handle | An in-process handle table; a handle encoding paths; one-shot collection |
 | MCP per-pane state | A field on the listing's own row type | A field on the shared pane summary; a separate digest tool |
 | MCP command output | `run_shell_command` reads the pane's grid between two cursor marks | Teeing the command's bytes to a file; copying the pane's byte stream with `pipe-pane` |
+| Surface partitioning | Grouped `*OptionEditor` values via `EditOptions()` plus curated direct format accessors and full `FormatValues` | Generic `tmux/opt` option keys (blocked by Go invariant type-parameter inference forcing `[opt.*Target]` at every call); splitting only choice enums into `tmux/opt` |
 
 The execution bakeoff showed that some apparently missing tmux targets still
 return success for `display-message`; failure tests use commands with stable

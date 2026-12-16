@@ -117,18 +117,16 @@ var (
 	_ sessionHookSignatures                     = tmux.SessionHookValues{}
 	_ windowHookSignatures                      = tmux.WindowHookValues{}
 	_ paneHookSignatures                        = tmux.PaneHookValues{}
-	_ scalarOptionSetterSignatures              = tmux.Session{}
-	_ windowScalarOptionSetterSignatures        = tmux.Window{}
-	_ paneScalarOptionSetterSignatures          = tmux.Pane{}
-	_ serverScalarOptionSetterSignatures        = tmux.Server{}
-	_ globalSessionScalarOptionSetterSignatures = tmux.GlobalSessionScope{}
-	_ globalWindowScalarOptionSetterSignatures  = tmux.GlobalWindowScope{}
-	_ serverArrayOptionSetterSignatures         = tmux.Server{}
-	_ sessionArrayOptionSetterSignatures        = tmux.Session{}
-	_ sessionArrayOptionSetterSignatures        = tmux.GlobalSessionScope{}
-	_ windowArrayOptionSetterSignatures         = tmux.Window{}
-	_ windowArrayOptionSetterSignatures         = tmux.GlobalWindowScope{}
-	_ windowArrayOptionSetterSignatures         = tmux.Pane{}
+	_ scalarOptionSetterSignatures              = tmux.SessionOptionEditor{}
+	_ windowScalarOptionSetterSignatures        = tmux.WindowOptionEditor{}
+	_ paneScalarOptionSetterSignatures          = tmux.PaneOptionEditor{}
+	_ serverScalarOptionSetterSignatures        = tmux.ServerOptionEditor{}
+	_ globalSessionScalarOptionSetterSignatures = tmux.SessionOptionEditor{}
+	_ globalWindowScalarOptionSetterSignatures  = tmux.WindowOptionEditor{}
+	_ serverArrayOptionSetterSignatures         = tmux.ServerOptionEditor{}
+	_ sessionArrayOptionSetterSignatures        = tmux.SessionOptionEditor{}
+	_ windowArrayOptionSetterSignatures         = tmux.WindowOptionEditor{}
+	_ windowArrayOptionSetterSignatures         = tmux.PaneOptionEditor{}
 	_ choiceValue                               = tmux.ActivityAction("")
 	_ choiceValue                               = tmux.AllowPassthrough("")
 	_ choiceValue                               = tmux.BellAction("")
@@ -252,23 +250,42 @@ func TestTypedOptionSettersExcludeWrongScopesAndAliases(t *testing.T) {
 		receiver any
 		methods  []string
 	}{
-		{receiver: tmux.Server{}, methods: []string{
+		{receiver: tmux.ServerOptionEditor{}, methods: []string{
 			"SetMouse", "SetPaneBorderStatus", "SetStatusFormat", "SetSetClipboard",
 		}},
-		{receiver: tmux.Session{}, methods: []string{
+		{receiver: tmux.SessionOptionEditor{}, methods: []string{
 			"SetBufferLimit", "SetCommandAlias", "SetPaneColours",
 			"SetSetTitles", "SetSetTitlesString",
 		}},
-		{receiver: tmux.Window{}, methods: []string{"SetMouse", "SetCommandAlias", "SetClockModeColor"}},
-		{receiver: tmux.Pane{}, methods: []string{"SetMouse", "SetStatusFormat", "SetCursorColor"}},
-		{receiver: tmux.GlobalSessionScope{}, methods: []string{"SetBufferLimit", "SetCommandAlias", "SetPaneColours"}},
-		{receiver: tmux.GlobalWindowScope{}, methods: []string{"SetMouse", "SetStatusFormat"}},
+		{receiver: tmux.WindowOptionEditor{}, methods: []string{"SetMouse", "SetCommandAlias", "SetClockModeColor"}},
+		{receiver: tmux.PaneOptionEditor{}, methods: []string{"SetMouse", "SetStatusFormat", "SetCursorColor"}},
 	}
 	for _, test := range tests {
 		receiver := reflect.TypeOf(test.receiver)
 		for _, method := range test.methods {
 			if _, found := receiver.MethodByName(method); found {
 				t.Errorf("%s unexpectedly exposes %s", receiver.Name(), method)
+			}
+		}
+	}
+
+	for _, model := range []any{
+		tmux.Server{},
+		tmux.Session{},
+		tmux.Window{},
+		tmux.Pane{},
+		tmux.GlobalSessionScope{},
+		tmux.GlobalWindowScope{},
+	} {
+		receiver := reflect.TypeOf(model)
+		for method := range receiver.Methods() {
+			name := method.Name
+			switch name {
+			case "SetOption", "SetEnvironment", "SetBuffer", "SetHook", "SetHooks", "SetWidth", "SetHeight", "SetTitle":
+				continue
+			}
+			if len(name) > 3 && name[:3] == "Set" {
+				t.Errorf("%s unexpectedly retains generated setter %s", receiver.Name(), name)
 			}
 		}
 	}
@@ -308,6 +325,10 @@ func TestGeneratedOptionAndHookMethodCounts(t *testing.T) {
 		{name: "session options", value: tmux.SessionOptionValues{}, want: 55},
 		{name: "window options", value: tmux.WindowOptionValues{}, want: 84},
 		{name: "pane options", value: tmux.PaneOptionValues{}, want: 22},
+		{name: "server option editor", value: tmux.ServerOptionEditor{}, want: 47},
+		{name: "session option editor", value: tmux.SessionOptionEditor{}, want: 55},
+		{name: "window option editor", value: tmux.WindowOptionEditor{}, want: 84},
+		{name: "pane option editor", value: tmux.PaneOptionEditor{}, want: 22},
 		{name: "server hooks", value: tmux.ServerHookValues{}, want: 63},
 		{name: "session hooks", value: tmux.SessionHookValues{}, want: 63},
 		{name: "window hooks", value: tmux.WindowHookValues{}, want: 27},

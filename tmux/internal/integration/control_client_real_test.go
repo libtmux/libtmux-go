@@ -124,7 +124,7 @@ func TestControlClientCommandsNotificationsAndReconnectAgainstRealTmux(t *testin
 	if err != nil || switchResult.ExitCode != 0 {
 		t.Fatalf("switch-client = (%#v, %v)", switchResult, err)
 	}
-	if err := current.SetDestroyUnattached(ctx, tmux.DestroyUnattachedOn); err != nil {
+	if err := current.EditOptions().SetDestroyUnattached(ctx, tmux.DestroyUnattachedOn); err != nil {
 		t.Fatalf("SetDestroyUnattached(on) error = %v", err)
 	}
 
@@ -147,7 +147,7 @@ func TestControlClientCommandsNotificationsAndReconnectAgainstRealTmux(t *testin
 	if err != nil || result.Failed || string(result.RawStdout) != "reconnected\n" {
 		t.Fatalf("reconnected Cmd() = (%#v, %v)", result, err)
 	}
-	if err := client.Session().SetDestroyUnattached(ctx, tmux.DestroyUnattachedOff); err != nil {
+	if err := client.Session().EditOptions().SetDestroyUnattached(ctx, tmux.DestroyUnattachedOff); err != nil {
 		t.Fatalf("SetDestroyUnattached(off) error = %v", err)
 	}
 

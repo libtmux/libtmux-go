@@ -59,7 +59,8 @@
       "name": "client_activity",
       "scope": "client",
       "since": "3.2a",
-      "kind": "time"
+      "kind": "time",
+      "direct": true
     },
     {
       "name": "client_cell_height",
@@ -77,13 +78,15 @@
       "name": "client_control_mode",
       "scope": "client",
       "since": "3.2a",
-      "kind": "bool"
+      "kind": "bool",
+      "direct": true
     },
     {
       "name": "client_created",
       "scope": "client",
       "since": "3.2a",
-      "kind": "time"
+      "kind": "time",
+      "direct": true
     },
     {
       "name": "client_discarded",
@@ -101,7 +104,8 @@
       "name": "client_height",
       "scope": "client",
       "since": "3.2a",
-      "kind": "int"
+      "kind": "int",
+      "direct": true
     },
     {
       "name": "client_key_table",
@@ -144,13 +148,15 @@
       "name": "client_readonly",
       "scope": "client",
       "since": "3.2a",
-      "kind": "bool"
+      "kind": "bool",
+      "direct": true
     },
     {
       "name": "client_session",
       "scope": "client",
       "since": "3.2a",
-      "kind": "string"
+      "kind": "string",
+      "direct": true
     },
     {
       "name": "client_termfeatures",
@@ -174,7 +180,8 @@
       "name": "client_tty",
       "scope": "client",
       "since": "3.2a",
-      "kind": "string"
+      "kind": "string",
+      "direct": true
     },
     {
       "name": "client_uid",
@@ -200,7 +207,8 @@
       "name": "client_width",
       "scope": "client",
       "since": "3.2a",
-      "kind": "int"
+      "kind": "int",
+      "direct": true
     },
     {
       "name": "client_written",
@@ -464,7 +472,8 @@
       "name": "pane_active",
       "scope": "pane",
       "since": "3.2a",
-      "kind": "bool"
+      "kind": "bool",
+      "direct": true
     },
     {
       "name": "pane_at_bottom",
@@ -512,31 +521,36 @@
       "name": "pane_current_command",
       "scope": "pane",
       "since": "3.2a",
-      "kind": "string"
+      "kind": "string",
+      "direct": true
     },
     {
       "name": "pane_current_path",
       "scope": "pane",
       "since": "3.2a",
-      "kind": "string"
+      "kind": "string",
+      "direct": true
     },
     {
       "name": "pane_dead",
       "scope": "pane",
       "since": "3.2a",
-      "kind": "bool"
+      "kind": "bool",
+      "direct": true
     },
     {
       "name": "pane_dead_signal",
       "scope": "pane",
       "since": "3.3",
-      "kind": "string"
+      "kind": "string",
+      "direct": true
     },
     {
       "name": "pane_dead_status",
       "scope": "pane",
       "since": "3.2a",
-      "kind": "int"
+      "kind": "int",
+      "direct": true
     },
     {
       "name": "pane_dead_time",
@@ -572,7 +586,8 @@
       "name": "pane_height",
       "scope": "pane",
       "since": "3.2a",
-      "kind": "int"
+      "kind": "int",
+      "direct": true
     },
     {
       "name": "pane_id",
@@ -584,7 +599,8 @@
       "name": "pane_in_mode",
       "scope": "pane",
       "since": "3.2a",
-      "kind": "int"
+      "kind": "int",
+      "direct": true
     },
     {
       "name": "pane_index",
@@ -675,7 +691,8 @@
       "scope": "pane",
       "since": "3.2a",
       "kind": "int",
-      "ownAccessor": "ProcessPID"
+      "ownAccessor": "ProcessPID",
+      "direct": true
     },
     {
       "name": "pane_pipe",
@@ -712,7 +729,8 @@
       "name": "pane_start_command",
       "scope": "pane",
       "since": "3.2a",
-      "kind": "string"
+      "kind": "string",
+      "direct": true
     },
     {
       "name": "pane_start_command_list",
@@ -724,7 +742,8 @@
       "name": "pane_start_path",
       "scope": "pane",
       "since": "3.2a",
-      "kind": "string"
+      "kind": "string",
+      "direct": true
     },
     {
       "name": "pane_synchronized",
@@ -742,7 +761,8 @@
       "name": "pane_title",
       "scope": "pane",
       "since": "3.2a",
-      "kind": "string"
+      "kind": "string",
+      "direct": true
     },
     {
       "name": "pane_top",
@@ -754,7 +774,8 @@
       "name": "pane_tty",
       "scope": "pane",
       "since": "3.2a",
-      "kind": "string"
+      "kind": "string",
+      "direct": true
     },
     {
       "name": "pane_unseen_changes",
@@ -778,7 +799,8 @@
       "name": "pane_width",
       "scope": "pane",
       "since": "3.2a",
-      "kind": "int"
+      "kind": "int",
+      "direct": true
     },
     {
       "name": "pane_x",
@@ -868,13 +890,15 @@
       "name": "session_active",
       "scope": "session",
       "since": "3.6",
-      "kind": "bool"
+      "kind": "bool",
+      "direct": true
     },
     {
       "name": "session_activity",
       "scope": "session",
       "since": "3.2a",
-      "kind": "time"
+      "kind": "time",
+      "direct": true
     },
     {
       "name": "session_activity_flag",
@@ -898,7 +922,8 @@
       "name": "session_attached",
       "scope": "session",
       "since": "3.2a",
-      "kind": "int"
+      "kind": "int",
+      "direct": true
     },
     {
       "name": "session_attached_list",
@@ -916,7 +941,8 @@
       "name": "session_created",
       "scope": "session",
       "since": "3.2a",
-      "kind": "time"
+      "kind": "time",
+      "direct": true
     },
     {
       "name": "session_format",
@@ -994,13 +1020,15 @@
       "name": "session_name",
       "scope": "session",
       "since": "3.2a",
-      "kind": "string"
+      "kind": "string",
+      "direct": true
     },
     {
       "name": "session_path",
       "scope": "session",
       "since": "3.2a",
-      "kind": "string"
+      "kind": "string",
+      "direct": true
     },
     {
       "name": "session_silence_flag",
@@ -1019,7 +1047,8 @@
       "scope": "session",
       "since": "3.2a",
       "kind": "int",
-      "ownAccessor": "WindowCount"
+      "ownAccessor": "WindowCount",
+      "direct": true
     },
     {
       "name": "sixel_support",
@@ -1073,7 +1102,8 @@
       "name": "window_active",
       "scope": "window",
       "since": "3.2a",
-      "kind": "bool"
+      "kind": "bool",
+      "direct": true
     },
     {
       "name": "window_active_clients",
@@ -1145,7 +1175,8 @@
       "name": "window_flags",
       "scope": "window",
       "since": "3.2a",
-      "kind": "string"
+      "kind": "string",
+      "direct": true
     },
     {
       "name": "window_format",
@@ -1157,7 +1188,8 @@
       "name": "window_height",
       "scope": "window",
       "since": "3.2a",
-      "kind": "int"
+      "kind": "int",
+      "direct": true
     },
     {
       "name": "window_id",
@@ -1181,13 +1213,15 @@
       "name": "window_layout",
       "scope": "window",
       "since": "3.2a",
-      "kind": "string"
+      "kind": "string",
+      "direct": true
     },
     {
       "name": "window_linked",
       "scope": "window",
       "since": "3.2a",
-      "kind": "bool"
+      "kind": "bool",
+      "direct": true
     },
     {
       "name": "window_linked_sessions",
@@ -1224,7 +1258,8 @@
       "name": "window_name",
       "scope": "window",
       "since": "3.2a",
-      "kind": "string"
+      "kind": "string",
+      "direct": true
     },
     {
       "name": "window_offset_x",
@@ -1243,7 +1278,8 @@
       "scope": "window",
       "since": "3.2a",
       "kind": "int",
-      "ownAccessor": "PaneCount"
+      "ownAccessor": "PaneCount",
+      "direct": true
     },
     {
       "name": "window_raw_flags",
@@ -1279,13 +1315,15 @@
       "name": "window_width",
       "scope": "window",
       "since": "3.2a",
-      "kind": "int"
+      "kind": "int",
+      "direct": true
     },
     {
       "name": "window_zoomed_flag",
       "scope": "window",
       "since": "3.2a",
-      "kind": "bool"
+      "kind": "bool",
+      "direct": true
     },
     {
       "name": "wrap_flag",

@@ -98,12 +98,33 @@ func TestCheckedInFormatAccessorsAreScopedAndUnique(t *testing.T) {
 	if len(methods) != len(seenMethods) {
 		t.Fatalf("generated format accessors = %d, derived from spec = %d", len(methods), len(seenMethods))
 	}
+	wantDirectCounts := map[string]int{
+		"Session": 7, "Window": 9, "Pane": 14, "Client": 8,
+	}
+	gotDirectCounts := make(map[string]int, len(wantDirectCounts))
+	gotFormatValues := 0
+	for method := range methods {
+		receiver, _, _ := strings.Cut(method, ".")
+		if receiver == "FormatValues" {
+			gotFormatValues++
+			continue
+		}
+		gotDirectCounts[receiver]++
+	}
+	if gotFormatValues != 195 {
+		t.Errorf("FormatValues accessor count = %d, want 195", gotFormatValues)
+	}
+	for receiver, want := range wantDirectCounts {
+		if got := gotDirectCounts[receiver]; got != want {
+			t.Errorf("%s direct accessor count = %d, want %d", receiver, got, want)
+		}
+	}
 	for _, absent := range []string{
 		"Session.WindowWidth", "Window.SessionName", "Pane.WindowName",
-		"Client.PaneActive", "Session.Version",
+		"Client.PaneActive", "Session.Version", "Client.TermFeatures", "Pane.AtTop",
 	} {
 		if methods[absent] {
-			t.Errorf("cross-scope accessor %s was retained on a core record", absent)
+			t.Errorf("non-direct or cross-scope accessor %s was retained on a core record", absent)
 		}
 	}
 	for _, retained := range []string{
@@ -158,6 +179,16 @@ func TestReadFormatSpecValidatesOwnAccessorsAndReservations(t *testing.T) {
 			fields:  `{"name":"raw","scope":"universal","since":"3.2a","kind":"string"}`,
 			wantErr: "reserved method",
 		},
+		{
+			name:    "direct on universal field",
+			fields:  `{"name":"version","scope":"universal","since":"3.2a","kind":"version","direct":true}`,
+			wantErr: "direct is only valid",
+		},
+		{
+			name:    "direct on excluded identity field",
+			fields:  `{"name":"session_id","scope":"session","since":"3.2a","kind":"session-id","direct":true}`,
+			wantErr: "direct is only valid",
+		},
 	}
 
 	for _, test := range tests {
@@ -208,21 +239,21 @@ func TestGenerateFormatsIsDeterministicAndScopesModelAccessors(t *testing.T) {
 
 	spec := formatSpec{Schema: 2, Fields: []fieldSpec{
 		{Name: "buffer_name", Scope: "buffer", Since: "3.2a", Kind: "string"},
-		{Name: "client_created", Scope: "client", Since: "3.2a", Kind: "time"},
+		{Name: "client_created", Scope: "client", Since: "3.2a", Kind: "time", Direct: true},
 		{Name: "client_name", Scope: "client", Since: "3.2a", Kind: "client-name"},
 		{Name: "client_termfeatures", Scope: "client", Since: "3.2a", Kind: "string"},
 		{Name: "hook", Scope: "event", Since: "3.2a", Kind: "string"},
 		{Name: "mouse_word", Scope: "context", Since: "3.2a", Kind: "string"},
-		{Name: "pane_active", Scope: "pane", Since: "3.2a", Kind: "bool"},
+		{Name: "pane_active", Scope: "pane", Since: "3.2a", Kind: "bool", Direct: true},
 		{Name: "pane_id", Scope: "pane", Since: "3.2a", Kind: "pane-id"},
-		{Name: "pane_title", Scope: "pane", Since: "3.2a", Kind: "string"},
-		{Name: "pane_width", Scope: "pane", Since: "3.2a", Kind: "int"},
+		{Name: "pane_title", Scope: "pane", Since: "3.2a", Kind: "string", Direct: true},
+		{Name: "pane_width", Scope: "pane", Since: "3.2a", Kind: "int", Direct: true},
 		{Name: "session_id", Scope: "session", Since: "3.2a", Kind: "session-id"},
-		{Name: "session_name", Scope: "session", Since: "3.2a", Kind: "string"},
+		{Name: "session_name", Scope: "session", Since: "3.2a", Kind: "string", Direct: true},
 		{Name: "version", Scope: "universal", Since: "3.2a", Kind: "version"},
 		{Name: "window_id", Scope: "window", Since: "3.2a", Kind: "window-id"},
 		{Name: "window_index", Scope: "window", Since: "3.2a", Kind: "int"},
-		{Name: "window_name", Scope: "window", Since: "3.2a", Kind: "string"},
+		{Name: "window_name", Scope: "window", Since: "3.2a", Kind: "string", Direct: true},
 	}}
 
 	first, err := generateFormats(spec)
@@ -247,7 +278,6 @@ func TestGenerateFormatsIsDeterministicAndScopesModelAccessors(t *testing.T) {
 		"func (p Pane) Title() (string, bool)",
 		"func (p Pane) Width() (int, bool)",
 		"func (c Client) Created() (time.Time, bool)",
-		"func (c Client) TermFeatures() (string, bool)",
 		"func (v FormatValues) ClientCreated() (time.Time, bool)",
 		"func (v FormatValues) ClientName() (ClientName, bool)",
 		"func (v FormatValues) ClientTermFeatures() (string, bool)",
@@ -305,6 +335,7 @@ func TestGenerateFormatsIsDeterministicAndScopesModelAccessors(t *testing.T) {
 		"func (p Pane) WindowIndex(",
 		"func (p Pane) PaneID(",
 		"func (c Client) ClientName(",
+		"func (c Client) TermFeatures(",
 		"BufferName() (string, bool)",
 		"Hook() (string, bool)",
 		"MouseWord() (string, bool)",

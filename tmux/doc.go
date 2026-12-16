@@ -69,10 +69,13 @@
 // mutations.
 //
 // Generated names follow tmux spelling. For example, bell-action maps to
-// [Session.SetBellAction] and [SessionOptionValues.BellAction]. The documented
-// tmux scope determines whether a setter belongs to [Server], [Session],
-// [Window], [Pane], [GlobalSessionScope], or [GlobalWindowScope]. Raw option,
-// hook, format, and command methods cover names outside the generated catalog.
+// [SessionOptionEditor.SetBellAction] and [SessionOptionValues.BellAction]. The
+// documented tmux scope determines whether a setter belongs to
+// [ServerOptionEditor], [SessionOptionEditor], [WindowOptionEditor], or
+// [PaneOptionEditor], obtained via [Server.EditOptions], [Session.EditOptions],
+// [Window.EditOptions], [Pane.EditOptions], [GlobalSessionScope.EditOptions],
+// or [GlobalWindowScope.EditOptions]. Raw option, hook, format, and command
+// methods cover names outside the generated catalog.
 //
 // # Records, identity, and snapshots
 //

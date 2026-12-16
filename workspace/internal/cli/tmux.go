@@ -1065,8 +1065,8 @@ func paneReady(ctx context.Context, pane tmux.Pane) (bool, error) {
 		if err != nil {
 			return false, err
 		}
-		x, _ := fresh.CursorX()
-		y, _ := fresh.CursorY()
+		x, _ := fresh.Formats().CursorX()
+		y, _ := fresh.Formats().CursorY()
 		if x != 0 || y != 0 {
 			return true, nil
 		}

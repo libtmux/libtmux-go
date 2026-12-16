@@ -80,7 +80,7 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 		return err
 	}
 
-	if err := session.SetMouse(ctx, true); err != nil {
+	if err := session.EditOptions().SetMouse(ctx, true); err != nil {
 		return err
 	}
 	options, err := session.Options(ctx)
@@ -119,11 +119,12 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 	if err != nil {
 		return err
 	}
-	if _, err := session.SetStatusFormat(ctx, status); err != nil {
+	editor := session.EditOptions()
+	if _, err := editor.SetStatusFormat(ctx, status); err != nil {
 		return err
 	}
 
-	if err := session.SetStatus(ctx, tmux.StatusOn); err != nil {
+	if err := editor.SetStatus(ctx, tmux.StatusOn); err != nil {
 		return err
 	}
 	if err := session.SetHook(
@@ -147,7 +148,7 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 
 ## What to look at
 
-**Scope follows the receiver.** `session.SetMouse` and `session.SetHook` write
+**Scope follows the receiver.** `session.EditOptions().SetMouse` and `session.SetHook` write
 to the session created here. To edit defaults for all sessions, use the
 receiver returned by `server.GlobalSessionScope()`.
 

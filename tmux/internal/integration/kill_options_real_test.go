@@ -180,7 +180,7 @@ func TestSessionClearAlertsLeavesSessionAndCurrentWindowAliveAgainstRealTmux(t *
 		if err != nil {
 			return false, err
 		}
-		activity, ok := window.ActivityFlag()
+		activity, ok := window.Formats().WindowActivityFlag()
 		return ok && activity, nil
 	}); err != nil {
 		t.Fatalf("wait for activity flag on window %s: %v", alertWindowID, err)
@@ -229,7 +229,7 @@ func killOptionsActivityFlag(t *testing.T, session tmux.Session, windowID tmux.W
 	relatedWindows := relatedWindows(t, session)
 	for _, window := range relatedWindows {
 		if window.ID() == windowID {
-			activity, _ := window.ActivityFlag()
+			activity, _ := window.Formats().WindowActivityFlag()
 			return activity
 		}
 	}

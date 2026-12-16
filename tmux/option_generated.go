@@ -2067,204 +2067,204 @@ type ServerOptionValues struct {
 }
 
 // Backspace returns materialized "backspace" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as KEY; set it with [Server.SetBackspace].
+// Available as KEY; set it with [ServerOptionEditor.SetBackspace].
 func (v ServerOptionValues) Backspace() OptionValue[string] { return v.backspace }
 
 // BufferLimit returns materialized "buffer-limit" as [OptionValue] with value type OptionValue[int64] from server option values; it does not query tmux.
-// Available as NUMBER; set it with [Server.SetBufferLimit].
+// Available as NUMBER; set it with [ServerOptionEditor.SetBufferLimit].
 func (v ServerOptionValues) BufferLimit() OptionValue[int64] { return v.bufferLimit }
 
 // ClearOnAttach returns materialized "clear-on-attach" as [OptionValue] with value type OptionValue[bool] from server option values; it does not query tmux.
-// Available as FLAG since tmux 3.8; set it with [Server.SetClearOnAttach].
+// Available as FLAG since tmux 3.8; set it with [ServerOptionEditor.SetClearOnAttach].
 func (v ServerOptionValues) ClearOnAttach() OptionValue[bool] { return v.clearOnAttach }
 
 // CodepointWidths returns materialized "codepoint-widths" as [OptionValue] with value type OptionValue[SparseArray[string]] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.6; set it with [Server.SetCodepointWidths].
+// Available as STRING since tmux 3.6; set it with [ServerOptionEditor.SetCodepointWidths].
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v ServerOptionValues) CodepointWidths() OptionValue[SparseArray[string]] {
 	return v.codepointWidths
 }
 
 // CommandAlias returns materialized "command-alias" as [OptionValue] with value type OptionValue[SparseArray[string]] from server option values; it does not query tmux.
-// Available as STRING; set it with [Server.SetCommandAlias].
+// Available as STRING; set it with [ServerOptionEditor.SetCommandAlias].
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v ServerOptionValues) CommandAlias() OptionValue[SparseArray[string]] { return v.commandAlias }
 
 // CopyCommand returns materialized "copy-command" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING; set it with [Server.SetCopyCommand].
+// Available as STRING; set it with [ServerOptionEditor.SetCopyCommand].
 func (v ServerOptionValues) CopyCommand() OptionValue[string] { return v.copyCommand }
 
 // DarkThemeBlack returns materialized "dark-theme-black" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeBlack].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetDarkThemeBlack].
 func (v ServerOptionValues) DarkThemeBlack() OptionValue[string] { return v.darkThemeBlack }
 
 // DarkThemeBlue returns materialized "dark-theme-blue" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeBlue].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetDarkThemeBlue].
 func (v ServerOptionValues) DarkThemeBlue() OptionValue[string] { return v.darkThemeBlue }
 
 // DarkThemeCyan returns materialized "dark-theme-cyan" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeCyan].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetDarkThemeCyan].
 func (v ServerOptionValues) DarkThemeCyan() OptionValue[string] { return v.darkThemeCyan }
 
 // DarkThemeDarkGrey returns materialized "dark-theme-dark-grey" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeDarkGrey].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetDarkThemeDarkGrey].
 func (v ServerOptionValues) DarkThemeDarkGrey() OptionValue[string] { return v.darkThemeDarkGrey }
 
 // DarkThemeGreen returns materialized "dark-theme-green" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeGreen].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetDarkThemeGreen].
 func (v ServerOptionValues) DarkThemeGreen() OptionValue[string] { return v.darkThemeGreen }
 
 // DarkThemeLightGrey returns materialized "dark-theme-light-grey" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeLightGrey].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetDarkThemeLightGrey].
 func (v ServerOptionValues) DarkThemeLightGrey() OptionValue[string] { return v.darkThemeLightGrey }
 
 // DarkThemeMagenta returns materialized "dark-theme-magenta" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeMagenta].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetDarkThemeMagenta].
 func (v ServerOptionValues) DarkThemeMagenta() OptionValue[string] { return v.darkThemeMagenta }
 
 // DarkThemeRed returns materialized "dark-theme-red" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeRed].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetDarkThemeRed].
 func (v ServerOptionValues) DarkThemeRed() OptionValue[string] { return v.darkThemeRed }
 
 // DarkThemeWhite returns materialized "dark-theme-white" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeWhite].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetDarkThemeWhite].
 func (v ServerOptionValues) DarkThemeWhite() OptionValue[string] { return v.darkThemeWhite }
 
 // DarkThemeYellow returns materialized "dark-theme-yellow" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetDarkThemeYellow].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetDarkThemeYellow].
 func (v ServerOptionValues) DarkThemeYellow() OptionValue[string] { return v.darkThemeYellow }
 
 // DefaultClientCommand returns materialized "default-client-command" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as COMMAND since tmux 3.6; set it with [Server.SetDefaultClientCommand].
+// Available as COMMAND since tmux 3.6; set it with [ServerOptionEditor.SetDefaultClientCommand].
 func (v ServerOptionValues) DefaultClientCommand() OptionValue[string] { return v.defaultClientCommand }
 
 // DefaultTerminal returns materialized "default-terminal" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING; set it with [Server.SetDefaultTerminal].
+// Available as STRING; set it with [ServerOptionEditor.SetDefaultTerminal].
 func (v ServerOptionValues) DefaultTerminal() OptionValue[string] { return v.defaultTerminal }
 
 // Editor returns materialized "editor" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING; set it with [Server.SetEditor].
+// Available as STRING; set it with [ServerOptionEditor.SetEditor].
 func (v ServerOptionValues) Editor() OptionValue[string] { return v.editor }
 
 // EscapeTime returns materialized "escape-time" as [OptionValue] with value type OptionValue[time.Duration] from server option values; it does not query tmux.
-// Available as NUMBER; set it with [Server.SetEscapeTime].
+// Available as NUMBER; set it with [ServerOptionEditor.SetEscapeTime].
 func (v ServerOptionValues) EscapeTime() OptionValue[time.Duration] { return v.escapeTime }
 
 // ExitEmpty returns materialized "exit-empty" as [OptionValue] with value type OptionValue[bool] from server option values; it does not query tmux.
-// Available as FLAG; set it with [Server.SetExitEmpty].
+// Available as FLAG; set it with [ServerOptionEditor.SetExitEmpty].
 func (v ServerOptionValues) ExitEmpty() OptionValue[bool] { return v.exitEmpty }
 
 // ExitUnattached returns materialized "exit-unattached" as [OptionValue] with value type OptionValue[bool] from server option values; it does not query tmux.
-// Available as FLAG; set it with [Server.SetExitUnattached].
+// Available as FLAG; set it with [ServerOptionEditor.SetExitUnattached].
 func (v ServerOptionValues) ExitUnattached() OptionValue[bool] { return v.exitUnattached }
 
 // ExtendedKeys returns materialized "extended-keys" as [OptionValue] with value type OptionValue[ExtendedKeys] from server option values; it does not query tmux.
-// Available as CHOICE (choices: "off", "on", "always"); set it with [Server.SetExtendedKeys].
+// Available as CHOICE (choices: "off", "on", "always"); set it with [ServerOptionEditor.SetExtendedKeys].
 func (v ServerOptionValues) ExtendedKeys() OptionValue[ExtendedKeys] { return v.extendedKeys }
 
 // ExtendedKeysFormat returns materialized "extended-keys-format" as [OptionValue] with value type OptionValue[ExtendedKeysFormat] from server option values; it does not query tmux.
-// Available as CHOICE since tmux 3.5 (choices: "csi-u", "xterm"); set it with [Server.SetExtendedKeysFormat].
+// Available as CHOICE since tmux 3.5 (choices: "csi-u", "xterm"); set it with [ServerOptionEditor.SetExtendedKeysFormat].
 func (v ServerOptionValues) ExtendedKeysFormat() OptionValue[ExtendedKeysFormat] {
 	return v.extendedKeysFormat
 }
 
 // FocusEvents returns materialized "focus-events" as [OptionValue] with value type OptionValue[bool] from server option values; it does not query tmux.
-// Available as FLAG; set it with [Server.SetFocusEvents].
+// Available as FLAG; set it with [ServerOptionEditor.SetFocusEvents].
 func (v ServerOptionValues) FocusEvents() OptionValue[bool] { return v.focusEvents }
 
 // GetClipboard returns materialized "get-clipboard" as [OptionValue] with value type OptionValue[GetClipboard] from server option values; it does not query tmux.
-// Available as CHOICE since tmux 3.7 (choices: "off", "buffer", "request", "both"); set it with [Server.SetGetClipboard].
+// Available as CHOICE since tmux 3.7 (choices: "off", "buffer", "request", "both"); set it with [ServerOptionEditor.SetGetClipboard].
 func (v ServerOptionValues) GetClipboard() OptionValue[GetClipboard] { return v.getClipboard }
 
 // HistoryFile returns materialized "history-file" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING; set it with [Server.SetHistoryFile].
+// Available as STRING; set it with [ServerOptionEditor.SetHistoryFile].
 func (v ServerOptionValues) HistoryFile() OptionValue[string] { return v.historyFile }
 
 // InputBufferSize returns materialized "input-buffer-size" as [OptionValue] with value type OptionValue[int64] from server option values; it does not query tmux.
-// Available as NUMBER since tmux 3.6; set it with [Server.SetInputBufferSize].
+// Available as NUMBER since tmux 3.6; set it with [ServerOptionEditor.SetInputBufferSize].
 func (v ServerOptionValues) InputBufferSize() OptionValue[int64] { return v.inputBufferSize }
 
 // LightThemeBlack returns materialized "light-theme-black" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeBlack].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetLightThemeBlack].
 func (v ServerOptionValues) LightThemeBlack() OptionValue[string] { return v.lightThemeBlack }
 
 // LightThemeBlue returns materialized "light-theme-blue" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeBlue].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetLightThemeBlue].
 func (v ServerOptionValues) LightThemeBlue() OptionValue[string] { return v.lightThemeBlue }
 
 // LightThemeCyan returns materialized "light-theme-cyan" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeCyan].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetLightThemeCyan].
 func (v ServerOptionValues) LightThemeCyan() OptionValue[string] { return v.lightThemeCyan }
 
 // LightThemeDarkGrey returns materialized "light-theme-dark-grey" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeDarkGrey].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetLightThemeDarkGrey].
 func (v ServerOptionValues) LightThemeDarkGrey() OptionValue[string] { return v.lightThemeDarkGrey }
 
 // LightThemeGreen returns materialized "light-theme-green" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeGreen].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetLightThemeGreen].
 func (v ServerOptionValues) LightThemeGreen() OptionValue[string] { return v.lightThemeGreen }
 
 // LightThemeLightGrey returns materialized "light-theme-light-grey" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeLightGrey].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetLightThemeLightGrey].
 func (v ServerOptionValues) LightThemeLightGrey() OptionValue[string] { return v.lightThemeLightGrey }
 
 // LightThemeMagenta returns materialized "light-theme-magenta" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeMagenta].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetLightThemeMagenta].
 func (v ServerOptionValues) LightThemeMagenta() OptionValue[string] { return v.lightThemeMagenta }
 
 // LightThemeRed returns materialized "light-theme-red" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeRed].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetLightThemeRed].
 func (v ServerOptionValues) LightThemeRed() OptionValue[string] { return v.lightThemeRed }
 
 // LightThemeWhite returns materialized "light-theme-white" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeWhite].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetLightThemeWhite].
 func (v ServerOptionValues) LightThemeWhite() OptionValue[string] { return v.lightThemeWhite }
 
 // LightThemeYellow returns materialized "light-theme-yellow" as [OptionValue] with value type OptionValue[string] from server option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Server.SetLightThemeYellow].
+// Available as STRING since tmux 3.8; set it with [ServerOptionEditor.SetLightThemeYellow].
 func (v ServerOptionValues) LightThemeYellow() OptionValue[string] { return v.lightThemeYellow }
 
 // MessageLimit returns materialized "message-limit" as [OptionValue] with value type OptionValue[int64] from server option values; it does not query tmux.
-// Available as NUMBER; set it with [Server.SetMessageLimit].
+// Available as NUMBER; set it with [ServerOptionEditor.SetMessageLimit].
 func (v ServerOptionValues) MessageLimit() OptionValue[int64] { return v.messageLimit }
 
 // PrefixTimeout returns materialized "prefix-timeout" as [OptionValue] with value type OptionValue[time.Duration] from server option values; it does not query tmux.
-// Available as NUMBER since tmux 3.5; set it with [Server.SetPrefixTimeout].
+// Available as NUMBER since tmux 3.5; set it with [ServerOptionEditor.SetPrefixTimeout].
 func (v ServerOptionValues) PrefixTimeout() OptionValue[time.Duration] { return v.prefixTimeout }
 
 // PromptHistoryLimit returns materialized "prompt-history-limit" as [OptionValue] with value type OptionValue[int64] from server option values; it does not query tmux.
-// Available as NUMBER; set it with [Server.SetPromptHistoryLimit].
+// Available as NUMBER; set it with [ServerOptionEditor.SetPromptHistoryLimit].
 func (v ServerOptionValues) PromptHistoryLimit() OptionValue[int64] { return v.promptHistoryLimit }
 
 // SetClipboard returns materialized "set-clipboard" as [OptionValue] with value type OptionValue[SetClipboard] from server option values; it does not query tmux.
-// Available as CHOICE (choices: "off", "external", "on"); set it with [Server.SetClipboard].
+// Available as CHOICE (choices: "off", "external", "on"); set it with [ServerOptionEditor.SetClipboard].
 func (v ServerOptionValues) SetClipboard() OptionValue[SetClipboard] { return v.setClipboard }
 
 // TerminalFeatures returns materialized "terminal-features" as [OptionValue] with value type OptionValue[SparseArray[string]] from server option values; it does not query tmux.
-// Available as STRING; set it with [Server.SetTerminalFeatures].
+// Available as STRING; set it with [ServerOptionEditor.SetTerminalFeatures].
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v ServerOptionValues) TerminalFeatures() OptionValue[SparseArray[string]] {
 	return v.terminalFeatures
 }
 
 // TerminalOverrides returns materialized "terminal-overrides" as [OptionValue] with value type OptionValue[SparseArray[string]] from server option values; it does not query tmux.
-// Available as STRING; set it with [Server.SetTerminalOverrides].
+// Available as STRING; set it with [ServerOptionEditor.SetTerminalOverrides].
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v ServerOptionValues) TerminalOverrides() OptionValue[SparseArray[string]] {
 	return v.terminalOverrides
 }
 
 // Theme returns materialized "theme" as [OptionValue] with value type OptionValue[Theme] from server option values; it does not query tmux.
-// Available as CHOICE since tmux 3.8 (choices: "detect", "terminal", "light", "dark"); set it with [Server.SetTheme].
+// Available as CHOICE since tmux 3.8 (choices: "detect", "terminal", "light", "dark"); set it with [ServerOptionEditor.SetTheme].
 func (v ServerOptionValues) Theme() OptionValue[Theme] { return v.theme }
 
 // UserKeys returns materialized "user-keys" as [OptionValue] with value type OptionValue[SparseArray[string]] from server option values; it does not query tmux.
-// Available as STRING; set it with [Server.SetUserKeys].
+// Available as STRING; set it with [ServerOptionEditor.SetUserKeys].
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v ServerOptionValues) UserKeys() OptionValue[SparseArray[string]] { return v.userKeys }
 
 // VariationSelectorAlwaysWide returns materialized "variation-selector-always-wide" as [OptionValue] with value type OptionValue[bool] from server option values; it does not query tmux.
-// Available as FLAG since tmux 3.6; set it with [Server.SetVariationSelectorAlwaysWide].
+// Available as FLAG since tmux 3.6; set it with [ServerOptionEditor.SetVariationSelectorAlwaysWide].
 func (v ServerOptionValues) VariationSelectorAlwaysWide() OptionValue[bool] {
 	return v.variationSelectorAlwaysWide
 }
@@ -2434,244 +2434,244 @@ type SessionOptionValues struct {
 }
 
 // ActivityAction returns materialized "activity-action" as [OptionValue] with value type OptionValue[ActivityAction] from session option values; it does not query tmux.
-// Available as CHOICE (choices: "none", "any", "current", "other"); set it with [Session.SetActivityAction] or [GlobalSessionScope.SetActivityAction].
+// Available as CHOICE (choices: "none", "any", "current", "other"); set it with [SessionOptionEditor.SetActivityAction].
 func (v SessionOptionValues) ActivityAction() OptionValue[ActivityAction] { return v.activityAction }
 
 // AssumePasteTime returns materialized "assume-paste-time" as [OptionValue] with value type OptionValue[time.Duration] from session option values; it does not query tmux.
-// Available as NUMBER; set it with [Session.SetAssumePasteTime] or [GlobalSessionScope.SetAssumePasteTime].
+// Available as NUMBER; set it with [SessionOptionEditor.SetAssumePasteTime].
 func (v SessionOptionValues) AssumePasteTime() OptionValue[time.Duration] { return v.assumePasteTime }
 
 // BaseIndex returns materialized "base-index" as [OptionValue] with value type OptionValue[int64] from session option values; it does not query tmux.
-// Available as NUMBER; set it with [Session.SetBaseIndex] or [GlobalSessionScope.SetBaseIndex].
+// Available as NUMBER; set it with [SessionOptionEditor.SetBaseIndex].
 func (v SessionOptionValues) BaseIndex() OptionValue[int64] { return v.baseIndex }
 
 // BellAction returns materialized "bell-action" as [OptionValue] with value type OptionValue[BellAction] from session option values; it does not query tmux.
-// Available as CHOICE (choices: "none", "any", "current", "other"); set it with [Session.SetBellAction] or [GlobalSessionScope.SetBellAction].
+// Available as CHOICE (choices: "none", "any", "current", "other"); set it with [SessionOptionEditor.SetBellAction].
 func (v SessionOptionValues) BellAction() OptionValue[BellAction] { return v.bellAction }
 
 // DefaultCommand returns materialized "default-command" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetDefaultCommand] or [GlobalSessionScope.SetDefaultCommand].
+// Available as STRING; set it with [SessionOptionEditor.SetDefaultCommand].
 func (v SessionOptionValues) DefaultCommand() OptionValue[string] { return v.defaultCommand }
 
 // DefaultShell returns materialized "default-shell" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetDefaultShell] or [GlobalSessionScope.SetDefaultShell].
+// Available as STRING; set it with [SessionOptionEditor.SetDefaultShell].
 func (v SessionOptionValues) DefaultShell() OptionValue[string] { return v.defaultShell }
 
 // DefaultSize returns materialized "default-size" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetDefaultSize] or [GlobalSessionScope.SetDefaultSize].
+// Available as STRING; set it with [SessionOptionEditor.SetDefaultSize].
 func (v SessionOptionValues) DefaultSize() OptionValue[string] { return v.defaultSize }
 
 // DestroyUnattached returns materialized "destroy-unattached" as [OptionValue] with value type OptionValue[DestroyUnattached] from session option values; it does not query tmux.
-// Available as FLAG; CHOICE since tmux 3.4 (choices: "off", "on", "keep-last", "keep-group"); set it with [Session.SetDestroyUnattached] or [GlobalSessionScope.SetDestroyUnattached].
+// Available as FLAG; CHOICE since tmux 3.4 (choices: "off", "on", "keep-last", "keep-group"); set it with [SessionOptionEditor.SetDestroyUnattached].
 func (v SessionOptionValues) DestroyUnattached() OptionValue[DestroyUnattached] {
 	return v.destroyUnattached
 }
 
 // DetachOnDestroy returns materialized "detach-on-destroy" as [OptionValue] with value type OptionValue[DetachOnDestroy] from session option values; it does not query tmux.
-// Available as CHOICE (choices: "off", "on", "no-detached"); CHOICE since tmux 3.4 (choices: "off", "on", "no-detached", "previous", "next"); set it with [Session.SetDetachOnDestroy] or [GlobalSessionScope.SetDetachOnDestroy].
+// Available as CHOICE (choices: "off", "on", "no-detached"); CHOICE since tmux 3.4 (choices: "off", "on", "no-detached", "previous", "next"); set it with [SessionOptionEditor.SetDetachOnDestroy].
 func (v SessionOptionValues) DetachOnDestroy() OptionValue[DetachOnDestroy] { return v.detachOnDestroy }
 
 // DisplayPanesActiveColour returns materialized "display-panes-active-colour" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as COLOUR before tmux 3.8; set it with [Session.SetDisplayPanesActiveColour] or [GlobalSessionScope.SetDisplayPanesActiveColour].
+// Available as COLOUR before tmux 3.8; set it with [SessionOptionEditor.SetDisplayPanesActiveColour].
 func (v SessionOptionValues) DisplayPanesActiveColour() OptionValue[string] {
 	return v.displayPanesActiveColour
 }
 
 // DisplayPanesColour returns materialized "display-panes-colour" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as COLOUR before tmux 3.8; set it with [Session.SetDisplayPanesColour] or [GlobalSessionScope.SetDisplayPanesColour].
+// Available as COLOUR before tmux 3.8; set it with [SessionOptionEditor.SetDisplayPanesColour].
 func (v SessionOptionValues) DisplayPanesColour() OptionValue[string] { return v.displayPanesColour }
 
 // DisplayPanesTime returns materialized "display-panes-time" as [OptionValue] with value type OptionValue[time.Duration] from session option values; it does not query tmux.
-// Available as NUMBER before tmux 3.8; set it with [Session.SetDisplayPanesTime] or [GlobalSessionScope.SetDisplayPanesTime].
+// Available as NUMBER before tmux 3.8; set it with [SessionOptionEditor.SetDisplayPanesTime].
 func (v SessionOptionValues) DisplayPanesTime() OptionValue[time.Duration] { return v.displayPanesTime }
 
 // DisplayTime returns materialized "display-time" as [OptionValue] with value type OptionValue[time.Duration] from session option values; it does not query tmux.
-// Available as NUMBER; set it with [Session.SetDisplayTime] or [GlobalSessionScope.SetDisplayTime].
+// Available as NUMBER; set it with [SessionOptionEditor.SetDisplayTime].
 func (v SessionOptionValues) DisplayTime() OptionValue[time.Duration] { return v.displayTime }
 
 // FocusFollowsMouse returns materialized "focus-follows-mouse" as [OptionValue] with value type OptionValue[bool] from session option values; it does not query tmux.
-// Available as FLAG since tmux 3.7; set it with [Session.SetFocusFollowsMouse] or [GlobalSessionScope.SetFocusFollowsMouse].
+// Available as FLAG since tmux 3.7; set it with [SessionOptionEditor.SetFocusFollowsMouse].
 func (v SessionOptionValues) FocusFollowsMouse() OptionValue[bool] { return v.focusFollowsMouse }
 
 // HistoryLimit returns materialized "history-limit" as [OptionValue] with value type OptionValue[int64] from session option values; it does not query tmux.
-// Available as NUMBER; set it with [Session.SetHistoryLimit] or [GlobalSessionScope.SetHistoryLimit].
+// Available as NUMBER; set it with [SessionOptionEditor.SetHistoryLimit].
 func (v SessionOptionValues) HistoryLimit() OptionValue[int64] { return v.historyLimit }
 
 // InitialRepeatTime returns materialized "initial-repeat-time" as [OptionValue] with value type OptionValue[time.Duration] from session option values; it does not query tmux.
-// Available as NUMBER since tmux 3.6; set it with [Session.SetInitialRepeatTime] or [GlobalSessionScope.SetInitialRepeatTime].
+// Available as NUMBER since tmux 3.6; set it with [SessionOptionEditor.SetInitialRepeatTime].
 func (v SessionOptionValues) InitialRepeatTime() OptionValue[time.Duration] {
 	return v.initialRepeatTime
 }
 
 // KeyTable returns materialized "key-table" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetKeyTable] or [GlobalSessionScope.SetKeyTable].
+// Available as STRING; set it with [SessionOptionEditor.SetKeyTable].
 func (v SessionOptionValues) KeyTable() OptionValue[string] { return v.keyTable }
 
 // LockAfterTime returns materialized "lock-after-time" as [OptionValue] with value type OptionValue[time.Duration] from session option values; it does not query tmux.
-// Available as NUMBER; set it with [Session.SetLockAfterTime] or [GlobalSessionScope.SetLockAfterTime].
+// Available as NUMBER; set it with [SessionOptionEditor.SetLockAfterTime].
 func (v SessionOptionValues) LockAfterTime() OptionValue[time.Duration] { return v.lockAfterTime }
 
 // LockCommand returns materialized "lock-command" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetLockCommand] or [GlobalSessionScope.SetLockCommand].
+// Available as STRING; set it with [SessionOptionEditor.SetLockCommand].
 func (v SessionOptionValues) LockCommand() OptionValue[string] { return v.lockCommand }
 
 // MessageCommandStyle returns materialized "message-command-style" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetMessageCommandStyle] or [GlobalSessionScope.SetMessageCommandStyle].
+// Available as STRING; set it with [SessionOptionEditor.SetMessageCommandStyle].
 // It is a style option.
 func (v SessionOptionValues) MessageCommandStyle() OptionValue[string] { return v.messageCommandStyle }
 
 // MessageFormat returns materialized "message-format" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING since tmux 3.7; set it with [Session.SetMessageFormat] or [GlobalSessionScope.SetMessageFormat].
+// Available as STRING since tmux 3.7; set it with [SessionOptionEditor.SetMessageFormat].
 func (v SessionOptionValues) MessageFormat() OptionValue[string] { return v.messageFormat }
 
 // MessageLine returns materialized "message-line" as [OptionValue] with value type OptionValue[MessageLine] from session option values; it does not query tmux.
-// Available as CHOICE since tmux 3.4 (choices: "0", "1", "2", "3", "4"); set it with [Session.SetMessageLine] or [GlobalSessionScope.SetMessageLine].
+// Available as CHOICE since tmux 3.4 (choices: "0", "1", "2", "3", "4"); set it with [SessionOptionEditor.SetMessageLine].
 func (v SessionOptionValues) MessageLine() OptionValue[MessageLine] { return v.messageLine }
 
 // MessageStyle returns materialized "message-style" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetMessageStyle] or [GlobalSessionScope.SetMessageStyle].
+// Available as STRING; set it with [SessionOptionEditor.SetMessageStyle].
 // It is a style option.
 func (v SessionOptionValues) MessageStyle() OptionValue[string] { return v.messageStyle }
 
 // Mouse returns materialized "mouse" as [OptionValue] with value type OptionValue[bool] from session option values; it does not query tmux.
-// Available as FLAG; set it with [Session.SetMouse] or [GlobalSessionScope.SetMouse].
+// Available as FLAG; set it with [SessionOptionEditor.SetMouse].
 func (v SessionOptionValues) Mouse() OptionValue[bool] { return v.mouse }
 
 // Prefix returns materialized "prefix" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as KEY; set it with [Session.SetPrefix] or [GlobalSessionScope.SetPrefix].
+// Available as KEY; set it with [SessionOptionEditor.SetPrefix].
 func (v SessionOptionValues) Prefix() OptionValue[string] { return v.prefix }
 
 // Prefix2 returns materialized "prefix2" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as KEY; set it with [Session.SetPrefix2] or [GlobalSessionScope.SetPrefix2].
+// Available as KEY; set it with [SessionOptionEditor.SetPrefix2].
 func (v SessionOptionValues) Prefix2() OptionValue[string] { return v.prefix2 }
 
 // PromptCommandCursorColour returns materialized "prompt-command-cursor-colour" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Session.SetPromptCommandCursorColour] or [GlobalSessionScope.SetPromptCommandCursorColour].
+// Available as STRING since tmux 3.8; set it with [SessionOptionEditor.SetPromptCommandCursorColour].
 func (v SessionOptionValues) PromptCommandCursorColour() OptionValue[string] {
 	return v.promptCommandCursorColour
 }
 
 // PromptCommandCursorStyle returns materialized "prompt-command-cursor-style" as [OptionValue] with value type OptionValue[PromptCommandCursorStyle] from session option values; it does not query tmux.
-// Available as CHOICE since tmux 3.7 (choices: "default", "blinking-block", "block", "blinking-underline", "underline", "blinking-bar", "bar"); set it with [Session.SetPromptCommandCursorStyle] or [GlobalSessionScope.SetPromptCommandCursorStyle].
+// Available as CHOICE since tmux 3.7 (choices: "default", "blinking-block", "block", "blinking-underline", "underline", "blinking-bar", "bar"); set it with [SessionOptionEditor.SetPromptCommandCursorStyle].
 func (v SessionOptionValues) PromptCommandCursorStyle() OptionValue[PromptCommandCursorStyle] {
 	return v.promptCommandCursorStyle
 }
 
 // PromptCursorColour returns materialized "prompt-cursor-colour" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as COLOUR since tmux 3.6; STRING since tmux 3.8; set it with [Session.SetPromptCursorColour] or [GlobalSessionScope.SetPromptCursorColour].
+// Available as COLOUR since tmux 3.6; STRING since tmux 3.8; set it with [SessionOptionEditor.SetPromptCursorColour].
 func (v SessionOptionValues) PromptCursorColour() OptionValue[string] { return v.promptCursorColour }
 
 // PromptCursorStyle returns materialized "prompt-cursor-style" as [OptionValue] with value type OptionValue[PromptCursorStyle] from session option values; it does not query tmux.
-// Available as CHOICE since tmux 3.6 (choices: "default", "blinking-block", "block", "blinking-underline", "underline", "blinking-bar", "bar"); set it with [Session.SetPromptCursorStyle] or [GlobalSessionScope.SetPromptCursorStyle].
+// Available as CHOICE since tmux 3.6 (choices: "default", "blinking-block", "block", "blinking-underline", "underline", "blinking-bar", "bar"); set it with [SessionOptionEditor.SetPromptCursorStyle].
 func (v SessionOptionValues) PromptCursorStyle() OptionValue[PromptCursorStyle] {
 	return v.promptCursorStyle
 }
 
 // RenumberWindows returns materialized "renumber-windows" as [OptionValue] with value type OptionValue[bool] from session option values; it does not query tmux.
-// Available as FLAG; set it with [Session.SetRenumberWindows] or [GlobalSessionScope.SetRenumberWindows].
+// Available as FLAG; set it with [SessionOptionEditor.SetRenumberWindows].
 func (v SessionOptionValues) RenumberWindows() OptionValue[bool] { return v.renumberWindows }
 
 // RepeatTime returns materialized "repeat-time" as [OptionValue] with value type OptionValue[time.Duration] from session option values; it does not query tmux.
-// Available as NUMBER; set it with [Session.SetRepeatTime] or [GlobalSessionScope.SetRepeatTime].
+// Available as NUMBER; set it with [SessionOptionEditor.SetRepeatTime].
 func (v SessionOptionValues) RepeatTime() OptionValue[time.Duration] { return v.repeatTime }
 
 // SetTitles returns materialized "set-titles" as [OptionValue] with value type OptionValue[bool] from session option values; it does not query tmux.
-// Available as FLAG; set it with [Session.SetTitles] or [GlobalSessionScope.SetTitles].
+// Available as FLAG; set it with [SessionOptionEditor.SetTitles].
 func (v SessionOptionValues) SetTitles() OptionValue[bool] { return v.setTitles }
 
 // SetTitlesString returns materialized "set-titles-string" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetTitlesString] or [GlobalSessionScope.SetTitlesString].
+// Available as STRING; set it with [SessionOptionEditor.SetTitlesString].
 func (v SessionOptionValues) SetTitlesString() OptionValue[string] { return v.setTitlesString }
 
 // SilenceAction returns materialized "silence-action" as [OptionValue] with value type OptionValue[SilenceAction] from session option values; it does not query tmux.
-// Available as CHOICE (choices: "none", "any", "current", "other"); set it with [Session.SetSilenceAction] or [GlobalSessionScope.SetSilenceAction].
+// Available as CHOICE (choices: "none", "any", "current", "other"); set it with [SessionOptionEditor.SetSilenceAction].
 func (v SessionOptionValues) SilenceAction() OptionValue[SilenceAction] { return v.silenceAction }
 
 // Status returns materialized "status" as [OptionValue] with value type OptionValue[Status] from session option values; it does not query tmux.
-// Available as CHOICE (choices: "off", "on", "2", "3", "4", "5"); set it with [Session.SetStatus] or [GlobalSessionScope.SetStatus].
+// Available as CHOICE (choices: "off", "on", "2", "3", "4", "5"); set it with [SessionOptionEditor.SetStatus].
 func (v SessionOptionValues) Status() OptionValue[Status] { return v.status }
 
 // StatusBG returns materialized "status-bg" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as COLOUR; set it with [Session.SetStatusBG] or [GlobalSessionScope.SetStatusBG].
+// Available as COLOUR; set it with [SessionOptionEditor.SetStatusBG].
 func (v SessionOptionValues) StatusBG() OptionValue[string] { return v.statusBG }
 
 // StatusFG returns materialized "status-fg" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as COLOUR; set it with [Session.SetStatusFG] or [GlobalSessionScope.SetStatusFG].
+// Available as COLOUR; set it with [SessionOptionEditor.SetStatusFG].
 func (v SessionOptionValues) StatusFG() OptionValue[string] { return v.statusFG }
 
 // StatusFormat returns materialized "status-format" as [OptionValue] with value type OptionValue[SparseArray[string]] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetStatusFormat] or [GlobalSessionScope.SetStatusFormat].
+// Available as STRING; set it with [SessionOptionEditor.SetStatusFormat].
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v SessionOptionValues) StatusFormat() OptionValue[SparseArray[string]] { return v.statusFormat }
 
 // StatusInterval returns materialized "status-interval" as [OptionValue] with value type OptionValue[time.Duration] from session option values; it does not query tmux.
-// Available as NUMBER; set it with [Session.SetStatusInterval] or [GlobalSessionScope.SetStatusInterval].
+// Available as NUMBER; set it with [SessionOptionEditor.SetStatusInterval].
 func (v SessionOptionValues) StatusInterval() OptionValue[time.Duration] { return v.statusInterval }
 
 // StatusJustify returns materialized "status-justify" as [OptionValue] with value type OptionValue[StatusJustify] from session option values; it does not query tmux.
-// Available as CHOICE (choices: "left", "centre", "right", "absolute-centre"); set it with [Session.SetStatusJustify] or [GlobalSessionScope.SetStatusJustify].
+// Available as CHOICE (choices: "left", "centre", "right", "absolute-centre"); set it with [SessionOptionEditor.SetStatusJustify].
 func (v SessionOptionValues) StatusJustify() OptionValue[StatusJustify] { return v.statusJustify }
 
 // StatusKeys returns materialized "status-keys" as [OptionValue] with value type OptionValue[StatusKeys] from session option values; it does not query tmux.
-// Available as CHOICE (choices: "emacs", "vi"); set it with [Session.SetStatusKeys] or [GlobalSessionScope.SetStatusKeys].
+// Available as CHOICE (choices: "emacs", "vi"); set it with [SessionOptionEditor.SetStatusKeys].
 func (v SessionOptionValues) StatusKeys() OptionValue[StatusKeys] { return v.statusKeys }
 
 // StatusLeft returns materialized "status-left" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetStatusLeft] or [GlobalSessionScope.SetStatusLeft].
+// Available as STRING; set it with [SessionOptionEditor.SetStatusLeft].
 func (v SessionOptionValues) StatusLeft() OptionValue[string] { return v.statusLeft }
 
 // StatusLeftLength returns materialized "status-left-length" as [OptionValue] with value type OptionValue[int64] from session option values; it does not query tmux.
-// Available as NUMBER; set it with [Session.SetStatusLeftLength] or [GlobalSessionScope.SetStatusLeftLength].
+// Available as NUMBER; set it with [SessionOptionEditor.SetStatusLeftLength].
 func (v SessionOptionValues) StatusLeftLength() OptionValue[int64] { return v.statusLeftLength }
 
 // StatusLeftStyle returns materialized "status-left-style" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetStatusLeftStyle] or [GlobalSessionScope.SetStatusLeftStyle].
+// Available as STRING; set it with [SessionOptionEditor.SetStatusLeftStyle].
 // It is a style option.
 func (v SessionOptionValues) StatusLeftStyle() OptionValue[string] { return v.statusLeftStyle }
 
 // StatusPosition returns materialized "status-position" as [OptionValue] with value type OptionValue[StatusPosition] from session option values; it does not query tmux.
-// Available as CHOICE (choices: "top", "bottom"); set it with [Session.SetStatusPosition] or [GlobalSessionScope.SetStatusPosition].
+// Available as CHOICE (choices: "top", "bottom"); set it with [SessionOptionEditor.SetStatusPosition].
 func (v SessionOptionValues) StatusPosition() OptionValue[StatusPosition] { return v.statusPosition }
 
 // StatusRight returns materialized "status-right" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetStatusRight] or [GlobalSessionScope.SetStatusRight].
+// Available as STRING; set it with [SessionOptionEditor.SetStatusRight].
 func (v SessionOptionValues) StatusRight() OptionValue[string] { return v.statusRight }
 
 // StatusRightLength returns materialized "status-right-length" as [OptionValue] with value type OptionValue[int64] from session option values; it does not query tmux.
-// Available as NUMBER; set it with [Session.SetStatusRightLength] or [GlobalSessionScope.SetStatusRightLength].
+// Available as NUMBER; set it with [SessionOptionEditor.SetStatusRightLength].
 func (v SessionOptionValues) StatusRightLength() OptionValue[int64] { return v.statusRightLength }
 
 // StatusRightStyle returns materialized "status-right-style" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetStatusRightStyle] or [GlobalSessionScope.SetStatusRightStyle].
+// Available as STRING; set it with [SessionOptionEditor.SetStatusRightStyle].
 // It is a style option.
 func (v SessionOptionValues) StatusRightStyle() OptionValue[string] { return v.statusRightStyle }
 
 // StatusStyle returns materialized "status-style" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetStatusStyle] or [GlobalSessionScope.SetStatusStyle].
+// Available as STRING; set it with [SessionOptionEditor.SetStatusStyle].
 // It is a style option.
 func (v SessionOptionValues) StatusStyle() OptionValue[string] { return v.statusStyle }
 
 // UpdateEnvironment returns materialized "update-environment" as [OptionValue] with value type OptionValue[SparseArray[string]] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetUpdateEnvironment] or [GlobalSessionScope.SetUpdateEnvironment].
+// Available as STRING; set it with [SessionOptionEditor.SetUpdateEnvironment].
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v SessionOptionValues) UpdateEnvironment() OptionValue[SparseArray[string]] {
 	return v.updateEnvironment
 }
 
 // VisualActivity returns materialized "visual-activity" as [OptionValue] with value type OptionValue[VisualActivity] from session option values; it does not query tmux.
-// Available as CHOICE (choices: "off", "on", "both"); set it with [Session.SetVisualActivity] or [GlobalSessionScope.SetVisualActivity].
+// Available as CHOICE (choices: "off", "on", "both"); set it with [SessionOptionEditor.SetVisualActivity].
 func (v SessionOptionValues) VisualActivity() OptionValue[VisualActivity] { return v.visualActivity }
 
 // VisualBell returns materialized "visual-bell" as [OptionValue] with value type OptionValue[VisualBell] from session option values; it does not query tmux.
-// Available as CHOICE (choices: "off", "on", "both"); set it with [Session.SetVisualBell] or [GlobalSessionScope.SetVisualBell].
+// Available as CHOICE (choices: "off", "on", "both"); set it with [SessionOptionEditor.SetVisualBell].
 func (v SessionOptionValues) VisualBell() OptionValue[VisualBell] { return v.visualBell }
 
 // VisualSilence returns materialized "visual-silence" as [OptionValue] with value type OptionValue[VisualSilence] from session option values; it does not query tmux.
-// Available as CHOICE (choices: "off", "on", "both"); set it with [Session.SetVisualSilence] or [GlobalSessionScope.SetVisualSilence].
+// Available as CHOICE (choices: "off", "on", "both"); set it with [SessionOptionEditor.SetVisualSilence].
 func (v SessionOptionValues) VisualSilence() OptionValue[VisualSilence] { return v.visualSilence }
 
 // WordSeparators returns materialized "word-separators" as [OptionValue] with value type OptionValue[string] from session option values; it does not query tmux.
-// Available as STRING; set it with [Session.SetWordSeparators] or [GlobalSessionScope.SetWordSeparators].
+// Available as STRING; set it with [SessionOptionEditor.SetWordSeparators].
 func (v SessionOptionValues) WordSeparators() OptionValue[string] { return v.wordSeparators }
 
 func newSessionOptionValues(values []decodedOptionValue) SessionOptionValues {
@@ -2884,435 +2884,435 @@ type WindowOptionValues struct {
 }
 
 // AggressiveResize returns materialized "aggressive-resize" as [OptionValue] with value type OptionValue[bool] from window option values; it does not query tmux.
-// Available as FLAG; set it with [Window.SetAggressiveResize] or [GlobalWindowScope.SetAggressiveResize].
+// Available as FLAG; set it with [WindowOptionEditor.SetAggressiveResize].
 func (v WindowOptionValues) AggressiveResize() OptionValue[bool] { return v.aggressiveResize }
 
 // AllowPassthrough returns materialized "allow-passthrough" as [OptionValue] with value type OptionValue[AllowPassthrough] from window option values; it does not query tmux.
-// Available as FLAG; CHOICE since tmux 3.4 (choices: "off", "on", "all"); set it with [Window.SetAllowPassthrough] or [GlobalWindowScope.SetAllowPassthrough].
+// Available as FLAG; CHOICE since tmux 3.4 (choices: "off", "on", "all"); set it with [WindowOptionEditor.SetAllowPassthrough].
 func (v WindowOptionValues) AllowPassthrough() OptionValue[AllowPassthrough] {
 	return v.allowPassthrough
 }
 
 // AllowRename returns materialized "allow-rename" as [OptionValue] with value type OptionValue[bool] from window option values; it does not query tmux.
-// Available as FLAG; set it with [Window.SetAllowRename] or [GlobalWindowScope.SetAllowRename].
+// Available as FLAG; set it with [WindowOptionEditor.SetAllowRename].
 func (v WindowOptionValues) AllowRename() OptionValue[bool] { return v.allowRename }
 
 // AllowSetTitle returns materialized "allow-set-title" as [OptionValue] with value type OptionValue[bool] from window option values; it does not query tmux.
-// Available as FLAG since tmux 3.5; set it with [Window.SetAllowSetTitle] or [GlobalWindowScope.SetAllowSetTitle].
+// Available as FLAG since tmux 3.5; set it with [WindowOptionEditor.SetAllowSetTitle].
 func (v WindowOptionValues) AllowSetTitle() OptionValue[bool] { return v.allowSetTitle }
 
 // AlternateScreen returns materialized "alternate-screen" as [OptionValue] with value type OptionValue[bool] from window option values; it does not query tmux.
-// Available as FLAG; set it with [Window.SetAlternateScreen] or [GlobalWindowScope.SetAlternateScreen].
+// Available as FLAG; set it with [WindowOptionEditor.SetAlternateScreen].
 func (v WindowOptionValues) AlternateScreen() OptionValue[bool] { return v.alternateScreen }
 
 // AutomaticRename returns materialized "automatic-rename" as [OptionValue] with value type OptionValue[bool] from window option values; it does not query tmux.
-// Available as FLAG; set it with [Window.SetAutomaticRename] or [GlobalWindowScope.SetAutomaticRename].
+// Available as FLAG; set it with [WindowOptionEditor.SetAutomaticRename].
 func (v WindowOptionValues) AutomaticRename() OptionValue[bool] { return v.automaticRename }
 
 // AutomaticRenameFormat returns materialized "automatic-rename-format" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetAutomaticRenameFormat] or [GlobalWindowScope.SetAutomaticRenameFormat].
+// Available as STRING; set it with [WindowOptionEditor.SetAutomaticRenameFormat].
 func (v WindowOptionValues) AutomaticRenameFormat() OptionValue[string] {
 	return v.automaticRenameFormat
 }
 
 // ClockModeColour returns materialized "clock-mode-colour" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as COLOUR; STRING since tmux 3.8; set it with [Window.SetClockModeColour] or [GlobalWindowScope.SetClockModeColour].
+// Available as COLOUR; STRING since tmux 3.8; set it with [WindowOptionEditor.SetClockModeColour].
 func (v WindowOptionValues) ClockModeColour() OptionValue[string] { return v.clockModeColour }
 
 // ClockModeStyle returns materialized "clock-mode-style" as [OptionValue] with value type OptionValue[ClockModeStyle] from window option values; it does not query tmux.
-// Available as CHOICE (choices: "12", "24"); CHOICE since tmux 3.6 (choices: "12", "24", "12-with-seconds", "24-with-seconds"); set it with [Window.SetClockModeStyle] or [GlobalWindowScope.SetClockModeStyle].
+// Available as CHOICE (choices: "12", "24"); CHOICE since tmux 3.6 (choices: "12", "24", "12-with-seconds", "24-with-seconds"); set it with [WindowOptionEditor.SetClockModeStyle].
 func (v WindowOptionValues) ClockModeStyle() OptionValue[ClockModeStyle] { return v.clockModeStyle }
 
 // CopyModeCurrentLineNumberStyle returns materialized "copy-mode-current-line-number-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.7; set it with [Window.SetCopyModeCurrentLineNumberStyle] or [GlobalWindowScope.SetCopyModeCurrentLineNumberStyle].
+// Available as STRING since tmux 3.7; set it with [WindowOptionEditor.SetCopyModeCurrentLineNumberStyle].
 // It is a style option.
 func (v WindowOptionValues) CopyModeCurrentLineNumberStyle() OptionValue[string] {
 	return v.copyModeCurrentLineNumberStyle
 }
 
 // CopyModeCurrentLineStyle returns materialized "copy-mode-current-line-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Window.SetCopyModeCurrentLineStyle] or [GlobalWindowScope.SetCopyModeCurrentLineStyle].
+// Available as STRING since tmux 3.8; set it with [WindowOptionEditor.SetCopyModeCurrentLineStyle].
 // It is a style option.
 func (v WindowOptionValues) CopyModeCurrentLineStyle() OptionValue[string] {
 	return v.copyModeCurrentLineStyle
 }
 
 // CopyModeCurrentMatchStyle returns materialized "copy-mode-current-match-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetCopyModeCurrentMatchStyle] or [GlobalWindowScope.SetCopyModeCurrentMatchStyle].
+// Available as STRING; set it with [WindowOptionEditor.SetCopyModeCurrentMatchStyle].
 // It is a style option.
 func (v WindowOptionValues) CopyModeCurrentMatchStyle() OptionValue[string] {
 	return v.copyModeCurrentMatchStyle
 }
 
 // CopyModeLineNumberStyle returns materialized "copy-mode-line-number-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.7; set it with [Window.SetCopyModeLineNumberStyle] or [GlobalWindowScope.SetCopyModeLineNumberStyle].
+// Available as STRING since tmux 3.7; set it with [WindowOptionEditor.SetCopyModeLineNumberStyle].
 // It is a style option.
 func (v WindowOptionValues) CopyModeLineNumberStyle() OptionValue[string] {
 	return v.copyModeLineNumberStyle
 }
 
 // CopyModeLineNumbers returns materialized "copy-mode-line-numbers" as [OptionValue] with value type OptionValue[CopyModeLineNumbers] from window option values; it does not query tmux.
-// Available as CHOICE since tmux 3.7 (choices: "off", "default", "absolute", "relative", "hybrid"); set it with [Window.SetCopyModeLineNumbers] or [GlobalWindowScope.SetCopyModeLineNumbers].
+// Available as CHOICE since tmux 3.7 (choices: "off", "default", "absolute", "relative", "hybrid"); set it with [WindowOptionEditor.SetCopyModeLineNumbers].
 func (v WindowOptionValues) CopyModeLineNumbers() OptionValue[CopyModeLineNumbers] {
 	return v.copyModeLineNumbers
 }
 
 // CopyModeMarkStyle returns materialized "copy-mode-mark-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetCopyModeMarkStyle] or [GlobalWindowScope.SetCopyModeMarkStyle].
+// Available as STRING; set it with [WindowOptionEditor.SetCopyModeMarkStyle].
 // It is a style option.
 func (v WindowOptionValues) CopyModeMarkStyle() OptionValue[string] { return v.copyModeMarkStyle }
 
 // CopyModeMatchStyle returns materialized "copy-mode-match-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetCopyModeMatchStyle] or [GlobalWindowScope.SetCopyModeMatchStyle].
+// Available as STRING; set it with [WindowOptionEditor.SetCopyModeMatchStyle].
 // It is a style option.
 func (v WindowOptionValues) CopyModeMatchStyle() OptionValue[string] { return v.copyModeMatchStyle }
 
 // CopyModePositionFormat returns materialized "copy-mode-position-format" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.6; set it with [Window.SetCopyModePositionFormat] or [GlobalWindowScope.SetCopyModePositionFormat].
+// Available as STRING since tmux 3.6; set it with [WindowOptionEditor.SetCopyModePositionFormat].
 func (v WindowOptionValues) CopyModePositionFormat() OptionValue[string] {
 	return v.copyModePositionFormat
 }
 
 // CopyModePositionStyle returns materialized "copy-mode-position-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.6; set it with [Window.SetCopyModePositionStyle] or [GlobalWindowScope.SetCopyModePositionStyle].
+// Available as STRING since tmux 3.6; set it with [WindowOptionEditor.SetCopyModePositionStyle].
 // It is a style option.
 func (v WindowOptionValues) CopyModePositionStyle() OptionValue[string] {
 	return v.copyModePositionStyle
 }
 
 // CopyModeSelectionStyle returns materialized "copy-mode-selection-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.6; set it with [Window.SetCopyModeSelectionStyle] or [GlobalWindowScope.SetCopyModeSelectionStyle].
+// Available as STRING since tmux 3.6; set it with [WindowOptionEditor.SetCopyModeSelectionStyle].
 // It is a style option.
 func (v WindowOptionValues) CopyModeSelectionStyle() OptionValue[string] {
 	return v.copyModeSelectionStyle
 }
 
 // CursorColour returns materialized "cursor-colour" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as COLOUR; STRING since tmux 3.8; set it with [Window.SetCursorColour] or [GlobalWindowScope.SetCursorColour].
+// Available as COLOUR; STRING since tmux 3.8; set it with [WindowOptionEditor.SetCursorColour].
 func (v WindowOptionValues) CursorColour() OptionValue[string] { return v.cursorColour }
 
 // CursorStyle returns materialized "cursor-style" as [OptionValue] with value type OptionValue[CursorStyle] from window option values; it does not query tmux.
-// Available as CHOICE (choices: "default", "blinking-block", "block", "blinking-underline", "underline", "blinking-bar", "bar"); set it with [Window.SetCursorStyle] or [GlobalWindowScope.SetCursorStyle].
+// Available as CHOICE (choices: "default", "blinking-block", "block", "blinking-underline", "underline", "blinking-bar", "bar"); set it with [WindowOptionEditor.SetCursorStyle].
 func (v WindowOptionValues) CursorStyle() OptionValue[CursorStyle] { return v.cursorStyle }
 
 // DisplayPanesActiveColour returns materialized "display-panes-active-colour" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Window.SetDisplayPanesActiveColour] or [GlobalWindowScope.SetDisplayPanesActiveColour].
+// Available as STRING since tmux 3.8; set it with [WindowOptionEditor.SetDisplayPanesActiveColour].
 func (v WindowOptionValues) DisplayPanesActiveColour() OptionValue[string] {
 	return v.displayPanesActiveColour
 }
 
 // DisplayPanesBorderStyle returns materialized "display-panes-border-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Window.SetDisplayPanesBorderStyle] or [GlobalWindowScope.SetDisplayPanesBorderStyle].
+// Available as STRING since tmux 3.8; set it with [WindowOptionEditor.SetDisplayPanesBorderStyle].
 // It is a style option.
 func (v WindowOptionValues) DisplayPanesBorderStyle() OptionValue[string] {
 	return v.displayPanesBorderStyle
 }
 
 // DisplayPanesColour returns materialized "display-panes-colour" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Window.SetDisplayPanesColour] or [GlobalWindowScope.SetDisplayPanesColour].
+// Available as STRING since tmux 3.8; set it with [WindowOptionEditor.SetDisplayPanesColour].
 func (v WindowOptionValues) DisplayPanesColour() OptionValue[string] { return v.displayPanesColour }
 
 // DisplayPanesFormat returns materialized "display-panes-format" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Window.SetDisplayPanesFormat] or [GlobalWindowScope.SetDisplayPanesFormat].
+// Available as STRING since tmux 3.8; set it with [WindowOptionEditor.SetDisplayPanesFormat].
 func (v WindowOptionValues) DisplayPanesFormat() OptionValue[string] { return v.displayPanesFormat }
 
 // DisplayPanesTime returns materialized "display-panes-time" as [OptionValue] with value type OptionValue[time.Duration] from window option values; it does not query tmux.
-// Available as NUMBER since tmux 3.8; set it with [Window.SetDisplayPanesTime] or [GlobalWindowScope.SetDisplayPanesTime].
+// Available as NUMBER since tmux 3.8; set it with [WindowOptionEditor.SetDisplayPanesTime].
 func (v WindowOptionValues) DisplayPanesTime() OptionValue[time.Duration] { return v.displayPanesTime }
 
 // FillCharacter returns materialized "fill-character" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetFillCharacter] or [GlobalWindowScope.SetFillCharacter].
+// Available as STRING; set it with [WindowOptionEditor.SetFillCharacter].
 func (v WindowOptionValues) FillCharacter() OptionValue[string] { return v.fillCharacter }
 
 // MainPaneHeight returns materialized "main-pane-height" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetMainPaneHeight] or [GlobalWindowScope.SetMainPaneHeight].
+// Available as STRING; set it with [WindowOptionEditor.SetMainPaneHeight].
 func (v WindowOptionValues) MainPaneHeight() OptionValue[string] { return v.mainPaneHeight }
 
 // MainPaneWidth returns materialized "main-pane-width" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetMainPaneWidth] or [GlobalWindowScope.SetMainPaneWidth].
+// Available as STRING; set it with [WindowOptionEditor.SetMainPaneWidth].
 func (v WindowOptionValues) MainPaneWidth() OptionValue[string] { return v.mainPaneWidth }
 
 // MenuBorderLines returns materialized "menu-border-lines" as [OptionValue] with value type OptionValue[MenuBorderLines] from window option values; it does not query tmux.
-// Available as CHOICE since tmux 3.4 (choices: "single", "double", "heavy", "simple", "rounded", "padded", "none"); set it with [Window.SetMenuBorderLines] or [GlobalWindowScope.SetMenuBorderLines].
+// Available as CHOICE since tmux 3.4 (choices: "single", "double", "heavy", "simple", "rounded", "padded", "none"); set it with [WindowOptionEditor.SetMenuBorderLines].
 func (v WindowOptionValues) MenuBorderLines() OptionValue[MenuBorderLines] { return v.menuBorderLines }
 
 // MenuBorderStyle returns materialized "menu-border-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.4; set it with [Window.SetMenuBorderStyle] or [GlobalWindowScope.SetMenuBorderStyle].
+// Available as STRING since tmux 3.4; set it with [WindowOptionEditor.SetMenuBorderStyle].
 // It is a style option.
 func (v WindowOptionValues) MenuBorderStyle() OptionValue[string] { return v.menuBorderStyle }
 
 // MenuSelectedStyle returns materialized "menu-selected-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.4; set it with [Window.SetMenuSelectedStyle] or [GlobalWindowScope.SetMenuSelectedStyle].
+// Available as STRING since tmux 3.4; set it with [WindowOptionEditor.SetMenuSelectedStyle].
 // It is a style option.
 func (v WindowOptionValues) MenuSelectedStyle() OptionValue[string] { return v.menuSelectedStyle }
 
 // MenuStyle returns materialized "menu-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.4; set it with [Window.SetMenuStyle] or [GlobalWindowScope.SetMenuStyle].
+// Available as STRING since tmux 3.4; set it with [WindowOptionEditor.SetMenuStyle].
 // It is a style option.
 func (v WindowOptionValues) MenuStyle() OptionValue[string] { return v.menuStyle }
 
 // ModeKeys returns materialized "mode-keys" as [OptionValue] with value type OptionValue[ModeKeys] from window option values; it does not query tmux.
-// Available as CHOICE (choices: "emacs", "vi"); set it with [Window.SetModeKeys] or [GlobalWindowScope.SetModeKeys].
+// Available as CHOICE (choices: "emacs", "vi"); set it with [WindowOptionEditor.SetModeKeys].
 func (v WindowOptionValues) ModeKeys() OptionValue[ModeKeys] { return v.modeKeys }
 
 // ModeStyle returns materialized "mode-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetModeStyle] or [GlobalWindowScope.SetModeStyle].
+// Available as STRING; set it with [WindowOptionEditor.SetModeStyle].
 // It is a style option.
 func (v WindowOptionValues) ModeStyle() OptionValue[string] { return v.modeStyle }
 
 // MonitorActivity returns materialized "monitor-activity" as [OptionValue] with value type OptionValue[bool] from window option values; it does not query tmux.
-// Available as FLAG; set it with [Window.SetMonitorActivity] or [GlobalWindowScope.SetMonitorActivity].
+// Available as FLAG; set it with [WindowOptionEditor.SetMonitorActivity].
 func (v WindowOptionValues) MonitorActivity() OptionValue[bool] { return v.monitorActivity }
 
 // MonitorBell returns materialized "monitor-bell" as [OptionValue] with value type OptionValue[bool] from window option values; it does not query tmux.
-// Available as FLAG; set it with [Window.SetMonitorBell] or [GlobalWindowScope.SetMonitorBell].
+// Available as FLAG; set it with [WindowOptionEditor.SetMonitorBell].
 func (v WindowOptionValues) MonitorBell() OptionValue[bool] { return v.monitorBell }
 
 // MonitorSilence returns materialized "monitor-silence" as [OptionValue] with value type OptionValue[int64] from window option values; it does not query tmux.
-// Available as NUMBER; set it with [Window.SetMonitorSilence] or [GlobalWindowScope.SetMonitorSilence].
+// Available as NUMBER; set it with [WindowOptionEditor.SetMonitorSilence].
 func (v WindowOptionValues) MonitorSilence() OptionValue[int64] { return v.monitorSilence }
 
 // OtherPaneHeight returns materialized "other-pane-height" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetOtherPaneHeight] or [GlobalWindowScope.SetOtherPaneHeight].
+// Available as STRING; set it with [WindowOptionEditor.SetOtherPaneHeight].
 func (v WindowOptionValues) OtherPaneHeight() OptionValue[string] { return v.otherPaneHeight }
 
 // OtherPaneWidth returns materialized "other-pane-width" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetOtherPaneWidth] or [GlobalWindowScope.SetOtherPaneWidth].
+// Available as STRING; set it with [WindowOptionEditor.SetOtherPaneWidth].
 func (v WindowOptionValues) OtherPaneWidth() OptionValue[string] { return v.otherPaneWidth }
 
 // PaneActiveBorderStyle returns materialized "pane-active-border-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; STRING since tmux 3.7; set it with [Window.SetPaneActiveBorderStyle] or [GlobalWindowScope.SetPaneActiveBorderStyle].
+// Available as STRING; STRING since tmux 3.7; set it with [WindowOptionEditor.SetPaneActiveBorderStyle].
 // It is a style option.
 func (v WindowOptionValues) PaneActiveBorderStyle() OptionValue[string] {
 	return v.paneActiveBorderStyle
 }
 
 // PaneBaseIndex returns materialized "pane-base-index" as [OptionValue] with value type OptionValue[int64] from window option values; it does not query tmux.
-// Available as NUMBER; set it with [Window.SetPaneBaseIndex] or [GlobalWindowScope.SetPaneBaseIndex].
+// Available as NUMBER; set it with [WindowOptionEditor.SetPaneBaseIndex].
 func (v WindowOptionValues) PaneBaseIndex() OptionValue[int64] { return v.paneBaseIndex }
 
 // PaneBorderFormat returns materialized "pane-border-format" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetPaneBorderFormat] or [GlobalWindowScope.SetPaneBorderFormat].
+// Available as STRING; set it with [WindowOptionEditor.SetPaneBorderFormat].
 func (v WindowOptionValues) PaneBorderFormat() OptionValue[string] { return v.paneBorderFormat }
 
 // PaneBorderIndicators returns materialized "pane-border-indicators" as [OptionValue] with value type OptionValue[PaneBorderIndicators] from window option values; it does not query tmux.
-// Available as CHOICE (choices: "off", "colour", "arrows", "both"); set it with [Window.SetPaneBorderIndicators] or [GlobalWindowScope.SetPaneBorderIndicators].
+// Available as CHOICE (choices: "off", "colour", "arrows", "both"); set it with [WindowOptionEditor.SetPaneBorderIndicators].
 func (v WindowOptionValues) PaneBorderIndicators() OptionValue[PaneBorderIndicators] {
 	return v.paneBorderIndicators
 }
 
 // PaneBorderLines returns materialized "pane-border-lines" as [OptionValue] with value type OptionValue[PaneBorderLines] from window option values; it does not query tmux.
-// Available as CHOICE (choices: "single", "double", "heavy", "simple", "number"); CHOICE since tmux 3.6 (choices: "single", "double", "heavy", "simple", "number", "spaces"); CHOICE since tmux 3.8 (choices: "single", "double", "heavy", "simple", "number", "spaces", "none"); set it with [Window.SetPaneBorderLines] or [GlobalWindowScope.SetPaneBorderLines].
+// Available as CHOICE (choices: "single", "double", "heavy", "simple", "number"); CHOICE since tmux 3.6 (choices: "single", "double", "heavy", "simple", "number", "spaces"); CHOICE since tmux 3.8 (choices: "single", "double", "heavy", "simple", "number", "spaces", "none"); set it with [WindowOptionEditor.SetPaneBorderLines].
 func (v WindowOptionValues) PaneBorderLines() OptionValue[PaneBorderLines] { return v.paneBorderLines }
 
 // PaneBorderStatus returns materialized "pane-border-status" as [OptionValue] with value type OptionValue[PaneBorderStatus] from window option values; it does not query tmux.
-// Available as CHOICE (choices: "off", "top", "bottom"); CHOICE since tmux 3.8 (choices: "off", "top", "bottom", "top-floating", "bottom-floating"); set it with [Window.SetPaneBorderStatus] or [GlobalWindowScope.SetPaneBorderStatus].
+// Available as CHOICE (choices: "off", "top", "bottom"); CHOICE since tmux 3.8 (choices: "off", "top", "bottom", "top-floating", "bottom-floating"); set it with [WindowOptionEditor.SetPaneBorderStatus].
 func (v WindowOptionValues) PaneBorderStatus() OptionValue[PaneBorderStatus] {
 	return v.paneBorderStatus
 }
 
 // PaneBorderStyle returns materialized "pane-border-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; STRING since tmux 3.7; set it with [Window.SetPaneBorderStyle] or [GlobalWindowScope.SetPaneBorderStyle].
+// Available as STRING; STRING since tmux 3.7; set it with [WindowOptionEditor.SetPaneBorderStyle].
 // It is a style option.
 func (v WindowOptionValues) PaneBorderStyle() OptionValue[string] { return v.paneBorderStyle }
 
 // PaneColours returns materialized "pane-colours" as [OptionValue] with value type OptionValue[SparseArray[string]] from window option values; it does not query tmux.
-// Available as COLOUR; set it with [Window.SetPaneColours] or [GlobalWindowScope.SetPaneColours].
+// Available as COLOUR; set it with [WindowOptionEditor.SetPaneColours].
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v WindowOptionValues) PaneColours() OptionValue[SparseArray[string]] { return v.paneColours }
 
 // PaneScrollbars returns materialized "pane-scrollbars" as [OptionValue] with value type OptionValue[PaneScrollbars] from window option values; it does not query tmux.
-// Available as CHOICE since tmux 3.6 (choices: "off", "modal", "on"); CHOICE since tmux 3.8 (choices: "off", "modal", "on", "auto-hide"); set it with [Window.SetPaneScrollbars] or [GlobalWindowScope.SetPaneScrollbars].
+// Available as CHOICE since tmux 3.6 (choices: "off", "modal", "on"); CHOICE since tmux 3.8 (choices: "off", "modal", "on", "auto-hide"); set it with [WindowOptionEditor.SetPaneScrollbars].
 func (v WindowOptionValues) PaneScrollbars() OptionValue[PaneScrollbars] { return v.paneScrollbars }
 
 // PaneScrollbarsPosition returns materialized "pane-scrollbars-position" as [OptionValue] with value type OptionValue[PaneScrollbarsPosition] from window option values; it does not query tmux.
-// Available as CHOICE since tmux 3.6 (choices: "right", "left"); set it with [Window.SetPaneScrollbarsPosition] or [GlobalWindowScope.SetPaneScrollbarsPosition].
+// Available as CHOICE since tmux 3.6 (choices: "right", "left"); set it with [WindowOptionEditor.SetPaneScrollbarsPosition].
 func (v WindowOptionValues) PaneScrollbarsPosition() OptionValue[PaneScrollbarsPosition] {
 	return v.paneScrollbarsPosition
 }
 
 // PaneScrollbarsStyle returns materialized "pane-scrollbars-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.6; set it with [Window.SetPaneScrollbarsStyle] or [GlobalWindowScope.SetPaneScrollbarsStyle].
+// Available as STRING since tmux 3.6; set it with [WindowOptionEditor.SetPaneScrollbarsStyle].
 // It is a style option.
 func (v WindowOptionValues) PaneScrollbarsStyle() OptionValue[string] { return v.paneScrollbarsStyle }
 
 // PaneScrollbarsTimeout returns materialized "pane-scrollbars-timeout" as [OptionValue] with value type OptionValue[time.Duration] from window option values; it does not query tmux.
-// Available as NUMBER since tmux 3.8; set it with [Window.SetPaneScrollbarsTimeout] or [GlobalWindowScope.SetPaneScrollbarsTimeout].
+// Available as NUMBER since tmux 3.8; set it with [WindowOptionEditor.SetPaneScrollbarsTimeout].
 func (v WindowOptionValues) PaneScrollbarsTimeout() OptionValue[time.Duration] {
 	return v.paneScrollbarsTimeout
 }
 
 // PaneStatusCurrentStyle returns materialized "pane-status-current-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.6; set it with [Window.SetPaneStatusCurrentStyle] or [GlobalWindowScope.SetPaneStatusCurrentStyle].
+// Available as STRING since tmux 3.6; set it with [WindowOptionEditor.SetPaneStatusCurrentStyle].
 // It is a style option.
 func (v WindowOptionValues) PaneStatusCurrentStyle() OptionValue[string] {
 	return v.paneStatusCurrentStyle
 }
 
 // PaneStatusStyle returns materialized "pane-status-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.6; set it with [Window.SetPaneStatusStyle] or [GlobalWindowScope.SetPaneStatusStyle].
+// Available as STRING since tmux 3.6; set it with [WindowOptionEditor.SetPaneStatusStyle].
 // It is a style option.
 func (v WindowOptionValues) PaneStatusStyle() OptionValue[string] { return v.paneStatusStyle }
 
 // PopupBorderLines returns materialized "popup-border-lines" as [OptionValue] with value type OptionValue[PopupBorderLines] from window option values; it does not query tmux.
-// Available as CHOICE (choices: "single", "double", "heavy", "simple", "rounded", "padded", "none"); set it with [Window.SetPopupBorderLines] or [GlobalWindowScope.SetPopupBorderLines].
+// Available as CHOICE (choices: "single", "double", "heavy", "simple", "rounded", "padded", "none"); set it with [WindowOptionEditor.SetPopupBorderLines].
 func (v WindowOptionValues) PopupBorderLines() OptionValue[PopupBorderLines] {
 	return v.popupBorderLines
 }
 
 // PopupBorderStyle returns materialized "popup-border-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetPopupBorderStyle] or [GlobalWindowScope.SetPopupBorderStyle].
+// Available as STRING; set it with [WindowOptionEditor.SetPopupBorderStyle].
 // It is a style option.
 func (v WindowOptionValues) PopupBorderStyle() OptionValue[string] { return v.popupBorderStyle }
 
 // PopupStyle returns materialized "popup-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetPopupStyle] or [GlobalWindowScope.SetPopupStyle].
+// Available as STRING; set it with [WindowOptionEditor.SetPopupStyle].
 // It is a style option.
 func (v WindowOptionValues) PopupStyle() OptionValue[string] { return v.popupStyle }
 
 // RemainOnExit returns materialized "remain-on-exit" as [OptionValue] with value type OptionValue[RemainOnExit] from window option values; it does not query tmux.
-// Available as CHOICE (choices: "off", "on", "failed"); CHOICE since tmux 3.7 (choices: "off", "on", "failed", "key"); CHOICE since tmux 3.8 (choices: "off", "on", "failed", "key", "failed-key"); set it with [Window.SetRemainOnExit] or [GlobalWindowScope.SetRemainOnExit].
+// Available as CHOICE (choices: "off", "on", "failed"); CHOICE since tmux 3.7 (choices: "off", "on", "failed", "key"); CHOICE since tmux 3.8 (choices: "off", "on", "failed", "key", "failed-key"); set it with [WindowOptionEditor.SetRemainOnExit].
 func (v WindowOptionValues) RemainOnExit() OptionValue[RemainOnExit] { return v.remainOnExit }
 
 // RemainOnExitFormat returns materialized "remain-on-exit-format" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetRemainOnExitFormat] or [GlobalWindowScope.SetRemainOnExitFormat].
+// Available as STRING; set it with [WindowOptionEditor.SetRemainOnExitFormat].
 func (v WindowOptionValues) RemainOnExitFormat() OptionValue[string] { return v.remainOnExitFormat }
 
 // ScrollOnClear returns materialized "scroll-on-clear" as [OptionValue] with value type OptionValue[bool] from window option values; it does not query tmux.
-// Available as FLAG; set it with [Window.SetScrollOnClear] or [GlobalWindowScope.SetScrollOnClear].
+// Available as FLAG; set it with [WindowOptionEditor.SetScrollOnClear].
 func (v WindowOptionValues) ScrollOnClear() OptionValue[bool] { return v.scrollOnClear }
 
 // SessionStatusCurrentStyle returns materialized "session-status-current-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.6; set it with [Window.SetSessionStatusCurrentStyle] or [GlobalWindowScope.SetSessionStatusCurrentStyle].
+// Available as STRING since tmux 3.6; set it with [WindowOptionEditor.SetSessionStatusCurrentStyle].
 // It is a style option.
 func (v WindowOptionValues) SessionStatusCurrentStyle() OptionValue[string] {
 	return v.sessionStatusCurrentStyle
 }
 
 // SessionStatusStyle returns materialized "session-status-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.6; set it with [Window.SetSessionStatusStyle] or [GlobalWindowScope.SetSessionStatusStyle].
+// Available as STRING since tmux 3.6; set it with [WindowOptionEditor.SetSessionStatusStyle].
 // It is a style option.
 func (v WindowOptionValues) SessionStatusStyle() OptionValue[string] { return v.sessionStatusStyle }
 
 // SwitchModeMatchStyle returns materialized "switch-mode-match-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Window.SetSwitchModeMatchStyle] or [GlobalWindowScope.SetSwitchModeMatchStyle].
+// Available as STRING since tmux 3.8; set it with [WindowOptionEditor.SetSwitchModeMatchStyle].
 // It is a style option.
 func (v WindowOptionValues) SwitchModeMatchStyle() OptionValue[string] { return v.switchModeMatchStyle }
 
 // SynchronizePanes returns materialized "synchronize-panes" as [OptionValue] with value type OptionValue[bool] from window option values; it does not query tmux.
-// Available as FLAG; set it with [Window.SetSynchronizePanes] or [GlobalWindowScope.SetSynchronizePanes].
+// Available as FLAG; set it with [WindowOptionEditor.SetSynchronizePanes].
 func (v WindowOptionValues) SynchronizePanes() OptionValue[bool] { return v.synchronizePanes }
 
 // TiledLayoutMaxColumns returns materialized "tiled-layout-max-columns" as [OptionValue] with value type OptionValue[int64] from window option values; it does not query tmux.
-// Available as NUMBER since tmux 3.6; set it with [Window.SetTiledLayoutMaxColumns] or [GlobalWindowScope.SetTiledLayoutMaxColumns].
+// Available as NUMBER since tmux 3.6; set it with [WindowOptionEditor.SetTiledLayoutMaxColumns].
 func (v WindowOptionValues) TiledLayoutMaxColumns() OptionValue[int64] {
 	return v.tiledLayoutMaxColumns
 }
 
 // TreeModeBorderStyle returns materialized "tree-mode-border-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Window.SetTreeModeBorderStyle] or [GlobalWindowScope.SetTreeModeBorderStyle].
+// Available as STRING since tmux 3.8; set it with [WindowOptionEditor.SetTreeModeBorderStyle].
 // It is a style option.
 func (v WindowOptionValues) TreeModeBorderStyle() OptionValue[string] { return v.treeModeBorderStyle }
 
 // TreeModePreviewFormat returns materialized "tree-mode-preview-format" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.7; set it with [Window.SetTreeModePreviewFormat] or [GlobalWindowScope.SetTreeModePreviewFormat].
+// Available as STRING since tmux 3.7; set it with [WindowOptionEditor.SetTreeModePreviewFormat].
 func (v WindowOptionValues) TreeModePreviewFormat() OptionValue[string] {
 	return v.treeModePreviewFormat
 }
 
 // TreeModePreviewStyle returns materialized "tree-mode-preview-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.7; set it with [Window.SetTreeModePreviewStyle] or [GlobalWindowScope.SetTreeModePreviewStyle].
+// Available as STRING since tmux 3.7; set it with [WindowOptionEditor.SetTreeModePreviewStyle].
 // It is a style option.
 func (v WindowOptionValues) TreeModePreviewStyle() OptionValue[string] { return v.treeModePreviewStyle }
 
 // TreeModeSelectionStyle returns materialized "tree-mode-selection-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Window.SetTreeModeSelectionStyle] or [GlobalWindowScope.SetTreeModeSelectionStyle].
+// Available as STRING since tmux 3.8; set it with [WindowOptionEditor.SetTreeModeSelectionStyle].
 // It is a style option.
 func (v WindowOptionValues) TreeModeSelectionStyle() OptionValue[string] {
 	return v.treeModeSelectionStyle
 }
 
 // WindowActiveStyle returns materialized "window-active-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetWindowActiveStyle] or [GlobalWindowScope.SetWindowActiveStyle].
+// Available as STRING; set it with [WindowOptionEditor.SetWindowActiveStyle].
 // It is a style option.
 func (v WindowOptionValues) WindowActiveStyle() OptionValue[string] { return v.windowActiveStyle }
 
 // WindowPaneCurrentStatusFormat returns materialized "window-pane-current-status-format" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.7; set it with [Window.SetWindowPaneCurrentStatusFormat] or [GlobalWindowScope.SetWindowPaneCurrentStatusFormat].
+// Available as STRING since tmux 3.7; set it with [WindowOptionEditor.SetWindowPaneCurrentStatusFormat].
 func (v WindowOptionValues) WindowPaneCurrentStatusFormat() OptionValue[string] {
 	return v.windowPaneCurrentStatusFormat
 }
 
 // WindowPaneStatusFormat returns materialized "window-pane-status-format" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING since tmux 3.7; set it with [Window.SetWindowPaneStatusFormat] or [GlobalWindowScope.SetWindowPaneStatusFormat].
+// Available as STRING since tmux 3.7; set it with [WindowOptionEditor.SetWindowPaneStatusFormat].
 func (v WindowOptionValues) WindowPaneStatusFormat() OptionValue[string] {
 	return v.windowPaneStatusFormat
 }
 
 // WindowSize returns materialized "window-size" as [OptionValue] with value type OptionValue[WindowSize] from window option values; it does not query tmux.
-// Available as CHOICE (choices: "largest", "smallest", "manual", "latest"); set it with [Window.SetWindowSize] or [GlobalWindowScope.SetWindowSize].
+// Available as CHOICE (choices: "largest", "smallest", "manual", "latest"); set it with [WindowOptionEditor.SetWindowSize].
 func (v WindowOptionValues) WindowSize() OptionValue[WindowSize] { return v.windowSize }
 
 // WindowStatusActivityStyle returns materialized "window-status-activity-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetWindowStatusActivityStyle] or [GlobalWindowScope.SetWindowStatusActivityStyle].
+// Available as STRING; set it with [WindowOptionEditor.SetWindowStatusActivityStyle].
 // It is a style option.
 func (v WindowOptionValues) WindowStatusActivityStyle() OptionValue[string] {
 	return v.windowStatusActivityStyle
 }
 
 // WindowStatusBellStyle returns materialized "window-status-bell-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetWindowStatusBellStyle] or [GlobalWindowScope.SetWindowStatusBellStyle].
+// Available as STRING; set it with [WindowOptionEditor.SetWindowStatusBellStyle].
 // It is a style option.
 func (v WindowOptionValues) WindowStatusBellStyle() OptionValue[string] {
 	return v.windowStatusBellStyle
 }
 
 // WindowStatusCurrentFormat returns materialized "window-status-current-format" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetWindowStatusCurrentFormat] or [GlobalWindowScope.SetWindowStatusCurrentFormat].
+// Available as STRING; set it with [WindowOptionEditor.SetWindowStatusCurrentFormat].
 func (v WindowOptionValues) WindowStatusCurrentFormat() OptionValue[string] {
 	return v.windowStatusCurrentFormat
 }
 
 // WindowStatusCurrentStyle returns materialized "window-status-current-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetWindowStatusCurrentStyle] or [GlobalWindowScope.SetWindowStatusCurrentStyle].
+// Available as STRING; set it with [WindowOptionEditor.SetWindowStatusCurrentStyle].
 // It is a style option.
 func (v WindowOptionValues) WindowStatusCurrentStyle() OptionValue[string] {
 	return v.windowStatusCurrentStyle
 }
 
 // WindowStatusFormat returns materialized "window-status-format" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetWindowStatusFormat] or [GlobalWindowScope.SetWindowStatusFormat].
+// Available as STRING; set it with [WindowOptionEditor.SetWindowStatusFormat].
 func (v WindowOptionValues) WindowStatusFormat() OptionValue[string] { return v.windowStatusFormat }
 
 // WindowStatusLastStyle returns materialized "window-status-last-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetWindowStatusLastStyle] or [GlobalWindowScope.SetWindowStatusLastStyle].
+// Available as STRING; set it with [WindowOptionEditor.SetWindowStatusLastStyle].
 // It is a style option.
 func (v WindowOptionValues) WindowStatusLastStyle() OptionValue[string] {
 	return v.windowStatusLastStyle
 }
 
 // WindowStatusSeparator returns materialized "window-status-separator" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetWindowStatusSeparator] or [GlobalWindowScope.SetWindowStatusSeparator].
+// Available as STRING; set it with [WindowOptionEditor.SetWindowStatusSeparator].
 func (v WindowOptionValues) WindowStatusSeparator() OptionValue[string] {
 	return v.windowStatusSeparator
 }
 
 // WindowStatusStyle returns materialized "window-status-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetWindowStatusStyle] or [GlobalWindowScope.SetWindowStatusStyle].
+// Available as STRING; set it with [WindowOptionEditor.SetWindowStatusStyle].
 // It is a style option.
 func (v WindowOptionValues) WindowStatusStyle() OptionValue[string] { return v.windowStatusStyle }
 
 // WindowStyle returns materialized "window-style" as [OptionValue] with value type OptionValue[string] from window option values; it does not query tmux.
-// Available as STRING; set it with [Window.SetWindowStyle] or [GlobalWindowScope.SetWindowStyle].
+// Available as STRING; set it with [WindowOptionEditor.SetWindowStyle].
 // It is a style option.
 func (v WindowOptionValues) WindowStyle() OptionValue[string] { return v.windowStyle }
 
 // WrapSearch returns materialized "wrap-search" as [OptionValue] with value type OptionValue[bool] from window option values; it does not query tmux.
-// Available as FLAG; set it with [Window.SetWrapSearch] or [GlobalWindowScope.SetWrapSearch].
+// Available as FLAG; set it with [WindowOptionEditor.SetWrapSearch].
 func (v WindowOptionValues) WrapSearch() OptionValue[bool] { return v.wrapSearch }
 
 // XTermKeys returns materialized "xterm-keys" as [OptionValue] with value type OptionValue[bool] from window option values; it does not query tmux.
-// Available as FLAG; set it with [Window.SetXTermKeys] or [GlobalWindowScope.SetXTermKeys].
+// Available as FLAG; set it with [WindowOptionEditor.SetXTermKeys].
 func (v WindowOptionValues) XTermKeys() OptionValue[bool] { return v.xTermKeys }
 
 func newWindowOptionValues(values []decodedOptionValue) WindowOptionValues {
@@ -3521,99 +3521,99 @@ type PaneOptionValues struct {
 }
 
 // AllowPassthrough returns materialized "allow-passthrough" as [OptionValue] with value type OptionValue[AllowPassthrough] from pane option values; it does not query tmux.
-// Available as FLAG; CHOICE since tmux 3.4 (choices: "off", "on", "all"); set it with [Pane.SetAllowPassthrough].
+// Available as FLAG; CHOICE since tmux 3.4 (choices: "off", "on", "all"); set it with [PaneOptionEditor.SetAllowPassthrough].
 func (v PaneOptionValues) AllowPassthrough() OptionValue[AllowPassthrough] { return v.allowPassthrough }
 
 // AllowRename returns materialized "allow-rename" as [OptionValue] with value type OptionValue[bool] from pane option values; it does not query tmux.
-// Available as FLAG; set it with [Pane.SetAllowRename].
+// Available as FLAG; set it with [PaneOptionEditor.SetAllowRename].
 func (v PaneOptionValues) AllowRename() OptionValue[bool] { return v.allowRename }
 
 // AllowSetTitle returns materialized "allow-set-title" as [OptionValue] with value type OptionValue[bool] from pane option values; it does not query tmux.
-// Available as FLAG since tmux 3.5; set it with [Pane.SetAllowSetTitle].
+// Available as FLAG since tmux 3.5; set it with [PaneOptionEditor.SetAllowSetTitle].
 func (v PaneOptionValues) AllowSetTitle() OptionValue[bool] { return v.allowSetTitle }
 
 // AlternateScreen returns materialized "alternate-screen" as [OptionValue] with value type OptionValue[bool] from pane option values; it does not query tmux.
-// Available as FLAG; set it with [Pane.SetAlternateScreen].
+// Available as FLAG; set it with [PaneOptionEditor.SetAlternateScreen].
 func (v PaneOptionValues) AlternateScreen() OptionValue[bool] { return v.alternateScreen }
 
 // CopyModePositionFormat returns materialized "copy-mode-position-format" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
-// Available as STRING since tmux 3.6; set it with [Pane.SetCopyModePositionFormat].
+// Available as STRING since tmux 3.6; set it with [PaneOptionEditor.SetCopyModePositionFormat].
 func (v PaneOptionValues) CopyModePositionFormat() OptionValue[string] {
 	return v.copyModePositionFormat
 }
 
 // CursorColour returns materialized "cursor-colour" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
-// Available as COLOUR; STRING since tmux 3.8; set it with [Pane.SetCursorColour].
+// Available as COLOUR; STRING since tmux 3.8; set it with [PaneOptionEditor.SetCursorColour].
 func (v PaneOptionValues) CursorColour() OptionValue[string] { return v.cursorColour }
 
 // CursorStyle returns materialized "cursor-style" as [OptionValue] with value type OptionValue[CursorStyle] from pane option values; it does not query tmux.
-// Available as CHOICE (choices: "default", "blinking-block", "block", "blinking-underline", "underline", "blinking-bar", "bar"); set it with [Pane.SetCursorStyle].
+// Available as CHOICE (choices: "default", "blinking-block", "block", "blinking-underline", "underline", "blinking-bar", "bar"); set it with [PaneOptionEditor.SetCursorStyle].
 func (v PaneOptionValues) CursorStyle() OptionValue[CursorStyle] { return v.cursorStyle }
 
 // PaneActiveBorderStyle returns materialized "pane-active-border-style" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
-// Available as STRING since tmux 3.7; set it with [Pane.SetPaneActiveBorderStyle].
+// Available as STRING since tmux 3.7; set it with [PaneOptionEditor.SetPaneActiveBorderStyle].
 // It is a style option.
 func (v PaneOptionValues) PaneActiveBorderStyle() OptionValue[string] { return v.paneActiveBorderStyle }
 
 // PaneBorderFormat returns materialized "pane-border-format" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
-// Available as STRING; set it with [Pane.SetPaneBorderFormat].
+// Available as STRING; set it with [PaneOptionEditor.SetPaneBorderFormat].
 func (v PaneOptionValues) PaneBorderFormat() OptionValue[string] { return v.paneBorderFormat }
 
 // PaneBorderLines returns materialized "pane-border-lines" as [OptionValue] with value type OptionValue[PaneBorderLines] from pane option values; it does not query tmux.
-// Available as CHOICE since tmux 3.8 (choices: "single", "double", "heavy", "simple", "number", "spaces", "none"); set it with [Pane.SetPaneBorderLines].
+// Available as CHOICE since tmux 3.8 (choices: "single", "double", "heavy", "simple", "number", "spaces", "none"); set it with [PaneOptionEditor.SetPaneBorderLines].
 func (v PaneOptionValues) PaneBorderLines() OptionValue[PaneBorderLines] { return v.paneBorderLines }
 
 // PaneBorderStatus returns materialized "pane-border-status" as [OptionValue] with value type OptionValue[PaneBorderStatus] from pane option values; it does not query tmux.
-// Available as CHOICE since tmux 3.8 (choices: "off", "top", "bottom", "top-floating", "bottom-floating"); set it with [Pane.SetPaneBorderStatus].
+// Available as CHOICE since tmux 3.8 (choices: "off", "top", "bottom", "top-floating", "bottom-floating"); set it with [PaneOptionEditor.SetPaneBorderStatus].
 func (v PaneOptionValues) PaneBorderStatus() OptionValue[PaneBorderStatus] { return v.paneBorderStatus }
 
 // PaneBorderStyle returns materialized "pane-border-style" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
-// Available as STRING since tmux 3.7; set it with [Pane.SetPaneBorderStyle].
+// Available as STRING since tmux 3.7; set it with [PaneOptionEditor.SetPaneBorderStyle].
 // It is a style option.
 func (v PaneOptionValues) PaneBorderStyle() OptionValue[string] { return v.paneBorderStyle }
 
 // PaneColours returns materialized "pane-colours" as [OptionValue] with value type OptionValue[SparseArray[string]] from pane option values; it does not query tmux.
-// Available as COLOUR; set it with [Pane.SetPaneColours].
+// Available as COLOUR; set it with [PaneOptionEditor.SetPaneColours].
 // Its present SparseArray value preserves assigned tmux indexes, including gaps.
 func (v PaneOptionValues) PaneColours() OptionValue[SparseArray[string]] { return v.paneColours }
 
 // PaneScrollbarsStyle returns materialized "pane-scrollbars-style" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
-// Available as STRING since tmux 3.6; set it with [Pane.SetPaneScrollbarsStyle].
+// Available as STRING since tmux 3.6; set it with [PaneOptionEditor.SetPaneScrollbarsStyle].
 // It is a style option.
 func (v PaneOptionValues) PaneScrollbarsStyle() OptionValue[string] { return v.paneScrollbarsStyle }
 
 // RemainOnExit returns materialized "remain-on-exit" as [OptionValue] with value type OptionValue[RemainOnExit] from pane option values; it does not query tmux.
-// Available as CHOICE (choices: "off", "on", "failed"); CHOICE since tmux 3.7 (choices: "off", "on", "failed", "key"); CHOICE since tmux 3.8 (choices: "off", "on", "failed", "key", "failed-key"); set it with [Pane.SetRemainOnExit].
+// Available as CHOICE (choices: "off", "on", "failed"); CHOICE since tmux 3.7 (choices: "off", "on", "failed", "key"); CHOICE since tmux 3.8 (choices: "off", "on", "failed", "key", "failed-key"); set it with [PaneOptionEditor.SetRemainOnExit].
 func (v PaneOptionValues) RemainOnExit() OptionValue[RemainOnExit] { return v.remainOnExit }
 
 // RemainOnExitFormat returns materialized "remain-on-exit-format" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
-// Available as STRING; set it with [Pane.SetRemainOnExitFormat].
+// Available as STRING; set it with [PaneOptionEditor.SetRemainOnExitFormat].
 func (v PaneOptionValues) RemainOnExitFormat() OptionValue[string] { return v.remainOnExitFormat }
 
 // ScrollOnClear returns materialized "scroll-on-clear" as [OptionValue] with value type OptionValue[bool] from pane option values; it does not query tmux.
-// Available as FLAG; set it with [Pane.SetScrollOnClear].
+// Available as FLAG; set it with [PaneOptionEditor.SetScrollOnClear].
 func (v PaneOptionValues) ScrollOnClear() OptionValue[bool] { return v.scrollOnClear }
 
 // SwitchModeMatchStyle returns materialized "switch-mode-match-style" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
-// Available as STRING since tmux 3.8; set it with [Pane.SetSwitchModeMatchStyle].
+// Available as STRING since tmux 3.8; set it with [PaneOptionEditor.SetSwitchModeMatchStyle].
 // It is a style option.
 func (v PaneOptionValues) SwitchModeMatchStyle() OptionValue[string] { return v.switchModeMatchStyle }
 
 // SynchronizePanes returns materialized "synchronize-panes" as [OptionValue] with value type OptionValue[bool] from pane option values; it does not query tmux.
-// Available as FLAG; set it with [Pane.SetSynchronizePanes].
+// Available as FLAG; set it with [PaneOptionEditor.SetSynchronizePanes].
 func (v PaneOptionValues) SynchronizePanes() OptionValue[bool] { return v.synchronizePanes }
 
 // TreeModePreviewFormat returns materialized "tree-mode-preview-format" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
-// Available as STRING since tmux 3.7; set it with [Pane.SetTreeModePreviewFormat].
+// Available as STRING since tmux 3.7; set it with [PaneOptionEditor.SetTreeModePreviewFormat].
 func (v PaneOptionValues) TreeModePreviewFormat() OptionValue[string] { return v.treeModePreviewFormat }
 
 // WindowActiveStyle returns materialized "window-active-style" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
-// Available as STRING; set it with [Pane.SetWindowActiveStyle].
+// Available as STRING; set it with [PaneOptionEditor.SetWindowActiveStyle].
 // It is a style option.
 func (v PaneOptionValues) WindowActiveStyle() OptionValue[string] { return v.windowActiveStyle }
 
 // WindowStyle returns materialized "window-style" as [OptionValue] with value type OptionValue[string] from pane option values; it does not query tmux.
-// Available as STRING; set it with [Pane.SetWindowStyle].
+// Available as STRING; set it with [PaneOptionEditor.SetWindowStyle].
 // It is a style option.
 func (v PaneOptionValues) WindowStyle() OptionValue[string] { return v.windowStyle }
 
@@ -5272,64 +5272,159 @@ func newPaneHookValues(values []decodedOptionValue) PaneHookValues {
 	return result
 }
 
+type optionEditorScopeKind uint8
+
+const (
+	optionEditorScopeUninitialized optionEditorScopeKind = iota
+	optionEditorScopeGlobal
+	optionEditorScopeTarget
+)
+
+// ServerOptionEditor sets typed server-scope options without refreshing existing models.
+// Obtain it with [Server.EditOptions]. Its zero value is invalid and returns [ErrInvalidServer].
+type ServerOptionEditor struct {
+	server Server
+	kind   optionEditorScopeKind
+}
+
+// EditOptions returns a [ServerOptionEditor] for typed server-scope options without refreshing existing models.
+func (s Server) EditOptions() ServerOptionEditor {
+	return ServerOptionEditor{server: s, kind: optionEditorScopeGlobal}
+}
+
+func (e ServerOptionEditor) runtimeScope() (Server, []string, error) {
+	if e.kind != optionEditorScopeGlobal {
+		return Server{}, nil, errUninitializedOptionEditor("server")
+	}
+	if _, err := e.server.stateForUse(); err != nil {
+		return Server{}, nil, err
+	}
+	return e.server, []string{"-s"}, nil
+}
+
+// SessionOptionEditor sets typed session-scope options without refreshing existing models.
+// Obtain it with [Session.EditOptions] or [GlobalSessionScope.EditOptions].
+// Its zero value is invalid and returns an error on mutation.
+type SessionOptionEditor struct {
+	server  Server
+	kind    optionEditorScopeKind
+	session Session
+}
+
+// EditOptions returns a [SessionOptionEditor] for typed session options at this stable session target.
+func (s Session) EditOptions() SessionOptionEditor {
+	return SessionOptionEditor{server: s.server, kind: optionEditorScopeTarget, session: s}
+}
+
+// EditOptions returns a [SessionOptionEditor] for typed global session options.
+func (s GlobalSessionScope) EditOptions() SessionOptionEditor {
+	return SessionOptionEditor{server: s.server, kind: optionEditorScopeGlobal}
+}
+
+func (e SessionOptionEditor) runtimeScope() (Server, []string, error) {
+	switch e.kind {
+	case optionEditorScopeGlobal:
+		if _, err := e.server.stateForUse(); err != nil {
+			return Server{}, nil, err
+		}
+		return e.server, []string{"-g"}, nil
+	case optionEditorScopeTarget:
+		return sessionOptionRuntimeScope(e.session)
+	default:
+		return Server{}, nil, errUninitializedOptionEditor("session")
+	}
+}
+
+// WindowOptionEditor sets typed window-scope options without refreshing existing models.
+// Obtain it with [Window.EditOptions] or [GlobalWindowScope.EditOptions].
+// Its zero value is invalid and returns an error on mutation.
+type WindowOptionEditor struct {
+	server Server
+	kind   optionEditorScopeKind
+	window Window
+}
+
+// EditOptions returns a [WindowOptionEditor] for typed window options at this exact window target.
+func (w Window) EditOptions() WindowOptionEditor {
+	return WindowOptionEditor{server: w.server, kind: optionEditorScopeTarget, window: w}
+}
+
+// EditOptions returns a [WindowOptionEditor] for typed global window options.
+func (s GlobalWindowScope) EditOptions() WindowOptionEditor {
+	return WindowOptionEditor{server: s.server, kind: optionEditorScopeGlobal}
+}
+
+func (e WindowOptionEditor) runtimeScope() (Server, []string, error) {
+	switch e.kind {
+	case optionEditorScopeGlobal:
+		if _, err := e.server.stateForUse(); err != nil {
+			return Server{}, nil, err
+		}
+		return e.server, []string{"-g", "-w"}, nil
+	case optionEditorScopeTarget:
+		return windowOptionRuntimeScope(e.window)
+	default:
+		return Server{}, nil, errUninitializedOptionEditor("window")
+	}
+}
+
+// PaneOptionEditor sets typed pane-scope options without refreshing existing models.
+// Obtain it with [Pane.EditOptions].
+// Its zero value is invalid and returns an error on mutation.
+type PaneOptionEditor struct {
+	server Server
+	kind   optionEditorScopeKind
+	pane   Pane
+}
+
+// EditOptions returns a [PaneOptionEditor] for typed pane options at this exact pane target.
+func (p Pane) EditOptions() PaneOptionEditor {
+	return PaneOptionEditor{server: p.server, kind: optionEditorScopeTarget, pane: p}
+}
+
+func (e PaneOptionEditor) runtimeScope() (Server, []string, error) {
+	switch e.kind {
+	case optionEditorScopeTarget:
+		return paneOptionRuntimeScope(e.pane)
+	default:
+		return Server{}, nil, errUninitializedOptionEditor("pane")
+	}
+}
+
 // SetActivityAction stores the "activity-action" session option as ActivityAction.
-// Read it with [SessionOptionValues.ActivityAction] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetActivityAction(ctx context.Context, value ActivityAction) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.ActivityAction] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetActivityAction(ctx context.Context, value ActivityAction) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "activity-action", value.String(), true)
 }
 
-// SetActivityAction stores the "activity-action" session option as ActivityAction.
-// Read it with [SessionOptionValues.ActivityAction] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetActivityAction(ctx context.Context, value ActivityAction) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "activity-action", value.String(), true)
-}
-
 // SetAggressiveResize stores the "aggressive-resize" window option as bool.
-// Read it with [WindowOptionValues.AggressiveResize] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetAggressiveResize(ctx context.Context, value bool) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.AggressiveResize] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetAggressiveResize(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "aggressive-resize", encodeTypedOptionBool(value), false)
 }
 
-// SetAggressiveResize stores the "aggressive-resize" window option as bool.
-// Read it with [WindowOptionValues.AggressiveResize] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetAggressiveResize(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "aggressive-resize", encodeTypedOptionBool(value), false)
-}
-
 // SetAllowPassthrough stores the "allow-passthrough" window option as AllowPassthrough.
-// Read it with [WindowOptionValues.AllowPassthrough] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetAllowPassthrough(ctx context.Context, value AllowPassthrough) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.AllowPassthrough] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetAllowPassthrough(ctx context.Context, value AllowPassthrough) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "allow-passthrough", value.String(), true)
-}
-
-// SetAllowPassthrough stores the "allow-passthrough" window option as AllowPassthrough.
-// Read it with [WindowOptionValues.AllowPassthrough] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetAllowPassthrough(ctx context.Context, value AllowPassthrough) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "allow-passthrough", value.String(), true)
 }
 
 // SetAllowPassthrough stores the "allow-passthrough" pane option as AllowPassthrough.
 // Read it with [PaneOptionValues.AllowPassthrough] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetAllowPassthrough(ctx context.Context, value AllowPassthrough) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetAllowPassthrough(ctx context.Context, value AllowPassthrough) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -5337,27 +5432,19 @@ func (p Pane) SetAllowPassthrough(ctx context.Context, value AllowPassthrough) e
 }
 
 // SetAllowRename stores the "allow-rename" window option as bool.
-// Read it with [WindowOptionValues.AllowRename] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetAllowRename(ctx context.Context, value bool) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.AllowRename] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetAllowRename(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "allow-rename", encodeTypedOptionBool(value), false)
 }
 
-// SetAllowRename stores the "allow-rename" window option as bool.
-// Read it with [WindowOptionValues.AllowRename] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetAllowRename(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "allow-rename", encodeTypedOptionBool(value), false)
-}
-
 // SetAllowRename stores the "allow-rename" pane option as bool.
 // Read it with [PaneOptionValues.AllowRename] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetAllowRename(ctx context.Context, value bool) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetAllowRename(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -5365,27 +5452,19 @@ func (p Pane) SetAllowRename(ctx context.Context, value bool) error {
 }
 
 // SetAllowSetTitle stores the "allow-set-title" window option as bool (tmux 3.5 or later).
-// Read it with [WindowOptionValues.AllowSetTitle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetAllowSetTitle(ctx context.Context, value bool) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.AllowSetTitle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetAllowSetTitle(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "allow-set-title", encodeTypedOptionBool(value), false)
 }
 
-// SetAllowSetTitle stores the "allow-set-title" window option as bool (tmux 3.5 or later).
-// Read it with [WindowOptionValues.AllowSetTitle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetAllowSetTitle(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "allow-set-title", encodeTypedOptionBool(value), false)
-}
-
 // SetAllowSetTitle stores the "allow-set-title" pane option as bool (tmux 3.5 or later).
 // Read it with [PaneOptionValues.AllowSetTitle] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetAllowSetTitle(ctx context.Context, value bool) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetAllowSetTitle(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -5393,27 +5472,19 @@ func (p Pane) SetAllowSetTitle(ctx context.Context, value bool) error {
 }
 
 // SetAlternateScreen stores the "alternate-screen" window option as bool.
-// Read it with [WindowOptionValues.AlternateScreen] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetAlternateScreen(ctx context.Context, value bool) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.AlternateScreen] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetAlternateScreen(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "alternate-screen", encodeTypedOptionBool(value), false)
 }
 
-// SetAlternateScreen stores the "alternate-screen" window option as bool.
-// Read it with [WindowOptionValues.AlternateScreen] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetAlternateScreen(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "alternate-screen", encodeTypedOptionBool(value), false)
-}
-
 // SetAlternateScreen stores the "alternate-screen" pane option as bool.
 // Read it with [PaneOptionValues.AlternateScreen] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetAlternateScreen(ctx context.Context, value bool) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetAlternateScreen(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -5421,9 +5492,9 @@ func (p Pane) SetAlternateScreen(ctx context.Context, value bool) error {
 }
 
 // SetAssumePasteTime stores the "assume-paste-time" session option as time.Duration.
-// Read it with [SessionOptionValues.AssumePasteTime] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetAssumePasteTime(ctx context.Context, value time.Duration) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.AssumePasteTime] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetAssumePasteTime(ctx context.Context, value time.Duration) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -5434,306 +5505,190 @@ func (s Session) SetAssumePasteTime(ctx context.Context, value time.Duration) er
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "assume-paste-time", encoded, false)
 }
 
-// SetAssumePasteTime stores the "assume-paste-time" session option as time.Duration.
-// Read it with [SessionOptionValues.AssumePasteTime] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetAssumePasteTime(ctx context.Context, value time.Duration) error {
-	server := s.server
-	scope := []string{"-g"}
-	encoded, err := encodeTypedOptionDuration("assume-paste-time", value, time.Millisecond)
-	if err != nil {
-		return err
-	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "assume-paste-time", encoded, false)
-}
-
 // SetAutomaticRename stores the "automatic-rename" window option as bool.
-// Read it with [WindowOptionValues.AutomaticRename] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetAutomaticRename(ctx context.Context, value bool) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.AutomaticRename] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetAutomaticRename(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "automatic-rename", encodeTypedOptionBool(value), false)
 }
 
-// SetAutomaticRename stores the "automatic-rename" window option as bool.
-// Read it with [WindowOptionValues.AutomaticRename] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetAutomaticRename(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "automatic-rename", encodeTypedOptionBool(value), false)
-}
-
 // SetAutomaticRenameFormat stores the "automatic-rename-format" window option as string.
-// Read it with [WindowOptionValues.AutomaticRenameFormat] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetAutomaticRenameFormat(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.AutomaticRenameFormat] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetAutomaticRenameFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "automatic-rename-format", value, false)
-}
-
-// SetAutomaticRenameFormat stores the "automatic-rename-format" window option as string.
-// Read it with [WindowOptionValues.AutomaticRenameFormat] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetAutomaticRenameFormat(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "automatic-rename-format", value, false)
 }
 
 // SetBackspace stores the "backspace" server option as string.
 // Read it with [ServerOptionValues.Backspace] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetBackspace(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetBackspace(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "backspace", value, false)
 }
 
 // SetBaseIndex stores the "base-index" session option as int64.
-// Read it with [SessionOptionValues.BaseIndex] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetBaseIndex(ctx context.Context, value int64) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.BaseIndex] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetBaseIndex(ctx context.Context, value int64) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "base-index", encodeTypedOptionInt64(value), false)
 }
 
-// SetBaseIndex stores the "base-index" session option as int64.
-// Read it with [SessionOptionValues.BaseIndex] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetBaseIndex(ctx context.Context, value int64) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "base-index", encodeTypedOptionInt64(value), false)
-}
-
 // SetBellAction stores the "bell-action" session option as BellAction.
-// Read it with [SessionOptionValues.BellAction] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetBellAction(ctx context.Context, value BellAction) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.BellAction] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetBellAction(ctx context.Context, value BellAction) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "bell-action", value.String(), true)
-}
-
-// SetBellAction stores the "bell-action" session option as BellAction.
-// Read it with [SessionOptionValues.BellAction] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetBellAction(ctx context.Context, value BellAction) error {
-	server := s.server
-	scope := []string{"-g"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "bell-action", value.String(), true)
 }
 
 // SetBufferLimit stores the "buffer-limit" server option as int64.
 // Read it with [ServerOptionValues.BufferLimit] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetBufferLimit(ctx context.Context, value int64) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetBufferLimit(ctx context.Context, value int64) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "buffer-limit", encodeTypedOptionInt64(value), false)
 }
 
 // SetClearOnAttach stores the "clear-on-attach" server option as bool (tmux 3.8 or later).
 // Read it with [ServerOptionValues.ClearOnAttach] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetClearOnAttach(ctx context.Context, value bool) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetClearOnAttach(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "clear-on-attach", encodeTypedOptionBool(value), false)
 }
 
 // SetClockModeColour stores the "clock-mode-colour" window option as string.
-// Read it with [WindowOptionValues.ClockModeColour] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetClockModeColour(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.ClockModeColour] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetClockModeColour(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "clock-mode-colour", value, false)
 }
 
-// SetClockModeColour stores the "clock-mode-colour" window option as string.
-// Read it with [WindowOptionValues.ClockModeColour] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetClockModeColour(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "clock-mode-colour", value, false)
-}
-
 // SetClockModeStyle stores the "clock-mode-style" window option as ClockModeStyle.
-// Read it with [WindowOptionValues.ClockModeStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetClockModeStyle(ctx context.Context, value ClockModeStyle) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.ClockModeStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetClockModeStyle(ctx context.Context, value ClockModeStyle) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "clock-mode-style", value.String(), true)
-}
-
-// SetClockModeStyle stores the "clock-mode-style" window option as ClockModeStyle.
-// Read it with [WindowOptionValues.ClockModeStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetClockModeStyle(ctx context.Context, value ClockModeStyle) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "clock-mode-style", value.String(), true)
 }
 
 // SetCopyCommand stores the "copy-command" server option as string.
 // Read it with [ServerOptionValues.CopyCommand] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetCopyCommand(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetCopyCommand(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "copy-command", value, false)
 }
 
 // SetCopyModeCurrentLineNumberStyle stores the "copy-mode-current-line-number-style" window option as string (tmux 3.7 or later).
-// Read it with [WindowOptionValues.CopyModeCurrentLineNumberStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetCopyModeCurrentLineNumberStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.CopyModeCurrentLineNumberStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetCopyModeCurrentLineNumberStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-current-line-number-style", value, false)
 }
 
-// SetCopyModeCurrentLineNumberStyle stores the "copy-mode-current-line-number-style" window option as string (tmux 3.7 or later).
-// Read it with [WindowOptionValues.CopyModeCurrentLineNumberStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetCopyModeCurrentLineNumberStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-current-line-number-style", value, false)
-}
-
 // SetCopyModeCurrentLineStyle stores the "copy-mode-current-line-style" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.CopyModeCurrentLineStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetCopyModeCurrentLineStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.CopyModeCurrentLineStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetCopyModeCurrentLineStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-current-line-style", value, false)
 }
 
-// SetCopyModeCurrentLineStyle stores the "copy-mode-current-line-style" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.CopyModeCurrentLineStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetCopyModeCurrentLineStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-current-line-style", value, false)
-}
-
 // SetCopyModeCurrentMatchStyle stores the "copy-mode-current-match-style" window option as string.
-// Read it with [WindowOptionValues.CopyModeCurrentMatchStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetCopyModeCurrentMatchStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.CopyModeCurrentMatchStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetCopyModeCurrentMatchStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-current-match-style", value, false)
 }
 
-// SetCopyModeCurrentMatchStyle stores the "copy-mode-current-match-style" window option as string.
-// Read it with [WindowOptionValues.CopyModeCurrentMatchStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetCopyModeCurrentMatchStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-current-match-style", value, false)
-}
-
 // SetCopyModeLineNumberStyle stores the "copy-mode-line-number-style" window option as string (tmux 3.7 or later).
-// Read it with [WindowOptionValues.CopyModeLineNumberStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetCopyModeLineNumberStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.CopyModeLineNumberStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetCopyModeLineNumberStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-line-number-style", value, false)
 }
 
-// SetCopyModeLineNumberStyle stores the "copy-mode-line-number-style" window option as string (tmux 3.7 or later).
-// Read it with [WindowOptionValues.CopyModeLineNumberStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetCopyModeLineNumberStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-line-number-style", value, false)
-}
-
 // SetCopyModeLineNumbers stores the "copy-mode-line-numbers" window option as CopyModeLineNumbers (tmux 3.7 or later).
-// Read it with [WindowOptionValues.CopyModeLineNumbers] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetCopyModeLineNumbers(ctx context.Context, value CopyModeLineNumbers) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.CopyModeLineNumbers] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetCopyModeLineNumbers(ctx context.Context, value CopyModeLineNumbers) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-line-numbers", value.String(), true)
 }
 
-// SetCopyModeLineNumbers stores the "copy-mode-line-numbers" window option as CopyModeLineNumbers (tmux 3.7 or later).
-// Read it with [WindowOptionValues.CopyModeLineNumbers] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetCopyModeLineNumbers(ctx context.Context, value CopyModeLineNumbers) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-line-numbers", value.String(), true)
-}
-
 // SetCopyModeMarkStyle stores the "copy-mode-mark-style" window option as string.
-// Read it with [WindowOptionValues.CopyModeMarkStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetCopyModeMarkStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.CopyModeMarkStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetCopyModeMarkStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-mark-style", value, false)
 }
 
-// SetCopyModeMarkStyle stores the "copy-mode-mark-style" window option as string.
-// Read it with [WindowOptionValues.CopyModeMarkStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetCopyModeMarkStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-mark-style", value, false)
-}
-
 // SetCopyModeMatchStyle stores the "copy-mode-match-style" window option as string.
-// Read it with [WindowOptionValues.CopyModeMatchStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetCopyModeMatchStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.CopyModeMatchStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetCopyModeMatchStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-match-style", value, false)
 }
 
-// SetCopyModeMatchStyle stores the "copy-mode-match-style" window option as string.
-// Read it with [WindowOptionValues.CopyModeMatchStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetCopyModeMatchStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-match-style", value, false)
-}
-
 // SetCopyModePositionFormat stores the "copy-mode-position-format" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.CopyModePositionFormat] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetCopyModePositionFormat(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.CopyModePositionFormat] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetCopyModePositionFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-position-format", value, false)
-}
-
-// SetCopyModePositionFormat stores the "copy-mode-position-format" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.CopyModePositionFormat] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetCopyModePositionFormat(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-position-format", value, false)
 }
 
 // SetCopyModePositionFormat stores the "copy-mode-position-format" pane option as string (tmux 3.6 or later).
 // Read it with [PaneOptionValues.CopyModePositionFormat] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetCopyModePositionFormat(ctx context.Context, value string) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetCopyModePositionFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -5741,63 +5696,39 @@ func (p Pane) SetCopyModePositionFormat(ctx context.Context, value string) error
 }
 
 // SetCopyModePositionStyle stores the "copy-mode-position-style" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.CopyModePositionStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetCopyModePositionStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.CopyModePositionStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetCopyModePositionStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-position-style", value, false)
 }
 
-// SetCopyModePositionStyle stores the "copy-mode-position-style" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.CopyModePositionStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetCopyModePositionStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-position-style", value, false)
-}
-
 // SetCopyModeSelectionStyle stores the "copy-mode-selection-style" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.CopyModeSelectionStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetCopyModeSelectionStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.CopyModeSelectionStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetCopyModeSelectionStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-selection-style", value, false)
 }
 
-// SetCopyModeSelectionStyle stores the "copy-mode-selection-style" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.CopyModeSelectionStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetCopyModeSelectionStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "copy-mode-selection-style", value, false)
-}
-
 // SetCursorColour stores the "cursor-colour" window option as string.
-// Read it with [WindowOptionValues.CursorColour] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetCursorColour(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.CursorColour] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetCursorColour(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "cursor-colour", value, false)
-}
-
-// SetCursorColour stores the "cursor-colour" window option as string.
-// Read it with [WindowOptionValues.CursorColour] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetCursorColour(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "cursor-colour", value, false)
 }
 
 // SetCursorColour stores the "cursor-colour" pane option as string.
 // Read it with [PaneOptionValues.CursorColour] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetCursorColour(ctx context.Context, value string) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetCursorColour(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -5805,27 +5736,19 @@ func (p Pane) SetCursorColour(ctx context.Context, value string) error {
 }
 
 // SetCursorStyle stores the "cursor-style" window option as CursorStyle.
-// Read it with [WindowOptionValues.CursorStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetCursorStyle(ctx context.Context, value CursorStyle) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.CursorStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetCursorStyle(ctx context.Context, value CursorStyle) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "cursor-style", value.String(), true)
 }
 
-// SetCursorStyle stores the "cursor-style" window option as CursorStyle.
-// Read it with [WindowOptionValues.CursorStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetCursorStyle(ctx context.Context, value CursorStyle) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "cursor-style", value.String(), true)
-}
-
 // SetCursorStyle stores the "cursor-style" pane option as CursorStyle.
 // Read it with [PaneOptionValues.CursorStyle] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetCursorStyle(ctx context.Context, value CursorStyle) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetCursorStyle(ctx context.Context, value CursorStyle) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -5834,302 +5757,238 @@ func (p Pane) SetCursorStyle(ctx context.Context, value CursorStyle) error {
 
 // SetDarkThemeBlack stores the "dark-theme-black" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.DarkThemeBlack] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetDarkThemeBlack(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetDarkThemeBlack(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-black", value, false)
 }
 
 // SetDarkThemeBlue stores the "dark-theme-blue" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.DarkThemeBlue] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetDarkThemeBlue(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetDarkThemeBlue(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-blue", value, false)
 }
 
 // SetDarkThemeCyan stores the "dark-theme-cyan" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.DarkThemeCyan] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetDarkThemeCyan(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetDarkThemeCyan(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-cyan", value, false)
 }
 
 // SetDarkThemeDarkGrey stores the "dark-theme-dark-grey" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.DarkThemeDarkGrey] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetDarkThemeDarkGrey(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetDarkThemeDarkGrey(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-dark-grey", value, false)
 }
 
 // SetDarkThemeGreen stores the "dark-theme-green" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.DarkThemeGreen] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetDarkThemeGreen(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetDarkThemeGreen(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-green", value, false)
 }
 
 // SetDarkThemeLightGrey stores the "dark-theme-light-grey" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.DarkThemeLightGrey] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetDarkThemeLightGrey(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetDarkThemeLightGrey(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-light-grey", value, false)
 }
 
 // SetDarkThemeMagenta stores the "dark-theme-magenta" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.DarkThemeMagenta] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetDarkThemeMagenta(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetDarkThemeMagenta(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-magenta", value, false)
 }
 
 // SetDarkThemeRed stores the "dark-theme-red" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.DarkThemeRed] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetDarkThemeRed(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetDarkThemeRed(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-red", value, false)
 }
 
 // SetDarkThemeWhite stores the "dark-theme-white" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.DarkThemeWhite] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetDarkThemeWhite(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetDarkThemeWhite(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-white", value, false)
 }
 
 // SetDarkThemeYellow stores the "dark-theme-yellow" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.DarkThemeYellow] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetDarkThemeYellow(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetDarkThemeYellow(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "dark-theme-yellow", value, false)
 }
 
 // SetDefaultClientCommand stores the "default-client-command" server option as string (tmux 3.6 or later).
 // Read it with [ServerOptionValues.DefaultClientCommand] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetDefaultClientCommand(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetDefaultClientCommand(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "default-client-command", value, false)
 }
 
 // SetDefaultCommand stores the "default-command" session option as string.
-// Read it with [SessionOptionValues.DefaultCommand] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetDefaultCommand(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.DefaultCommand] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetDefaultCommand(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "default-command", value, false)
 }
 
-// SetDefaultCommand stores the "default-command" session option as string.
-// Read it with [SessionOptionValues.DefaultCommand] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetDefaultCommand(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "default-command", value, false)
-}
-
 // SetDefaultShell stores the "default-shell" session option as string.
-// Read it with [SessionOptionValues.DefaultShell] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetDefaultShell(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.DefaultShell] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetDefaultShell(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "default-shell", value, false)
 }
 
-// SetDefaultShell stores the "default-shell" session option as string.
-// Read it with [SessionOptionValues.DefaultShell] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetDefaultShell(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "default-shell", value, false)
-}
-
 // SetDefaultSize stores the "default-size" session option as string.
-// Read it with [SessionOptionValues.DefaultSize] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetDefaultSize(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.DefaultSize] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetDefaultSize(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "default-size", value, false)
-}
-
-// SetDefaultSize stores the "default-size" session option as string.
-// Read it with [SessionOptionValues.DefaultSize] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetDefaultSize(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "default-size", value, false)
 }
 
 // SetDefaultTerminal stores the "default-terminal" server option as string.
 // Read it with [ServerOptionValues.DefaultTerminal] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetDefaultTerminal(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetDefaultTerminal(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "default-terminal", value, false)
 }
 
 // SetDestroyUnattached stores the "destroy-unattached" session option as DestroyUnattached.
-// Read it with [SessionOptionValues.DestroyUnattached] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetDestroyUnattached(ctx context.Context, value DestroyUnattached) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.DestroyUnattached] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetDestroyUnattached(ctx context.Context, value DestroyUnattached) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "destroy-unattached", value.String(), true)
 }
 
-// SetDestroyUnattached stores the "destroy-unattached" session option as DestroyUnattached.
-// Read it with [SessionOptionValues.DestroyUnattached] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetDestroyUnattached(ctx context.Context, value DestroyUnattached) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "destroy-unattached", value.String(), true)
-}
-
 // SetDetachOnDestroy stores the "detach-on-destroy" session option as DetachOnDestroy.
-// Read it with [SessionOptionValues.DetachOnDestroy] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetDetachOnDestroy(ctx context.Context, value DetachOnDestroy) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.DetachOnDestroy] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetDetachOnDestroy(ctx context.Context, value DetachOnDestroy) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "detach-on-destroy", value.String(), true)
 }
 
-// SetDetachOnDestroy stores the "detach-on-destroy" session option as DetachOnDestroy.
-// Read it with [SessionOptionValues.DetachOnDestroy] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetDetachOnDestroy(ctx context.Context, value DetachOnDestroy) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "detach-on-destroy", value.String(), true)
-}
-
 // SetDisplayPanesActiveColour stores the "display-panes-active-colour" session option as string (before tmux 3.8).
-// Read it with [SessionOptionValues.DisplayPanesActiveColour] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetDisplayPanesActiveColour(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.DisplayPanesActiveColour] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetDisplayPanesActiveColour(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "display-panes-active-colour", value, false)
 }
 
-// SetDisplayPanesActiveColour stores the "display-panes-active-colour" session option as string (before tmux 3.8).
-// Read it with [SessionOptionValues.DisplayPanesActiveColour] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetDisplayPanesActiveColour(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "display-panes-active-colour", value, false)
-}
-
 // SetDisplayPanesActiveColour stores the "display-panes-active-colour" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.DisplayPanesActiveColour] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetDisplayPanesActiveColour(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.DisplayPanesActiveColour] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetDisplayPanesActiveColour(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-active-colour", value, false)
 }
 
-// SetDisplayPanesActiveColour stores the "display-panes-active-colour" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.DisplayPanesActiveColour] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetDisplayPanesActiveColour(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-active-colour", value, false)
-}
-
 // SetDisplayPanesBorderStyle stores the "display-panes-border-style" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.DisplayPanesBorderStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetDisplayPanesBorderStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.DisplayPanesBorderStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetDisplayPanesBorderStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-border-style", value, false)
 }
 
-// SetDisplayPanesBorderStyle stores the "display-panes-border-style" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.DisplayPanesBorderStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetDisplayPanesBorderStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-border-style", value, false)
-}
-
 // SetDisplayPanesColour stores the "display-panes-colour" session option as string (before tmux 3.8).
-// Read it with [SessionOptionValues.DisplayPanesColour] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetDisplayPanesColour(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.DisplayPanesColour] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetDisplayPanesColour(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "display-panes-colour", value, false)
 }
 
-// SetDisplayPanesColour stores the "display-panes-colour" session option as string (before tmux 3.8).
-// Read it with [SessionOptionValues.DisplayPanesColour] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetDisplayPanesColour(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "display-panes-colour", value, false)
-}
-
 // SetDisplayPanesColour stores the "display-panes-colour" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.DisplayPanesColour] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetDisplayPanesColour(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.DisplayPanesColour] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetDisplayPanesColour(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-colour", value, false)
 }
 
-// SetDisplayPanesColour stores the "display-panes-colour" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.DisplayPanesColour] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetDisplayPanesColour(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-colour", value, false)
-}
-
 // SetDisplayPanesFormat stores the "display-panes-format" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.DisplayPanesFormat] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetDisplayPanesFormat(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.DisplayPanesFormat] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetDisplayPanesFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-format", value, false)
-}
-
-// SetDisplayPanesFormat stores the "display-panes-format" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.DisplayPanesFormat] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetDisplayPanesFormat(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-format", value, false)
 }
 
 // SetDisplayPanesTime stores the "display-panes-time" session option as time.Duration (before tmux 3.8).
-// Read it with [SessionOptionValues.DisplayPanesTime] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetDisplayPanesTime(ctx context.Context, value time.Duration) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.DisplayPanesTime] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetDisplayPanesTime(ctx context.Context, value time.Duration) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -6140,22 +5999,10 @@ func (s Session) SetDisplayPanesTime(ctx context.Context, value time.Duration) e
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "display-panes-time", encoded, false)
 }
 
-// SetDisplayPanesTime stores the "display-panes-time" session option as time.Duration (before tmux 3.8).
-// Read it with [SessionOptionValues.DisplayPanesTime] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetDisplayPanesTime(ctx context.Context, value time.Duration) error {
-	server := s.server
-	scope := []string{"-g"}
-	encoded, err := encodeTypedOptionDuration("display-panes-time", value, time.Millisecond)
-	if err != nil {
-		return err
-	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "display-panes-time", encoded, false)
-}
-
 // SetDisplayPanesTime stores the "display-panes-time" window option as time.Duration (tmux 3.8 or later).
-// Read it with [WindowOptionValues.DisplayPanesTime] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetDisplayPanesTime(ctx context.Context, value time.Duration) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.DisplayPanesTime] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetDisplayPanesTime(ctx context.Context, value time.Duration) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -6166,37 +6013,13 @@ func (w Window) SetDisplayPanesTime(ctx context.Context, value time.Duration) er
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-time", encoded, false)
 }
 
-// SetDisplayPanesTime stores the "display-panes-time" window option as time.Duration (tmux 3.8 or later).
-// Read it with [WindowOptionValues.DisplayPanesTime] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetDisplayPanesTime(ctx context.Context, value time.Duration) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	encoded, err := encodeTypedOptionDuration("display-panes-time", value, time.Millisecond)
-	if err != nil {
-		return err
-	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "display-panes-time", encoded, false)
-}
-
 // SetDisplayTime stores the "display-time" session option as time.Duration.
-// Read it with [SessionOptionValues.DisplayTime] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetDisplayTime(ctx context.Context, value time.Duration) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.DisplayTime] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetDisplayTime(ctx context.Context, value time.Duration) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	encoded, err := encodeTypedOptionDuration("display-time", value, time.Millisecond)
-	if err != nil {
-		return err
-	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "display-time", encoded, false)
-}
-
-// SetDisplayTime stores the "display-time" session option as time.Duration.
-// Read it with [SessionOptionValues.DisplayTime] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetDisplayTime(ctx context.Context, value time.Duration) error {
-	server := s.server
-	scope := []string{"-g"}
 	encoded, err := encodeTypedOptionDuration("display-time", value, time.Millisecond)
 	if err != nil {
 		return err
@@ -6206,17 +6029,21 @@ func (s GlobalSessionScope) SetDisplayTime(ctx context.Context, value time.Durat
 
 // SetEditor stores the "editor" server option as string.
 // Read it with [ServerOptionValues.Editor] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetEditor(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetEditor(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "editor", value, false)
 }
 
 // SetEscapeTime stores the "escape-time" server option as time.Duration.
 // Read it with [ServerOptionValues.EscapeTime] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetEscapeTime(ctx context.Context, value time.Duration) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetEscapeTime(ctx context.Context, value time.Duration) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	encoded, err := encodeTypedOptionDuration("escape-time", value, time.Millisecond)
 	if err != nil {
 		return err
@@ -6226,133 +6053,111 @@ func (s Server) SetEscapeTime(ctx context.Context, value time.Duration) error {
 
 // SetExitEmpty stores the "exit-empty" server option as bool.
 // Read it with [ServerOptionValues.ExitEmpty] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetExitEmpty(ctx context.Context, value bool) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetExitEmpty(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "exit-empty", encodeTypedOptionBool(value), false)
 }
 
 // SetExitUnattached stores the "exit-unattached" server option as bool.
 // Read it with [ServerOptionValues.ExitUnattached] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetExitUnattached(ctx context.Context, value bool) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetExitUnattached(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "exit-unattached", encodeTypedOptionBool(value), false)
 }
 
 // SetExtendedKeys stores the "extended-keys" server option as ExtendedKeys.
 // Read it with [ServerOptionValues.ExtendedKeys] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetExtendedKeys(ctx context.Context, value ExtendedKeys) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetExtendedKeys(ctx context.Context, value ExtendedKeys) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "extended-keys", value.String(), true)
 }
 
 // SetExtendedKeysFormat stores the "extended-keys-format" server option as ExtendedKeysFormat (tmux 3.5 or later).
 // Read it with [ServerOptionValues.ExtendedKeysFormat] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetExtendedKeysFormat(ctx context.Context, value ExtendedKeysFormat) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetExtendedKeysFormat(ctx context.Context, value ExtendedKeysFormat) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "extended-keys-format", value.String(), true)
 }
 
 // SetFillCharacter stores the "fill-character" window option as string.
-// Read it with [WindowOptionValues.FillCharacter] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetFillCharacter(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.FillCharacter] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetFillCharacter(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "fill-character", value, false)
-}
-
-// SetFillCharacter stores the "fill-character" window option as string.
-// Read it with [WindowOptionValues.FillCharacter] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetFillCharacter(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "fill-character", value, false)
 }
 
 // SetFocusEvents stores the "focus-events" server option as bool.
 // Read it with [ServerOptionValues.FocusEvents] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetFocusEvents(ctx context.Context, value bool) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetFocusEvents(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "focus-events", encodeTypedOptionBool(value), false)
 }
 
 // SetFocusFollowsMouse stores the "focus-follows-mouse" session option as bool (tmux 3.7 or later).
-// Read it with [SessionOptionValues.FocusFollowsMouse] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetFocusFollowsMouse(ctx context.Context, value bool) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.FocusFollowsMouse] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetFocusFollowsMouse(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "focus-follows-mouse", encodeTypedOptionBool(value), false)
-}
-
-// SetFocusFollowsMouse stores the "focus-follows-mouse" session option as bool (tmux 3.7 or later).
-// Read it with [SessionOptionValues.FocusFollowsMouse] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetFocusFollowsMouse(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "focus-follows-mouse", encodeTypedOptionBool(value), false)
 }
 
 // SetGetClipboard stores the "get-clipboard" server option as GetClipboard (tmux 3.7 or later).
 // Read it with [ServerOptionValues.GetClipboard] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetGetClipboard(ctx context.Context, value GetClipboard) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetGetClipboard(ctx context.Context, value GetClipboard) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "get-clipboard", value.String(), true)
 }
 
 // SetHistoryFile stores the "history-file" server option as string.
 // Read it with [ServerOptionValues.HistoryFile] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetHistoryFile(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetHistoryFile(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "history-file", value, false)
 }
 
 // SetHistoryLimit stores the "history-limit" session option as int64.
-// Read it with [SessionOptionValues.HistoryLimit] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetHistoryLimit(ctx context.Context, value int64) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.HistoryLimit] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetHistoryLimit(ctx context.Context, value int64) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "history-limit", encodeTypedOptionInt64(value), false)
 }
 
-// SetHistoryLimit stores the "history-limit" session option as int64.
-// Read it with [SessionOptionValues.HistoryLimit] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetHistoryLimit(ctx context.Context, value int64) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "history-limit", encodeTypedOptionInt64(value), false)
-}
-
 // SetInitialRepeatTime stores the "initial-repeat-time" session option as time.Duration (tmux 3.6 or later).
-// Read it with [SessionOptionValues.InitialRepeatTime] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetInitialRepeatTime(ctx context.Context, value time.Duration) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.InitialRepeatTime] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetInitialRepeatTime(ctx context.Context, value time.Duration) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	encoded, err := encodeTypedOptionDuration("initial-repeat-time", value, time.Millisecond)
-	if err != nil {
-		return err
-	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "initial-repeat-time", encoded, false)
-}
-
-// SetInitialRepeatTime stores the "initial-repeat-time" session option as time.Duration (tmux 3.6 or later).
-// Read it with [SessionOptionValues.InitialRepeatTime] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetInitialRepeatTime(ctx context.Context, value time.Duration) error {
-	server := s.server
-	scope := []string{"-g"}
 	encoded, err := encodeTypedOptionDuration("initial-repeat-time", value, time.Millisecond)
 	if err != nil {
 		return err
@@ -6362,114 +6167,128 @@ func (s GlobalSessionScope) SetInitialRepeatTime(ctx context.Context, value time
 
 // SetInputBufferSize stores the "input-buffer-size" server option as int64 (tmux 3.6 or later).
 // Read it with [ServerOptionValues.InputBufferSize] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetInputBufferSize(ctx context.Context, value int64) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetInputBufferSize(ctx context.Context, value int64) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "input-buffer-size", encodeTypedOptionInt64(value), false)
 }
 
 // SetKeyTable stores the "key-table" session option as string.
-// Read it with [SessionOptionValues.KeyTable] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetKeyTable(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.KeyTable] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetKeyTable(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "key-table", value, false)
-}
-
-// SetKeyTable stores the "key-table" session option as string.
-// Read it with [SessionOptionValues.KeyTable] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetKeyTable(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "key-table", value, false)
 }
 
 // SetLightThemeBlack stores the "light-theme-black" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.LightThemeBlack] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetLightThemeBlack(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetLightThemeBlack(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-black", value, false)
 }
 
 // SetLightThemeBlue stores the "light-theme-blue" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.LightThemeBlue] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetLightThemeBlue(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetLightThemeBlue(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-blue", value, false)
 }
 
 // SetLightThemeCyan stores the "light-theme-cyan" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.LightThemeCyan] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetLightThemeCyan(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetLightThemeCyan(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-cyan", value, false)
 }
 
 // SetLightThemeDarkGrey stores the "light-theme-dark-grey" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.LightThemeDarkGrey] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetLightThemeDarkGrey(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetLightThemeDarkGrey(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-dark-grey", value, false)
 }
 
 // SetLightThemeGreen stores the "light-theme-green" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.LightThemeGreen] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetLightThemeGreen(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetLightThemeGreen(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-green", value, false)
 }
 
 // SetLightThemeLightGrey stores the "light-theme-light-grey" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.LightThemeLightGrey] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetLightThemeLightGrey(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetLightThemeLightGrey(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-light-grey", value, false)
 }
 
 // SetLightThemeMagenta stores the "light-theme-magenta" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.LightThemeMagenta] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetLightThemeMagenta(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetLightThemeMagenta(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-magenta", value, false)
 }
 
 // SetLightThemeRed stores the "light-theme-red" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.LightThemeRed] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetLightThemeRed(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetLightThemeRed(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-red", value, false)
 }
 
 // SetLightThemeWhite stores the "light-theme-white" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.LightThemeWhite] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetLightThemeWhite(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetLightThemeWhite(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-white", value, false)
 }
 
 // SetLightThemeYellow stores the "light-theme-yellow" server option as string (tmux 3.8 or later).
 // Read it with [ServerOptionValues.LightThemeYellow] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetLightThemeYellow(ctx context.Context, value string) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetLightThemeYellow(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "light-theme-yellow", value, false)
 }
 
 // SetLockAfterTime stores the "lock-after-time" session option as time.Duration.
-// Read it with [SessionOptionValues.LockAfterTime] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetLockAfterTime(ctx context.Context, value time.Duration) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.LockAfterTime] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetLockAfterTime(ctx context.Context, value time.Duration) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -6480,390 +6299,220 @@ func (s Session) SetLockAfterTime(ctx context.Context, value time.Duration) erro
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "lock-after-time", encoded, false)
 }
 
-// SetLockAfterTime stores the "lock-after-time" session option as time.Duration.
-// Read it with [SessionOptionValues.LockAfterTime] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetLockAfterTime(ctx context.Context, value time.Duration) error {
-	server := s.server
-	scope := []string{"-g"}
-	encoded, err := encodeTypedOptionDuration("lock-after-time", value, time.Second)
-	if err != nil {
-		return err
-	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "lock-after-time", encoded, false)
-}
-
 // SetLockCommand stores the "lock-command" session option as string.
-// Read it with [SessionOptionValues.LockCommand] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetLockCommand(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.LockCommand] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetLockCommand(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "lock-command", value, false)
 }
 
-// SetLockCommand stores the "lock-command" session option as string.
-// Read it with [SessionOptionValues.LockCommand] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetLockCommand(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "lock-command", value, false)
-}
-
 // SetMainPaneHeight stores the "main-pane-height" window option as string.
-// Read it with [WindowOptionValues.MainPaneHeight] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetMainPaneHeight(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.MainPaneHeight] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetMainPaneHeight(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "main-pane-height", value, false)
 }
 
-// SetMainPaneHeight stores the "main-pane-height" window option as string.
-// Read it with [WindowOptionValues.MainPaneHeight] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetMainPaneHeight(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "main-pane-height", value, false)
-}
-
 // SetMainPaneWidth stores the "main-pane-width" window option as string.
-// Read it with [WindowOptionValues.MainPaneWidth] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetMainPaneWidth(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.MainPaneWidth] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetMainPaneWidth(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "main-pane-width", value, false)
 }
 
-// SetMainPaneWidth stores the "main-pane-width" window option as string.
-// Read it with [WindowOptionValues.MainPaneWidth] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetMainPaneWidth(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "main-pane-width", value, false)
-}
-
 // SetMenuBorderLines stores the "menu-border-lines" window option as MenuBorderLines (tmux 3.4 or later).
-// Read it with [WindowOptionValues.MenuBorderLines] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetMenuBorderLines(ctx context.Context, value MenuBorderLines) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.MenuBorderLines] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetMenuBorderLines(ctx context.Context, value MenuBorderLines) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "menu-border-lines", value.String(), true)
 }
 
-// SetMenuBorderLines stores the "menu-border-lines" window option as MenuBorderLines (tmux 3.4 or later).
-// Read it with [WindowOptionValues.MenuBorderLines] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetMenuBorderLines(ctx context.Context, value MenuBorderLines) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "menu-border-lines", value.String(), true)
-}
-
 // SetMenuBorderStyle stores the "menu-border-style" window option as string (tmux 3.4 or later).
-// Read it with [WindowOptionValues.MenuBorderStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetMenuBorderStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.MenuBorderStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetMenuBorderStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "menu-border-style", value, false)
 }
 
-// SetMenuBorderStyle stores the "menu-border-style" window option as string (tmux 3.4 or later).
-// Read it with [WindowOptionValues.MenuBorderStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetMenuBorderStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "menu-border-style", value, false)
-}
-
 // SetMenuSelectedStyle stores the "menu-selected-style" window option as string (tmux 3.4 or later).
-// Read it with [WindowOptionValues.MenuSelectedStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetMenuSelectedStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.MenuSelectedStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetMenuSelectedStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "menu-selected-style", value, false)
 }
 
-// SetMenuSelectedStyle stores the "menu-selected-style" window option as string (tmux 3.4 or later).
-// Read it with [WindowOptionValues.MenuSelectedStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetMenuSelectedStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "menu-selected-style", value, false)
-}
-
 // SetMenuStyle stores the "menu-style" window option as string (tmux 3.4 or later).
-// Read it with [WindowOptionValues.MenuStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetMenuStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.MenuStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetMenuStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "menu-style", value, false)
 }
 
-// SetMenuStyle stores the "menu-style" window option as string (tmux 3.4 or later).
-// Read it with [WindowOptionValues.MenuStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetMenuStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "menu-style", value, false)
-}
-
 // SetMessageCommandStyle stores the "message-command-style" session option as string.
-// Read it with [SessionOptionValues.MessageCommandStyle] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetMessageCommandStyle(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.MessageCommandStyle] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetMessageCommandStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "message-command-style", value, false)
 }
 
-// SetMessageCommandStyle stores the "message-command-style" session option as string.
-// Read it with [SessionOptionValues.MessageCommandStyle] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetMessageCommandStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "message-command-style", value, false)
-}
-
 // SetMessageFormat stores the "message-format" session option as string (tmux 3.7 or later).
-// Read it with [SessionOptionValues.MessageFormat] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetMessageFormat(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.MessageFormat] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetMessageFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "message-format", value, false)
-}
-
-// SetMessageFormat stores the "message-format" session option as string (tmux 3.7 or later).
-// Read it with [SessionOptionValues.MessageFormat] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetMessageFormat(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "message-format", value, false)
 }
 
 // SetMessageLimit stores the "message-limit" server option as int64.
 // Read it with [ServerOptionValues.MessageLimit] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetMessageLimit(ctx context.Context, value int64) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetMessageLimit(ctx context.Context, value int64) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "message-limit", encodeTypedOptionInt64(value), false)
 }
 
 // SetMessageLine stores the "message-line" session option as MessageLine (tmux 3.4 or later).
-// Read it with [SessionOptionValues.MessageLine] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetMessageLine(ctx context.Context, value MessageLine) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.MessageLine] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetMessageLine(ctx context.Context, value MessageLine) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "message-line", value.String(), true)
 }
 
-// SetMessageLine stores the "message-line" session option as MessageLine (tmux 3.4 or later).
-// Read it with [SessionOptionValues.MessageLine] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetMessageLine(ctx context.Context, value MessageLine) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "message-line", value.String(), true)
-}
-
 // SetMessageStyle stores the "message-style" session option as string.
-// Read it with [SessionOptionValues.MessageStyle] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetMessageStyle(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.MessageStyle] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetMessageStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "message-style", value, false)
 }
 
-// SetMessageStyle stores the "message-style" session option as string.
-// Read it with [SessionOptionValues.MessageStyle] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetMessageStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "message-style", value, false)
-}
-
 // SetModeKeys stores the "mode-keys" window option as ModeKeys.
-// Read it with [WindowOptionValues.ModeKeys] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetModeKeys(ctx context.Context, value ModeKeys) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.ModeKeys] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetModeKeys(ctx context.Context, value ModeKeys) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "mode-keys", value.String(), true)
 }
 
-// SetModeKeys stores the "mode-keys" window option as ModeKeys.
-// Read it with [WindowOptionValues.ModeKeys] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetModeKeys(ctx context.Context, value ModeKeys) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "mode-keys", value.String(), true)
-}
-
 // SetModeStyle stores the "mode-style" window option as string.
-// Read it with [WindowOptionValues.ModeStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetModeStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.ModeStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetModeStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "mode-style", value, false)
 }
 
-// SetModeStyle stores the "mode-style" window option as string.
-// Read it with [WindowOptionValues.ModeStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetModeStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "mode-style", value, false)
-}
-
 // SetMonitorActivity stores the "monitor-activity" window option as bool.
-// Read it with [WindowOptionValues.MonitorActivity] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetMonitorActivity(ctx context.Context, value bool) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.MonitorActivity] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetMonitorActivity(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "monitor-activity", encodeTypedOptionBool(value), false)
 }
 
-// SetMonitorActivity stores the "monitor-activity" window option as bool.
-// Read it with [WindowOptionValues.MonitorActivity] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetMonitorActivity(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "monitor-activity", encodeTypedOptionBool(value), false)
-}
-
 // SetMonitorBell stores the "monitor-bell" window option as bool.
-// Read it with [WindowOptionValues.MonitorBell] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetMonitorBell(ctx context.Context, value bool) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.MonitorBell] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetMonitorBell(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "monitor-bell", encodeTypedOptionBool(value), false)
 }
 
-// SetMonitorBell stores the "monitor-bell" window option as bool.
-// Read it with [WindowOptionValues.MonitorBell] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetMonitorBell(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "monitor-bell", encodeTypedOptionBool(value), false)
-}
-
 // SetMonitorSilence stores the "monitor-silence" window option as int64.
-// Read it with [WindowOptionValues.MonitorSilence] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetMonitorSilence(ctx context.Context, value int64) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.MonitorSilence] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetMonitorSilence(ctx context.Context, value int64) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "monitor-silence", encodeTypedOptionInt64(value), false)
 }
 
-// SetMonitorSilence stores the "monitor-silence" window option as int64.
-// Read it with [WindowOptionValues.MonitorSilence] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetMonitorSilence(ctx context.Context, value int64) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "monitor-silence", encodeTypedOptionInt64(value), false)
-}
-
 // SetMouse stores the "mouse" session option as bool.
-// Read it with [SessionOptionValues.Mouse] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetMouse(ctx context.Context, value bool) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.Mouse] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetMouse(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "mouse", encodeTypedOptionBool(value), false)
 }
 
-// SetMouse stores the "mouse" session option as bool.
-// Read it with [SessionOptionValues.Mouse] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetMouse(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "mouse", encodeTypedOptionBool(value), false)
-}
-
 // SetOtherPaneHeight stores the "other-pane-height" window option as string.
-// Read it with [WindowOptionValues.OtherPaneHeight] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetOtherPaneHeight(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.OtherPaneHeight] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetOtherPaneHeight(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "other-pane-height", value, false)
 }
 
-// SetOtherPaneHeight stores the "other-pane-height" window option as string.
-// Read it with [WindowOptionValues.OtherPaneHeight] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetOtherPaneHeight(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "other-pane-height", value, false)
-}
-
 // SetOtherPaneWidth stores the "other-pane-width" window option as string.
-// Read it with [WindowOptionValues.OtherPaneWidth] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetOtherPaneWidth(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.OtherPaneWidth] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetOtherPaneWidth(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "other-pane-width", value, false)
 }
 
-// SetOtherPaneWidth stores the "other-pane-width" window option as string.
-// Read it with [WindowOptionValues.OtherPaneWidth] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetOtherPaneWidth(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "other-pane-width", value, false)
-}
-
 // SetPaneActiveBorderStyle stores the "pane-active-border-style" window option as string.
-// Read it with [WindowOptionValues.PaneActiveBorderStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPaneActiveBorderStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PaneActiveBorderStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPaneActiveBorderStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-active-border-style", value, false)
-}
-
-// SetPaneActiveBorderStyle stores the "pane-active-border-style" window option as string.
-// Read it with [WindowOptionValues.PaneActiveBorderStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPaneActiveBorderStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-active-border-style", value, false)
 }
 
 // SetPaneActiveBorderStyle stores the "pane-active-border-style" pane option as string (tmux 3.7 or later).
 // Read it with [PaneOptionValues.PaneActiveBorderStyle] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetPaneActiveBorderStyle(ctx context.Context, value string) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetPaneActiveBorderStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -6871,45 +6520,29 @@ func (p Pane) SetPaneActiveBorderStyle(ctx context.Context, value string) error 
 }
 
 // SetPaneBaseIndex stores the "pane-base-index" window option as int64.
-// Read it with [WindowOptionValues.PaneBaseIndex] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPaneBaseIndex(ctx context.Context, value int64) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PaneBaseIndex] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPaneBaseIndex(ctx context.Context, value int64) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-base-index", encodeTypedOptionInt64(value), false)
 }
 
-// SetPaneBaseIndex stores the "pane-base-index" window option as int64.
-// Read it with [WindowOptionValues.PaneBaseIndex] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPaneBaseIndex(ctx context.Context, value int64) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-base-index", encodeTypedOptionInt64(value), false)
-}
-
 // SetPaneBorderFormat stores the "pane-border-format" window option as string.
-// Read it with [WindowOptionValues.PaneBorderFormat] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPaneBorderFormat(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PaneBorderFormat] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPaneBorderFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-border-format", value, false)
-}
-
-// SetPaneBorderFormat stores the "pane-border-format" window option as string.
-// Read it with [WindowOptionValues.PaneBorderFormat] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPaneBorderFormat(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-border-format", value, false)
 }
 
 // SetPaneBorderFormat stores the "pane-border-format" pane option as string.
 // Read it with [PaneOptionValues.PaneBorderFormat] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetPaneBorderFormat(ctx context.Context, value string) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetPaneBorderFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -6917,45 +6550,29 @@ func (p Pane) SetPaneBorderFormat(ctx context.Context, value string) error {
 }
 
 // SetPaneBorderIndicators stores the "pane-border-indicators" window option as PaneBorderIndicators.
-// Read it with [WindowOptionValues.PaneBorderIndicators] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPaneBorderIndicators(ctx context.Context, value PaneBorderIndicators) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PaneBorderIndicators] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPaneBorderIndicators(ctx context.Context, value PaneBorderIndicators) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-border-indicators", value.String(), true)
 }
 
-// SetPaneBorderIndicators stores the "pane-border-indicators" window option as PaneBorderIndicators.
-// Read it with [WindowOptionValues.PaneBorderIndicators] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPaneBorderIndicators(ctx context.Context, value PaneBorderIndicators) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-border-indicators", value.String(), true)
-}
-
 // SetPaneBorderLines stores the "pane-border-lines" window option as PaneBorderLines.
-// Read it with [WindowOptionValues.PaneBorderLines] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPaneBorderLines(ctx context.Context, value PaneBorderLines) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PaneBorderLines] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPaneBorderLines(ctx context.Context, value PaneBorderLines) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-border-lines", value.String(), true)
-}
-
-// SetPaneBorderLines stores the "pane-border-lines" window option as PaneBorderLines.
-// Read it with [WindowOptionValues.PaneBorderLines] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPaneBorderLines(ctx context.Context, value PaneBorderLines) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-border-lines", value.String(), true)
 }
 
 // SetPaneBorderLines stores the "pane-border-lines" pane option as PaneBorderLines (tmux 3.8 or later).
 // Read it with [PaneOptionValues.PaneBorderLines] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetPaneBorderLines(ctx context.Context, value PaneBorderLines) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetPaneBorderLines(ctx context.Context, value PaneBorderLines) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -6963,27 +6580,19 @@ func (p Pane) SetPaneBorderLines(ctx context.Context, value PaneBorderLines) err
 }
 
 // SetPaneBorderStatus stores the "pane-border-status" window option as PaneBorderStatus.
-// Read it with [WindowOptionValues.PaneBorderStatus] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPaneBorderStatus(ctx context.Context, value PaneBorderStatus) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PaneBorderStatus] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPaneBorderStatus(ctx context.Context, value PaneBorderStatus) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-border-status", value.String(), true)
 }
 
-// SetPaneBorderStatus stores the "pane-border-status" window option as PaneBorderStatus.
-// Read it with [WindowOptionValues.PaneBorderStatus] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPaneBorderStatus(ctx context.Context, value PaneBorderStatus) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-border-status", value.String(), true)
-}
-
 // SetPaneBorderStatus stores the "pane-border-status" pane option as PaneBorderStatus (tmux 3.8 or later).
 // Read it with [PaneOptionValues.PaneBorderStatus] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetPaneBorderStatus(ctx context.Context, value PaneBorderStatus) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetPaneBorderStatus(ctx context.Context, value PaneBorderStatus) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -6991,27 +6600,19 @@ func (p Pane) SetPaneBorderStatus(ctx context.Context, value PaneBorderStatus) e
 }
 
 // SetPaneBorderStyle stores the "pane-border-style" window option as string.
-// Read it with [WindowOptionValues.PaneBorderStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPaneBorderStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PaneBorderStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPaneBorderStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-border-style", value, false)
 }
 
-// SetPaneBorderStyle stores the "pane-border-style" window option as string.
-// Read it with [WindowOptionValues.PaneBorderStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPaneBorderStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-border-style", value, false)
-}
-
 // SetPaneBorderStyle stores the "pane-border-style" pane option as string (tmux 3.7 or later).
 // Read it with [PaneOptionValues.PaneBorderStyle] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetPaneBorderStyle(ctx context.Context, value string) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetPaneBorderStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -7019,63 +6620,39 @@ func (p Pane) SetPaneBorderStyle(ctx context.Context, value string) error {
 }
 
 // SetPaneScrollbars stores the "pane-scrollbars" window option as PaneScrollbars (tmux 3.6 or later).
-// Read it with [WindowOptionValues.PaneScrollbars] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPaneScrollbars(ctx context.Context, value PaneScrollbars) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PaneScrollbars] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPaneScrollbars(ctx context.Context, value PaneScrollbars) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-scrollbars", value.String(), true)
 }
 
-// SetPaneScrollbars stores the "pane-scrollbars" window option as PaneScrollbars (tmux 3.6 or later).
-// Read it with [WindowOptionValues.PaneScrollbars] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPaneScrollbars(ctx context.Context, value PaneScrollbars) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-scrollbars", value.String(), true)
-}
-
 // SetPaneScrollbarsPosition stores the "pane-scrollbars-position" window option as PaneScrollbarsPosition (tmux 3.6 or later).
-// Read it with [WindowOptionValues.PaneScrollbarsPosition] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPaneScrollbarsPosition(ctx context.Context, value PaneScrollbarsPosition) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PaneScrollbarsPosition] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPaneScrollbarsPosition(ctx context.Context, value PaneScrollbarsPosition) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-scrollbars-position", value.String(), true)
 }
 
-// SetPaneScrollbarsPosition stores the "pane-scrollbars-position" window option as PaneScrollbarsPosition (tmux 3.6 or later).
-// Read it with [WindowOptionValues.PaneScrollbarsPosition] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPaneScrollbarsPosition(ctx context.Context, value PaneScrollbarsPosition) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-scrollbars-position", value.String(), true)
-}
-
 // SetPaneScrollbarsStyle stores the "pane-scrollbars-style" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.PaneScrollbarsStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPaneScrollbarsStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PaneScrollbarsStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPaneScrollbarsStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-scrollbars-style", value, false)
-}
-
-// SetPaneScrollbarsStyle stores the "pane-scrollbars-style" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.PaneScrollbarsStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPaneScrollbarsStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-scrollbars-style", value, false)
 }
 
 // SetPaneScrollbarsStyle stores the "pane-scrollbars-style" pane option as string (tmux 3.6 or later).
 // Read it with [PaneOptionValues.PaneScrollbarsStyle] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetPaneScrollbarsStyle(ctx context.Context, value string) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetPaneScrollbarsStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -7083,9 +6660,9 @@ func (p Pane) SetPaneScrollbarsStyle(ctx context.Context, value string) error {
 }
 
 // SetPaneScrollbarsTimeout stores the "pane-scrollbars-timeout" window option as time.Duration (tmux 3.8 or later).
-// Read it with [WindowOptionValues.PaneScrollbarsTimeout] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPaneScrollbarsTimeout(ctx context.Context, value time.Duration) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PaneScrollbarsTimeout] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPaneScrollbarsTimeout(ctx context.Context, value time.Duration) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -7096,131 +6673,73 @@ func (w Window) SetPaneScrollbarsTimeout(ctx context.Context, value time.Duratio
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-scrollbars-timeout", encoded, false)
 }
 
-// SetPaneScrollbarsTimeout stores the "pane-scrollbars-timeout" window option as time.Duration (tmux 3.8 or later).
-// Read it with [WindowOptionValues.PaneScrollbarsTimeout] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPaneScrollbarsTimeout(ctx context.Context, value time.Duration) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	encoded, err := encodeTypedOptionDuration("pane-scrollbars-timeout", value, time.Millisecond)
-	if err != nil {
-		return err
-	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-scrollbars-timeout", encoded, false)
-}
-
 // SetPaneStatusCurrentStyle stores the "pane-status-current-style" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.PaneStatusCurrentStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPaneStatusCurrentStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PaneStatusCurrentStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPaneStatusCurrentStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-status-current-style", value, false)
 }
 
-// SetPaneStatusCurrentStyle stores the "pane-status-current-style" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.PaneStatusCurrentStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPaneStatusCurrentStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-status-current-style", value, false)
-}
-
 // SetPaneStatusStyle stores the "pane-status-style" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.PaneStatusStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPaneStatusStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PaneStatusStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPaneStatusStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-status-style", value, false)
 }
 
-// SetPaneStatusStyle stores the "pane-status-style" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.PaneStatusStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPaneStatusStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "pane-status-style", value, false)
-}
-
 // SetPopupBorderLines stores the "popup-border-lines" window option as PopupBorderLines.
-// Read it with [WindowOptionValues.PopupBorderLines] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPopupBorderLines(ctx context.Context, value PopupBorderLines) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PopupBorderLines] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPopupBorderLines(ctx context.Context, value PopupBorderLines) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "popup-border-lines", value.String(), true)
 }
 
-// SetPopupBorderLines stores the "popup-border-lines" window option as PopupBorderLines.
-// Read it with [WindowOptionValues.PopupBorderLines] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPopupBorderLines(ctx context.Context, value PopupBorderLines) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "popup-border-lines", value.String(), true)
-}
-
 // SetPopupBorderStyle stores the "popup-border-style" window option as string.
-// Read it with [WindowOptionValues.PopupBorderStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPopupBorderStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PopupBorderStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPopupBorderStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "popup-border-style", value, false)
 }
 
-// SetPopupBorderStyle stores the "popup-border-style" window option as string.
-// Read it with [WindowOptionValues.PopupBorderStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPopupBorderStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "popup-border-style", value, false)
-}
-
 // SetPopupStyle stores the "popup-style" window option as string.
-// Read it with [WindowOptionValues.PopupStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetPopupStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.PopupStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetPopupStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "popup-style", value, false)
 }
 
-// SetPopupStyle stores the "popup-style" window option as string.
-// Read it with [WindowOptionValues.PopupStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetPopupStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "popup-style", value, false)
-}
-
 // SetPrefix stores the "prefix" session option as string.
-// Read it with [SessionOptionValues.Prefix] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetPrefix(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.Prefix] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetPrefix(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prefix", value, false)
-}
-
-// SetPrefix stores the "prefix" session option as string.
-// Read it with [SessionOptionValues.Prefix] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetPrefix(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prefix", value, false)
 }
 
 // SetPrefixTimeout stores the "prefix-timeout" server option as time.Duration (tmux 3.5 or later).
 // Read it with [ServerOptionValues.PrefixTimeout] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetPrefixTimeout(ctx context.Context, value time.Duration) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetPrefixTimeout(ctx context.Context, value time.Duration) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	encoded, err := encodeTypedOptionDuration("prefix-timeout", value, time.Millisecond)
 	if err != nil {
 		return err
@@ -7229,125 +6748,79 @@ func (s Server) SetPrefixTimeout(ctx context.Context, value time.Duration) error
 }
 
 // SetPrefix2 stores the "prefix2" session option as string.
-// Read it with [SessionOptionValues.Prefix2] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetPrefix2(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.Prefix2] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetPrefix2(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prefix2", value, false)
 }
 
-// SetPrefix2 stores the "prefix2" session option as string.
-// Read it with [SessionOptionValues.Prefix2] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetPrefix2(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prefix2", value, false)
-}
-
 // SetPromptCommandCursorColour stores the "prompt-command-cursor-colour" session option as string (tmux 3.8 or later).
-// Read it with [SessionOptionValues.PromptCommandCursorColour] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetPromptCommandCursorColour(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.PromptCommandCursorColour] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetPromptCommandCursorColour(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prompt-command-cursor-colour", value, false)
 }
 
-// SetPromptCommandCursorColour stores the "prompt-command-cursor-colour" session option as string (tmux 3.8 or later).
-// Read it with [SessionOptionValues.PromptCommandCursorColour] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetPromptCommandCursorColour(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prompt-command-cursor-colour", value, false)
-}
-
 // SetPromptCommandCursorStyle stores the "prompt-command-cursor-style" session option as PromptCommandCursorStyle (tmux 3.7 or later).
-// Read it with [SessionOptionValues.PromptCommandCursorStyle] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetPromptCommandCursorStyle(ctx context.Context, value PromptCommandCursorStyle) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.PromptCommandCursorStyle] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetPromptCommandCursorStyle(ctx context.Context, value PromptCommandCursorStyle) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prompt-command-cursor-style", value.String(), true)
 }
 
-// SetPromptCommandCursorStyle stores the "prompt-command-cursor-style" session option as PromptCommandCursorStyle (tmux 3.7 or later).
-// Read it with [SessionOptionValues.PromptCommandCursorStyle] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetPromptCommandCursorStyle(ctx context.Context, value PromptCommandCursorStyle) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prompt-command-cursor-style", value.String(), true)
-}
-
 // SetPromptCursorColour stores the "prompt-cursor-colour" session option as string (tmux 3.6 or later).
-// Read it with [SessionOptionValues.PromptCursorColour] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetPromptCursorColour(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.PromptCursorColour] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetPromptCursorColour(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prompt-cursor-colour", value, false)
 }
 
-// SetPromptCursorColour stores the "prompt-cursor-colour" session option as string (tmux 3.6 or later).
-// Read it with [SessionOptionValues.PromptCursorColour] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetPromptCursorColour(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prompt-cursor-colour", value, false)
-}
-
 // SetPromptCursorStyle stores the "prompt-cursor-style" session option as PromptCursorStyle (tmux 3.6 or later).
-// Read it with [SessionOptionValues.PromptCursorStyle] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetPromptCursorStyle(ctx context.Context, value PromptCursorStyle) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.PromptCursorStyle] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetPromptCursorStyle(ctx context.Context, value PromptCursorStyle) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prompt-cursor-style", value.String(), true)
-}
-
-// SetPromptCursorStyle stores the "prompt-cursor-style" session option as PromptCursorStyle (tmux 3.6 or later).
-// Read it with [SessionOptionValues.PromptCursorStyle] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetPromptCursorStyle(ctx context.Context, value PromptCursorStyle) error {
-	server := s.server
-	scope := []string{"-g"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "prompt-cursor-style", value.String(), true)
 }
 
 // SetPromptHistoryLimit stores the "prompt-history-limit" server option as int64.
 // Read it with [ServerOptionValues.PromptHistoryLimit] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetPromptHistoryLimit(ctx context.Context, value int64) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetPromptHistoryLimit(ctx context.Context, value int64) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "prompt-history-limit", encodeTypedOptionInt64(value), false)
 }
 
 // SetRemainOnExit stores the "remain-on-exit" window option as RemainOnExit.
-// Read it with [WindowOptionValues.RemainOnExit] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetRemainOnExit(ctx context.Context, value RemainOnExit) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.RemainOnExit] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetRemainOnExit(ctx context.Context, value RemainOnExit) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "remain-on-exit", value.String(), true)
 }
 
-// SetRemainOnExit stores the "remain-on-exit" window option as RemainOnExit.
-// Read it with [WindowOptionValues.RemainOnExit] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetRemainOnExit(ctx context.Context, value RemainOnExit) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "remain-on-exit", value.String(), true)
-}
-
 // SetRemainOnExit stores the "remain-on-exit" pane option as RemainOnExit.
 // Read it with [PaneOptionValues.RemainOnExit] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetRemainOnExit(ctx context.Context, value RemainOnExit) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetRemainOnExit(ctx context.Context, value RemainOnExit) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -7355,27 +6828,19 @@ func (p Pane) SetRemainOnExit(ctx context.Context, value RemainOnExit) error {
 }
 
 // SetRemainOnExitFormat stores the "remain-on-exit-format" window option as string.
-// Read it with [WindowOptionValues.RemainOnExitFormat] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetRemainOnExitFormat(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.RemainOnExitFormat] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetRemainOnExitFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "remain-on-exit-format", value, false)
 }
 
-// SetRemainOnExitFormat stores the "remain-on-exit-format" window option as string.
-// Read it with [WindowOptionValues.RemainOnExitFormat] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetRemainOnExitFormat(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "remain-on-exit-format", value, false)
-}
-
 // SetRemainOnExitFormat stores the "remain-on-exit-format" pane option as string.
 // Read it with [PaneOptionValues.RemainOnExitFormat] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetRemainOnExitFormat(ctx context.Context, value string) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetRemainOnExitFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -7383,27 +6848,19 @@ func (p Pane) SetRemainOnExitFormat(ctx context.Context, value string) error {
 }
 
 // SetRenumberWindows stores the "renumber-windows" session option as bool.
-// Read it with [SessionOptionValues.RenumberWindows] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetRenumberWindows(ctx context.Context, value bool) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.RenumberWindows] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetRenumberWindows(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "renumber-windows", encodeTypedOptionBool(value), false)
 }
 
-// SetRenumberWindows stores the "renumber-windows" session option as bool.
-// Read it with [SessionOptionValues.RenumberWindows] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetRenumberWindows(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "renumber-windows", encodeTypedOptionBool(value), false)
-}
-
 // SetRepeatTime stores the "repeat-time" session option as time.Duration.
-// Read it with [SessionOptionValues.RepeatTime] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetRepeatTime(ctx context.Context, value time.Duration) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.RepeatTime] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetRepeatTime(ctx context.Context, value time.Duration) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -7414,40 +6871,20 @@ func (s Session) SetRepeatTime(ctx context.Context, value time.Duration) error {
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "repeat-time", encoded, false)
 }
 
-// SetRepeatTime stores the "repeat-time" session option as time.Duration.
-// Read it with [SessionOptionValues.RepeatTime] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetRepeatTime(ctx context.Context, value time.Duration) error {
-	server := s.server
-	scope := []string{"-g"}
-	encoded, err := encodeTypedOptionDuration("repeat-time", value, time.Millisecond)
+// SetScrollOnClear stores the "scroll-on-clear" window option as bool.
+// Read it with [WindowOptionValues.ScrollOnClear] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetScrollOnClear(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "repeat-time", encoded, false)
-}
-
-// SetScrollOnClear stores the "scroll-on-clear" window option as bool.
-// Read it with [WindowOptionValues.ScrollOnClear] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetScrollOnClear(ctx context.Context, value bool) error {
-	server, scope, err := windowOptionRuntimeScope(w)
-	if err != nil {
-		return err
-	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "scroll-on-clear", encodeTypedOptionBool(value), false)
-}
-
-// SetScrollOnClear stores the "scroll-on-clear" window option as bool.
-// Read it with [WindowOptionValues.ScrollOnClear] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetScrollOnClear(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "scroll-on-clear", encodeTypedOptionBool(value), false)
 }
 
 // SetScrollOnClear stores the "scroll-on-clear" pane option as bool.
 // Read it with [PaneOptionValues.ScrollOnClear] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetScrollOnClear(ctx context.Context, value bool) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetScrollOnClear(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -7455,161 +6892,99 @@ func (p Pane) SetScrollOnClear(ctx context.Context, value bool) error {
 }
 
 // SetSessionStatusCurrentStyle stores the "session-status-current-style" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.SessionStatusCurrentStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetSessionStatusCurrentStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.SessionStatusCurrentStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetSessionStatusCurrentStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "session-status-current-style", value, false)
 }
 
-// SetSessionStatusCurrentStyle stores the "session-status-current-style" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.SessionStatusCurrentStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetSessionStatusCurrentStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "session-status-current-style", value, false)
-}
-
 // SetSessionStatusStyle stores the "session-status-style" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.SessionStatusStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetSessionStatusStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.SessionStatusStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetSessionStatusStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "session-status-style", value, false)
-}
-
-// SetSessionStatusStyle stores the "session-status-style" window option as string (tmux 3.6 or later).
-// Read it with [WindowOptionValues.SessionStatusStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetSessionStatusStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "session-status-style", value, false)
 }
 
 // SetClipboard stores the "set-clipboard" server option as SetClipboard.
 // Read it with [ServerOptionValues.SetClipboard] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetClipboard(ctx context.Context, value SetClipboard) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetClipboard(ctx context.Context, value SetClipboard) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "set-clipboard", value.String(), true)
 }
 
 // SetTitles stores the "set-titles" session option as bool.
-// Read it with [SessionOptionValues.SetTitles] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetTitles(ctx context.Context, value bool) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.SetTitles] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetTitles(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "set-titles", encodeTypedOptionBool(value), false)
 }
 
-// SetTitles stores the "set-titles" session option as bool.
-// Read it with [SessionOptionValues.SetTitles] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetTitles(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "set-titles", encodeTypedOptionBool(value), false)
-}
-
 // SetTitlesString stores the "set-titles-string" session option as string.
-// Read it with [SessionOptionValues.SetTitlesString] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetTitlesString(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.SetTitlesString] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetTitlesString(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "set-titles-string", value, false)
 }
 
-// SetTitlesString stores the "set-titles-string" session option as string.
-// Read it with [SessionOptionValues.SetTitlesString] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetTitlesString(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "set-titles-string", value, false)
-}
-
 // SetSilenceAction stores the "silence-action" session option as SilenceAction.
-// Read it with [SessionOptionValues.SilenceAction] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetSilenceAction(ctx context.Context, value SilenceAction) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.SilenceAction] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetSilenceAction(ctx context.Context, value SilenceAction) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "silence-action", value.String(), true)
 }
 
-// SetSilenceAction stores the "silence-action" session option as SilenceAction.
-// Read it with [SessionOptionValues.SilenceAction] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetSilenceAction(ctx context.Context, value SilenceAction) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "silence-action", value.String(), true)
-}
-
 // SetStatus stores the "status" session option as Status.
-// Read it with [SessionOptionValues.Status] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetStatus(ctx context.Context, value Status) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.Status] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetStatus(ctx context.Context, value Status) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status", value.String(), true)
 }
 
-// SetStatus stores the "status" session option as Status.
-// Read it with [SessionOptionValues.Status] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetStatus(ctx context.Context, value Status) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status", value.String(), true)
-}
-
 // SetStatusBG stores the "status-bg" session option as string.
-// Read it with [SessionOptionValues.StatusBG] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetStatusBG(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.StatusBG] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetStatusBG(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-bg", value, false)
 }
 
-// SetStatusBG stores the "status-bg" session option as string.
-// Read it with [SessionOptionValues.StatusBG] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetStatusBG(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-bg", value, false)
-}
-
 // SetStatusFG stores the "status-fg" session option as string.
-// Read it with [SessionOptionValues.StatusFG] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetStatusFG(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.StatusFG] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetStatusFG(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-fg", value, false)
-}
-
-// SetStatusFG stores the "status-fg" session option as string.
-// Read it with [SessionOptionValues.StatusFG] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetStatusFG(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-fg", value, false)
 }
 
 // SetStatusInterval stores the "status-interval" session option as time.Duration.
-// Read it with [SessionOptionValues.StatusInterval] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetStatusInterval(ctx context.Context, value time.Duration) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.StatusInterval] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetStatusInterval(ctx context.Context, value time.Duration) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -7620,220 +6995,120 @@ func (s Session) SetStatusInterval(ctx context.Context, value time.Duration) err
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-interval", encoded, false)
 }
 
-// SetStatusInterval stores the "status-interval" session option as time.Duration.
-// Read it with [SessionOptionValues.StatusInterval] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetStatusInterval(ctx context.Context, value time.Duration) error {
-	server := s.server
-	scope := []string{"-g"}
-	encoded, err := encodeTypedOptionDuration("status-interval", value, time.Second)
-	if err != nil {
-		return err
-	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-interval", encoded, false)
-}
-
 // SetStatusJustify stores the "status-justify" session option as StatusJustify.
-// Read it with [SessionOptionValues.StatusJustify] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetStatusJustify(ctx context.Context, value StatusJustify) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.StatusJustify] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetStatusJustify(ctx context.Context, value StatusJustify) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-justify", value.String(), true)
 }
 
-// SetStatusJustify stores the "status-justify" session option as StatusJustify.
-// Read it with [SessionOptionValues.StatusJustify] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetStatusJustify(ctx context.Context, value StatusJustify) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-justify", value.String(), true)
-}
-
 // SetStatusKeys stores the "status-keys" session option as StatusKeys.
-// Read it with [SessionOptionValues.StatusKeys] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetStatusKeys(ctx context.Context, value StatusKeys) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.StatusKeys] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetStatusKeys(ctx context.Context, value StatusKeys) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-keys", value.String(), true)
 }
 
-// SetStatusKeys stores the "status-keys" session option as StatusKeys.
-// Read it with [SessionOptionValues.StatusKeys] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetStatusKeys(ctx context.Context, value StatusKeys) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-keys", value.String(), true)
-}
-
 // SetStatusLeft stores the "status-left" session option as string.
-// Read it with [SessionOptionValues.StatusLeft] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetStatusLeft(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.StatusLeft] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetStatusLeft(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-left", value, false)
 }
 
-// SetStatusLeft stores the "status-left" session option as string.
-// Read it with [SessionOptionValues.StatusLeft] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetStatusLeft(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-left", value, false)
-}
-
 // SetStatusLeftLength stores the "status-left-length" session option as int64.
-// Read it with [SessionOptionValues.StatusLeftLength] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetStatusLeftLength(ctx context.Context, value int64) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.StatusLeftLength] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetStatusLeftLength(ctx context.Context, value int64) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-left-length", encodeTypedOptionInt64(value), false)
 }
 
-// SetStatusLeftLength stores the "status-left-length" session option as int64.
-// Read it with [SessionOptionValues.StatusLeftLength] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetStatusLeftLength(ctx context.Context, value int64) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-left-length", encodeTypedOptionInt64(value), false)
-}
-
 // SetStatusLeftStyle stores the "status-left-style" session option as string.
-// Read it with [SessionOptionValues.StatusLeftStyle] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetStatusLeftStyle(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.StatusLeftStyle] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetStatusLeftStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-left-style", value, false)
 }
 
-// SetStatusLeftStyle stores the "status-left-style" session option as string.
-// Read it with [SessionOptionValues.StatusLeftStyle] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetStatusLeftStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-left-style", value, false)
-}
-
 // SetStatusPosition stores the "status-position" session option as StatusPosition.
-// Read it with [SessionOptionValues.StatusPosition] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetStatusPosition(ctx context.Context, value StatusPosition) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.StatusPosition] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetStatusPosition(ctx context.Context, value StatusPosition) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-position", value.String(), true)
 }
 
-// SetStatusPosition stores the "status-position" session option as StatusPosition.
-// Read it with [SessionOptionValues.StatusPosition] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetStatusPosition(ctx context.Context, value StatusPosition) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-position", value.String(), true)
-}
-
 // SetStatusRight stores the "status-right" session option as string.
-// Read it with [SessionOptionValues.StatusRight] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetStatusRight(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.StatusRight] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetStatusRight(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-right", value, false)
 }
 
-// SetStatusRight stores the "status-right" session option as string.
-// Read it with [SessionOptionValues.StatusRight] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetStatusRight(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-right", value, false)
-}
-
 // SetStatusRightLength stores the "status-right-length" session option as int64.
-// Read it with [SessionOptionValues.StatusRightLength] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetStatusRightLength(ctx context.Context, value int64) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.StatusRightLength] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetStatusRightLength(ctx context.Context, value int64) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-right-length", encodeTypedOptionInt64(value), false)
 }
 
-// SetStatusRightLength stores the "status-right-length" session option as int64.
-// Read it with [SessionOptionValues.StatusRightLength] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetStatusRightLength(ctx context.Context, value int64) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-right-length", encodeTypedOptionInt64(value), false)
-}
-
 // SetStatusRightStyle stores the "status-right-style" session option as string.
-// Read it with [SessionOptionValues.StatusRightStyle] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetStatusRightStyle(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.StatusRightStyle] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetStatusRightStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-right-style", value, false)
 }
 
-// SetStatusRightStyle stores the "status-right-style" session option as string.
-// Read it with [SessionOptionValues.StatusRightStyle] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetStatusRightStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-right-style", value, false)
-}
-
 // SetStatusStyle stores the "status-style" session option as string.
-// Read it with [SessionOptionValues.StatusStyle] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetStatusStyle(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.StatusStyle] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetStatusStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-style", value, false)
 }
 
-// SetStatusStyle stores the "status-style" session option as string.
-// Read it with [SessionOptionValues.StatusStyle] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetStatusStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "status-style", value, false)
-}
-
 // SetSwitchModeMatchStyle stores the "switch-mode-match-style" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.SwitchModeMatchStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetSwitchModeMatchStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.SwitchModeMatchStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetSwitchModeMatchStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "switch-mode-match-style", value, false)
-}
-
-// SetSwitchModeMatchStyle stores the "switch-mode-match-style" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.SwitchModeMatchStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetSwitchModeMatchStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "switch-mode-match-style", value, false)
 }
 
 // SetSwitchModeMatchStyle stores the "switch-mode-match-style" pane option as string (tmux 3.8 or later).
 // Read it with [PaneOptionValues.SwitchModeMatchStyle] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetSwitchModeMatchStyle(ctx context.Context, value string) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetSwitchModeMatchStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -7841,27 +7116,19 @@ func (p Pane) SetSwitchModeMatchStyle(ctx context.Context, value string) error {
 }
 
 // SetSynchronizePanes stores the "synchronize-panes" window option as bool.
-// Read it with [WindowOptionValues.SynchronizePanes] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetSynchronizePanes(ctx context.Context, value bool) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.SynchronizePanes] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetSynchronizePanes(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "synchronize-panes", encodeTypedOptionBool(value), false)
 }
 
-// SetSynchronizePanes stores the "synchronize-panes" window option as bool.
-// Read it with [WindowOptionValues.SynchronizePanes] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetSynchronizePanes(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "synchronize-panes", encodeTypedOptionBool(value), false)
-}
-
 // SetSynchronizePanes stores the "synchronize-panes" pane option as bool.
 // Read it with [PaneOptionValues.SynchronizePanes] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetSynchronizePanes(ctx context.Context, value bool) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetSynchronizePanes(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -7870,70 +7137,48 @@ func (p Pane) SetSynchronizePanes(ctx context.Context, value bool) error {
 
 // SetTheme stores the "theme" server option as Theme (tmux 3.8 or later).
 // Read it with [ServerOptionValues.Theme] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetTheme(ctx context.Context, value Theme) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetTheme(ctx context.Context, value Theme) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "theme", value.String(), true)
 }
 
 // SetTiledLayoutMaxColumns stores the "tiled-layout-max-columns" window option as int64 (tmux 3.6 or later).
-// Read it with [WindowOptionValues.TiledLayoutMaxColumns] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetTiledLayoutMaxColumns(ctx context.Context, value int64) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.TiledLayoutMaxColumns] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetTiledLayoutMaxColumns(ctx context.Context, value int64) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tiled-layout-max-columns", encodeTypedOptionInt64(value), false)
 }
 
-// SetTiledLayoutMaxColumns stores the "tiled-layout-max-columns" window option as int64 (tmux 3.6 or later).
-// Read it with [WindowOptionValues.TiledLayoutMaxColumns] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetTiledLayoutMaxColumns(ctx context.Context, value int64) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tiled-layout-max-columns", encodeTypedOptionInt64(value), false)
-}
-
 // SetTreeModeBorderStyle stores the "tree-mode-border-style" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.TreeModeBorderStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetTreeModeBorderStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.TreeModeBorderStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetTreeModeBorderStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tree-mode-border-style", value, false)
 }
 
-// SetTreeModeBorderStyle stores the "tree-mode-border-style" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.TreeModeBorderStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetTreeModeBorderStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tree-mode-border-style", value, false)
-}
-
 // SetTreeModePreviewFormat stores the "tree-mode-preview-format" window option as string (tmux 3.7 or later).
-// Read it with [WindowOptionValues.TreeModePreviewFormat] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetTreeModePreviewFormat(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.TreeModePreviewFormat] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetTreeModePreviewFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tree-mode-preview-format", value, false)
-}
-
-// SetTreeModePreviewFormat stores the "tree-mode-preview-format" window option as string (tmux 3.7 or later).
-// Read it with [WindowOptionValues.TreeModePreviewFormat] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetTreeModePreviewFormat(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tree-mode-preview-format", value, false)
 }
 
 // SetTreeModePreviewFormat stores the "tree-mode-preview-format" pane option as string (tmux 3.7 or later).
 // Read it with [PaneOptionValues.TreeModePreviewFormat] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetTreeModePreviewFormat(ctx context.Context, value string) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetTreeModePreviewFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -7941,125 +7186,79 @@ func (p Pane) SetTreeModePreviewFormat(ctx context.Context, value string) error 
 }
 
 // SetTreeModePreviewStyle stores the "tree-mode-preview-style" window option as string (tmux 3.7 or later).
-// Read it with [WindowOptionValues.TreeModePreviewStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetTreeModePreviewStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.TreeModePreviewStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetTreeModePreviewStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tree-mode-preview-style", value, false)
 }
 
-// SetTreeModePreviewStyle stores the "tree-mode-preview-style" window option as string (tmux 3.7 or later).
-// Read it with [WindowOptionValues.TreeModePreviewStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetTreeModePreviewStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tree-mode-preview-style", value, false)
-}
-
 // SetTreeModeSelectionStyle stores the "tree-mode-selection-style" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.TreeModeSelectionStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetTreeModeSelectionStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.TreeModeSelectionStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetTreeModeSelectionStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tree-mode-selection-style", value, false)
-}
-
-// SetTreeModeSelectionStyle stores the "tree-mode-selection-style" window option as string (tmux 3.8 or later).
-// Read it with [WindowOptionValues.TreeModeSelectionStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetTreeModeSelectionStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "tree-mode-selection-style", value, false)
 }
 
 // SetVariationSelectorAlwaysWide stores the "variation-selector-always-wide" server option as bool (tmux 3.6 or later).
 // Read it with [ServerOptionValues.VariationSelectorAlwaysWide] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
-func (s Server) SetVariationSelectorAlwaysWide(ctx context.Context, value bool) error {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetVariationSelectorAlwaysWide(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return err
+	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeServer, "variation-selector-always-wide", encodeTypedOptionBool(value), false)
 }
 
 // SetVisualActivity stores the "visual-activity" session option as VisualActivity.
-// Read it with [SessionOptionValues.VisualActivity] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetVisualActivity(ctx context.Context, value VisualActivity) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.VisualActivity] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetVisualActivity(ctx context.Context, value VisualActivity) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "visual-activity", value.String(), true)
 }
 
-// SetVisualActivity stores the "visual-activity" session option as VisualActivity.
-// Read it with [SessionOptionValues.VisualActivity] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetVisualActivity(ctx context.Context, value VisualActivity) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "visual-activity", value.String(), true)
-}
-
 // SetVisualBell stores the "visual-bell" session option as VisualBell.
-// Read it with [SessionOptionValues.VisualBell] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetVisualBell(ctx context.Context, value VisualBell) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.VisualBell] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetVisualBell(ctx context.Context, value VisualBell) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "visual-bell", value.String(), true)
 }
 
-// SetVisualBell stores the "visual-bell" session option as VisualBell.
-// Read it with [SessionOptionValues.VisualBell] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetVisualBell(ctx context.Context, value VisualBell) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "visual-bell", value.String(), true)
-}
-
 // SetVisualSilence stores the "visual-silence" session option as VisualSilence.
-// Read it with [SessionOptionValues.VisualSilence] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetVisualSilence(ctx context.Context, value VisualSilence) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.VisualSilence] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetVisualSilence(ctx context.Context, value VisualSilence) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "visual-silence", value.String(), true)
 }
 
-// SetVisualSilence stores the "visual-silence" session option as VisualSilence.
-// Read it with [SessionOptionValues.VisualSilence] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetVisualSilence(ctx context.Context, value VisualSilence) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "visual-silence", value.String(), true)
-}
-
 // SetWindowActiveStyle stores the "window-active-style" window option as string.
-// Read it with [WindowOptionValues.WindowActiveStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetWindowActiveStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.WindowActiveStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetWindowActiveStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-active-style", value, false)
-}
-
-// SetWindowActiveStyle stores the "window-active-style" window option as string.
-// Read it with [WindowOptionValues.WindowActiveStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetWindowActiveStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-active-style", value, false)
 }
 
 // SetWindowActiveStyle stores the "window-active-style" pane option as string.
 // Read it with [PaneOptionValues.WindowActiveStyle] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetWindowActiveStyle(ctx context.Context, value string) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetWindowActiveStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -8067,225 +7266,129 @@ func (p Pane) SetWindowActiveStyle(ctx context.Context, value string) error {
 }
 
 // SetWindowPaneCurrentStatusFormat stores the "window-pane-current-status-format" window option as string (tmux 3.7 or later).
-// Read it with [WindowOptionValues.WindowPaneCurrentStatusFormat] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetWindowPaneCurrentStatusFormat(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.WindowPaneCurrentStatusFormat] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetWindowPaneCurrentStatusFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-pane-current-status-format", value, false)
 }
 
-// SetWindowPaneCurrentStatusFormat stores the "window-pane-current-status-format" window option as string (tmux 3.7 or later).
-// Read it with [WindowOptionValues.WindowPaneCurrentStatusFormat] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetWindowPaneCurrentStatusFormat(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-pane-current-status-format", value, false)
-}
-
 // SetWindowPaneStatusFormat stores the "window-pane-status-format" window option as string (tmux 3.7 or later).
-// Read it with [WindowOptionValues.WindowPaneStatusFormat] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetWindowPaneStatusFormat(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.WindowPaneStatusFormat] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetWindowPaneStatusFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-pane-status-format", value, false)
 }
 
-// SetWindowPaneStatusFormat stores the "window-pane-status-format" window option as string (tmux 3.7 or later).
-// Read it with [WindowOptionValues.WindowPaneStatusFormat] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetWindowPaneStatusFormat(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-pane-status-format", value, false)
-}
-
 // SetWindowSize stores the "window-size" window option as WindowSize.
-// Read it with [WindowOptionValues.WindowSize] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetWindowSize(ctx context.Context, value WindowSize) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.WindowSize] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetWindowSize(ctx context.Context, value WindowSize) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-size", value.String(), true)
 }
 
-// SetWindowSize stores the "window-size" window option as WindowSize.
-// Read it with [WindowOptionValues.WindowSize] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetWindowSize(ctx context.Context, value WindowSize) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-size", value.String(), true)
-}
-
 // SetWindowStatusActivityStyle stores the "window-status-activity-style" window option as string.
-// Read it with [WindowOptionValues.WindowStatusActivityStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetWindowStatusActivityStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.WindowStatusActivityStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetWindowStatusActivityStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-activity-style", value, false)
 }
 
-// SetWindowStatusActivityStyle stores the "window-status-activity-style" window option as string.
-// Read it with [WindowOptionValues.WindowStatusActivityStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetWindowStatusActivityStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-activity-style", value, false)
-}
-
 // SetWindowStatusBellStyle stores the "window-status-bell-style" window option as string.
-// Read it with [WindowOptionValues.WindowStatusBellStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetWindowStatusBellStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.WindowStatusBellStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetWindowStatusBellStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-bell-style", value, false)
 }
 
-// SetWindowStatusBellStyle stores the "window-status-bell-style" window option as string.
-// Read it with [WindowOptionValues.WindowStatusBellStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetWindowStatusBellStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-bell-style", value, false)
-}
-
 // SetWindowStatusCurrentFormat stores the "window-status-current-format" window option as string.
-// Read it with [WindowOptionValues.WindowStatusCurrentFormat] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetWindowStatusCurrentFormat(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.WindowStatusCurrentFormat] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetWindowStatusCurrentFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-current-format", value, false)
 }
 
-// SetWindowStatusCurrentFormat stores the "window-status-current-format" window option as string.
-// Read it with [WindowOptionValues.WindowStatusCurrentFormat] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetWindowStatusCurrentFormat(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-current-format", value, false)
-}
-
 // SetWindowStatusCurrentStyle stores the "window-status-current-style" window option as string.
-// Read it with [WindowOptionValues.WindowStatusCurrentStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetWindowStatusCurrentStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.WindowStatusCurrentStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetWindowStatusCurrentStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-current-style", value, false)
 }
 
-// SetWindowStatusCurrentStyle stores the "window-status-current-style" window option as string.
-// Read it with [WindowOptionValues.WindowStatusCurrentStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetWindowStatusCurrentStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-current-style", value, false)
-}
-
 // SetWindowStatusFormat stores the "window-status-format" window option as string.
-// Read it with [WindowOptionValues.WindowStatusFormat] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetWindowStatusFormat(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.WindowStatusFormat] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetWindowStatusFormat(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-format", value, false)
 }
 
-// SetWindowStatusFormat stores the "window-status-format" window option as string.
-// Read it with [WindowOptionValues.WindowStatusFormat] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetWindowStatusFormat(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-format", value, false)
-}
-
 // SetWindowStatusLastStyle stores the "window-status-last-style" window option as string.
-// Read it with [WindowOptionValues.WindowStatusLastStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetWindowStatusLastStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.WindowStatusLastStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetWindowStatusLastStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-last-style", value, false)
 }
 
-// SetWindowStatusLastStyle stores the "window-status-last-style" window option as string.
-// Read it with [WindowOptionValues.WindowStatusLastStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetWindowStatusLastStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-last-style", value, false)
-}
-
 // SetWindowStatusSeparator stores the "window-status-separator" window option as string.
-// Read it with [WindowOptionValues.WindowStatusSeparator] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetWindowStatusSeparator(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.WindowStatusSeparator] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetWindowStatusSeparator(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-separator", value, false)
 }
 
-// SetWindowStatusSeparator stores the "window-status-separator" window option as string.
-// Read it with [WindowOptionValues.WindowStatusSeparator] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetWindowStatusSeparator(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-separator", value, false)
-}
-
 // SetWindowStatusStyle stores the "window-status-style" window option as string.
-// Read it with [WindowOptionValues.WindowStatusStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetWindowStatusStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.WindowStatusStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetWindowStatusStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-style", value, false)
 }
 
-// SetWindowStatusStyle stores the "window-status-style" window option as string.
-// Read it with [WindowOptionValues.WindowStatusStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetWindowStatusStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-status-style", value, false)
-}
-
 // SetWindowStyle stores the "window-style" window option as string.
-// Read it with [WindowOptionValues.WindowStyle] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetWindowStyle(ctx context.Context, value string) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.WindowStyle] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetWindowStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-style", value, false)
-}
-
-// SetWindowStyle stores the "window-style" window option as string.
-// Read it with [WindowOptionValues.WindowStyle] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetWindowStyle(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "window-style", value, false)
 }
 
 // SetWindowStyle stores the "window-style" pane option as string.
 // Read it with [PaneOptionValues.WindowStyle] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
-func (p Pane) SetWindowStyle(ctx context.Context, value string) error {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetWindowStyle(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
@@ -8293,102 +7396,73 @@ func (p Pane) SetWindowStyle(ctx context.Context, value string) error {
 }
 
 // SetWordSeparators stores the "word-separators" session option as string.
-// Read it with [SessionOptionValues.WordSeparators] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
-func (s Session) SetWordSeparators(ctx context.Context, value string) error {
-	server, scope, err := sessionOptionRuntimeScope(s)
+// Read it with [SessionOptionValues.WordSeparators] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
+func (e SessionOptionEditor) SetWordSeparators(ctx context.Context, value string) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "word-separators", value, false)
 }
 
-// SetWordSeparators stores the "word-separators" session option as string.
-// Read it with [SessionOptionValues.WordSeparators] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalSessionScope) SetWordSeparators(ctx context.Context, value string) error {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeSession, "word-separators", value, false)
-}
-
 // SetWrapSearch stores the "wrap-search" window option as bool.
-// Read it with [WindowOptionValues.WrapSearch] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetWrapSearch(ctx context.Context, value bool) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.WrapSearch] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetWrapSearch(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "wrap-search", encodeTypedOptionBool(value), false)
 }
 
-// SetWrapSearch stores the "wrap-search" window option as bool.
-// Read it with [WindowOptionValues.WrapSearch] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetWrapSearch(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "wrap-search", encodeTypedOptionBool(value), false)
-}
-
 // SetXTermKeys stores the "xterm-keys" window option as bool.
-// Read it with [WindowOptionValues.XTermKeys] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
-func (w Window) SetXTermKeys(ctx context.Context, value bool) error {
-	server, scope, err := windowOptionRuntimeScope(w)
+// Read it with [WindowOptionValues.XTermKeys] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
+func (e WindowOptionEditor) SetXTermKeys(ctx context.Context, value bool) error {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return err
 	}
-	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "xterm-keys", encodeTypedOptionBool(value), false)
-}
-
-// SetXTermKeys stores the "xterm-keys" window option as bool.
-// Read it with [WindowOptionValues.XTermKeys] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-func (s GlobalWindowScope) SetXTermKeys(ctx context.Context, value bool) error {
-	server := s.server
-	scope := []string{"-g", "-w"}
 	return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, "xterm-keys", encodeTypedOptionBool(value), false)
 }
 
 // SetCodepointWidths replaces the complete "codepoint-widths" server option array with SparseArray[string], preserving holes and empty values (tmux 3.6 or later).
 // Read it with [ServerOptionValues.CodepointWidths] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
 // Replacement is not atomic: the result reports confirmed writes, and failures stop without rollback. Serialize concurrent replacement of the same target and option.
-func (s Server) SetCodepointWidths(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetCodepointWidths(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return SetArrayResult{}, err
+	}
 	return setTypedOptionArray(ctx, server, scope, generatedOptionScopeServer, "codepoint-widths", value)
 }
 
 // SetCommandAlias replaces the complete "command-alias" server option array with SparseArray[string], preserving holes and empty values.
 // Read it with [ServerOptionValues.CommandAlias] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
 // Replacement is not atomic: the result reports confirmed writes, and failures stop without rollback. Serialize concurrent replacement of the same target and option.
-func (s Server) SetCommandAlias(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetCommandAlias(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return SetArrayResult{}, err
+	}
 	return setTypedOptionArray(ctx, server, scope, generatedOptionScopeServer, "command-alias", value)
 }
 
 // SetPaneColours replaces the complete "pane-colours" window option array with SparseArray[string], preserving holes and empty values.
-// Read it with [WindowOptionValues.PaneColours] from [Window.Options]; [Window.UnsetOption] restores inheritance or the global default.
+// Read it with [WindowOptionValues.PaneColours] from [Window.Options] or [GlobalWindowScope.Options]; [Window.UnsetOption] or [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
 // Replacement is not atomic: the result reports confirmed writes, and failures stop without rollback. Serialize concurrent replacement of the same target and option.
-func (w Window) SetPaneColours(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
-	server, scope, err := windowOptionRuntimeScope(w)
+func (e WindowOptionEditor) SetPaneColours(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return SetArrayResult{}, err
 	}
 	return setTypedOptionArray(ctx, server, scope, generatedOptionScopeWindow, "pane-colours", value)
 }
 
-// SetPaneColours replaces the complete "pane-colours" window option array with SparseArray[string], preserving holes and empty values.
-// Read it with [WindowOptionValues.PaneColours] from [GlobalWindowScope.Options]; [GlobalWindowScope.UnsetOption] restores inheritance or the global default.
-// Replacement is not atomic: the result reports confirmed writes, and failures stop without rollback. Serialize concurrent replacement of the same target and option.
-func (s GlobalWindowScope) SetPaneColours(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
-	server := s.server
-	scope := []string{"-g", "-w"}
-	return setTypedOptionArray(ctx, server, scope, generatedOptionScopeWindow, "pane-colours", value)
-}
-
 // SetPaneColours replaces the complete "pane-colours" pane option array with SparseArray[string], preserving holes and empty values.
 // Read it with [PaneOptionValues.PaneColours] from [Pane.Options]; [Pane.UnsetOption] restores inheritance or the global default.
 // Replacement is not atomic: the result reports confirmed writes, and failures stop without rollback. Serialize concurrent replacement of the same target and option.
-func (p Pane) SetPaneColours(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
-	server, scope, err := paneOptionRuntimeScope(p)
+func (e PaneOptionEditor) SetPaneColours(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return SetArrayResult{}, err
 	}
@@ -8396,68 +7470,56 @@ func (p Pane) SetPaneColours(ctx context.Context, value SparseArray[string]) (Se
 }
 
 // SetStatusFormat replaces the complete "status-format" session option array with SparseArray[string], preserving holes and empty values.
-// Read it with [SessionOptionValues.StatusFormat] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
+// Read it with [SessionOptionValues.StatusFormat] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
 // Replacement is not atomic: the result reports confirmed writes, and failures stop without rollback. Serialize concurrent replacement of the same target and option.
-func (s Session) SetStatusFormat(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
-	server, scope, err := sessionOptionRuntimeScope(s)
+func (e SessionOptionEditor) SetStatusFormat(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return SetArrayResult{}, err
 	}
-	return setTypedOptionArray(ctx, server, scope, generatedOptionScopeSession, "status-format", value)
-}
-
-// SetStatusFormat replaces the complete "status-format" session option array with SparseArray[string], preserving holes and empty values.
-// Read it with [SessionOptionValues.StatusFormat] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-// Replacement is not atomic: the result reports confirmed writes, and failures stop without rollback. Serialize concurrent replacement of the same target and option.
-func (s GlobalSessionScope) SetStatusFormat(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
-	server := s.server
-	scope := []string{"-g"}
 	return setTypedOptionArray(ctx, server, scope, generatedOptionScopeSession, "status-format", value)
 }
 
 // SetTerminalFeatures replaces the complete "terminal-features" server option array with SparseArray[string], preserving holes and empty values.
 // Read it with [ServerOptionValues.TerminalFeatures] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
 // Replacement is not atomic: the result reports confirmed writes, and failures stop without rollback. Serialize concurrent replacement of the same target and option.
-func (s Server) SetTerminalFeatures(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetTerminalFeatures(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return SetArrayResult{}, err
+	}
 	return setTypedOptionArray(ctx, server, scope, generatedOptionScopeServer, "terminal-features", value)
 }
 
 // SetTerminalOverrides replaces the complete "terminal-overrides" server option array with SparseArray[string], preserving holes and empty values.
 // Read it with [ServerOptionValues.TerminalOverrides] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
 // Replacement is not atomic: the result reports confirmed writes, and failures stop without rollback. Serialize concurrent replacement of the same target and option.
-func (s Server) SetTerminalOverrides(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetTerminalOverrides(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return SetArrayResult{}, err
+	}
 	return setTypedOptionArray(ctx, server, scope, generatedOptionScopeServer, "terminal-overrides", value)
 }
 
 // SetUpdateEnvironment replaces the complete "update-environment" session option array with SparseArray[string], preserving holes and empty values.
-// Read it with [SessionOptionValues.UpdateEnvironment] from [Session.Options]; [Session.UnsetOption] restores inheritance or the global default.
+// Read it with [SessionOptionValues.UpdateEnvironment] from [Session.Options] or [GlobalSessionScope.Options]; [Session.UnsetOption] or [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
 // Replacement is not atomic: the result reports confirmed writes, and failures stop without rollback. Serialize concurrent replacement of the same target and option.
-func (s Session) SetUpdateEnvironment(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
-	server, scope, err := sessionOptionRuntimeScope(s)
+func (e SessionOptionEditor) SetUpdateEnvironment(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
+	server, scope, err := e.runtimeScope()
 	if err != nil {
 		return SetArrayResult{}, err
 	}
 	return setTypedOptionArray(ctx, server, scope, generatedOptionScopeSession, "update-environment", value)
 }
 
-// SetUpdateEnvironment replaces the complete "update-environment" session option array with SparseArray[string], preserving holes and empty values.
-// Read it with [SessionOptionValues.UpdateEnvironment] from [GlobalSessionScope.Options]; [GlobalSessionScope.UnsetOption] restores inheritance or the global default.
-// Replacement is not atomic: the result reports confirmed writes, and failures stop without rollback. Serialize concurrent replacement of the same target and option.
-func (s GlobalSessionScope) SetUpdateEnvironment(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
-	server := s.server
-	scope := []string{"-g"}
-	return setTypedOptionArray(ctx, server, scope, generatedOptionScopeSession, "update-environment", value)
-}
-
 // SetUserKeys replaces the complete "user-keys" server option array with SparseArray[string], preserving holes and empty values.
 // Read it with [ServerOptionValues.UserKeys] from [Server.Options]; [Server.UnsetOption] restores inheritance or the global default.
 // Replacement is not atomic: the result reports confirmed writes, and failures stop without rollback. Serialize concurrent replacement of the same target and option.
-func (s Server) SetUserKeys(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
-	server := s
-	scope := []string{"-s"}
+func (e ServerOptionEditor) SetUserKeys(ctx context.Context, value SparseArray[string]) (SetArrayResult, error) {
+	server, scope, err := e.runtimeScope()
+	if err != nil {
+		return SetArrayResult{}, err
+	}
 	return setTypedOptionArray(ctx, server, scope, generatedOptionScopeServer, "user-keys", value)
 }
