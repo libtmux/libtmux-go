@@ -25,7 +25,7 @@ Add it to your module:
 $ go get github.com/libtmux/libtmux-go/tmux@latest
 ```
 
-Releases are numbered `0.1.N`. The API is not settled: any release may change
+Releases are numbered `0.x.y`. The API is not settled: any release may change
 or remove exported identifiers, and the [changelog](../CHANGELOG.md) marks each
 break. Pin an exact version to avoid one.
 
@@ -889,6 +889,7 @@ $ go doc github.com/libtmux/libtmux-go/tmux
 | --- | --- |
 | [Reference](https://libtmux.org/en/go/latest/reference/) | Every exported identifier, method, and field, one page each |
 | [`docs/contracts.md`](docs/contracts.md) | What the library promises: the tmux version check |
+| [`docs/reads-and-relations.md`](docs/reads-and-relations.md) | Command costs and relation availability contracts |
 | [`tmuxtest/`](tmuxtest/) | A real tmux server for your tests |
 | [`../tmuxq/`](../tmuxq/) | Filtering helpers for the records this package returns |
 | [`../examples/pane-io`](../examples/pane-io) | Type into a pane and wait for what the command prints, not for what you typed |

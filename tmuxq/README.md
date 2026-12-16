@@ -160,8 +160,9 @@ you care about and leave the rest: a field left unset matches every pane.
 
 - A field that compares a value is a pointer, so that unset differs from zero.
   `new(1)` is how Go 1.26 writes a pointer to `1`.
-- A `Regex` field is a string, and a field ending in `In` is a slice. Each is
-  unset when empty.
+- A `Regex` field is a string and is unset when empty.
+- A slice field ending in `In` (or `AnyOf`) is unset when `nil` and invalid when
+  non-nil and empty.
 
 #### [`tmux.PaneFilter{WindowIndexGTE: new(1)}`][tmux-panefilter-windowindexgte]: a comparison
 
@@ -255,9 +256,10 @@ There is one for each field that is usually asked alone:
 - **Clients:** [`ClientNameIs`][tmux-clientnameis],
   [`ClientReadOnlyIs`][tmux-clientreadonlyis].
 
-A plain field name is an exact match. `In` takes several values, `Contains`
-and `Regex` match text, and `GT`, `GTE`, `LT`, and `LTE` compare numbers. The
-reference page for each filter lists every field it has.
+A plain field name is an exact match. `In` takes several values (`nil` leaves it
+unset; a non-nil empty slice fails with [`ErrInvalidFilter`][tmux-errinvalidfilter]),
+`Contains` and `Regex` match text, and `GT`, `GTE`, `LT`, and `LTE` compare
+numbers. The reference page for each filter lists every field it has.
 
 ## Which helper
 
@@ -353,6 +355,7 @@ That also keeps this package from creating an import cycle with the library.
 
 [tmux-clientnameis]: https://libtmux.org/en/go/latest/reference/tmux-clientnameis/
 [tmux-clientreadonlyis]: https://libtmux.org/en/go/latest/reference/tmux-clientreadonlyis/
+[tmux-errinvalidfilter]: https://libtmux.org/en/go/latest/reference/tmux-errinvalidfilter/
 [tmux-paneactiveis]: https://libtmux.org/en/go/latest/reference/tmux-paneactiveis/
 [tmux-panecommandis]: https://libtmux.org/en/go/latest/reference/tmux-panecommandis/
 [tmux-panefilter-active]: https://libtmux.org/en/go/latest/reference/tmux-panefilter-active/

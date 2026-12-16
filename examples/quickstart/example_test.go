@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -38,5 +39,13 @@ func runOnLoan(ctx context.Context, server tmux.Server) (err error) {
 	if err != nil {
 		return err
 	}
-	return showGreeting(ctx, session)
+	res, err := session.Run(ctx, "echo hello from tmux", tmux.RunOptions{})
+	if err != nil {
+		return fmt.Errorf("run command: %w", err)
+	}
+	for _, line := range res.Lines {
+		fmt.Println(line)
+	}
+	fmt.Println("exit status:", res.Status)
+	return nil
 }
