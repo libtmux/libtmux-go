@@ -101,7 +101,7 @@ func (s Server) RemoveEnvironment(ctx context.Context, name string) error {
 }
 
 // ShowEnvironment returns an owned server-global non-hidden tmux environment.
-// Completed command failures return an empty map unless strict errors are enabled.
+// Completed command failures return a redacted [CommandError].
 // Externally injected multiline entries return ErrMalformedEnvironment because
 // tmux's multi-entry output does not frame continuation lines. Decode errors
 // are compatible with [ErrMalformedEnvironment] and return no partial map.
@@ -154,7 +154,7 @@ func (s Session) RemoveEnvironment(ctx context.Context, name string) error {
 }
 
 // ShowEnvironment returns an owned session-scoped non-hidden tmux environment.
-// Completed command failures return an empty map unless strict errors are enabled.
+// Completed command failures return a redacted [CommandError].
 // Externally injected multiline entries return ErrMalformedEnvironment because
 // tmux's multi-entry output does not frame continuation lines. Decode errors
 // are compatible with [ErrMalformedEnvironment] and return no partial map.

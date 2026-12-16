@@ -122,7 +122,7 @@
 // [Server.Cmd] returns a completed nonzero tmux exit in [CommandResult], while
 // validation, process, and transport failures are errors. Higher-level calls
 // return classified errors such as [CommandError]. Check sentinels with
-// errors.Is and concrete error values with errors.As.
+// errors.Is and concrete error values with errors.AsType (or errors.As).
 //
 // A mutation reports a completed failure from what tmux wrote to stderr, not
 // from its exit status: tmux exits nonzero for a target that was already in
@@ -238,10 +238,10 @@
 // default. [ServerOptions.Unsupported] can omit the unsupported flag and report
 // a warning instead; see [UnsupportedPolicy].
 //
-// Releases are numbered 0.1.N, and each release increments N. The API is not
-// settled: any release may change or remove exported identifiers or documented
-// behavior, and the changelog marks each break. Pin an exact version to avoid
-// one. Generated exports follow the same policy as handwritten API.
+// Releases are numbered 0.x.y. The API is not settled: any release may change
+// or remove exported identifiers or documented behavior, and the changelog marks
+// each break. Pin an exact version to avoid one. Generated exports follow the
+// same policy as handwritten API.
 package tmux
 
 // The repository root contains the Markdown generated from the sibling example

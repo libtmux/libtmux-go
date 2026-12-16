@@ -129,6 +129,68 @@ history tmux has discarded.
 because that is what a program writing to a tty produces. The output above
 shows them as a terminal draws them.
 
+## Checking capability and typing input
+
+Query `Server.Capability` before calling managed-program APIs so older servers
+fail cleanly before window creation:
+
+<!-- docs:run-capability -->
+
+```go
+// Given: ctx context.Context; server tmux.Server
+capability, err := server.Capability(ctx, "program-lifetime")
+if err != nil {
+	return err
+}
+if !capability.Supported {
+	return fmt.Errorf("managed programs require tmux %s", capability.Since)
+}
+```
+
+<!-- docs:end -->
+
+`Session.StartProgram` returns a `Running` handle that accepts literal keys and
+EOF:
+
+<!-- docs:run-input -->
+
+```go
+// Given: ctx context.Context; session tmux.Session
+terminal, err := session.StartProgram(ctx, "cat", nil, tmux.RunOptions{})
+if err != nil {
+	return err
+}
+canceled, stopWait := context.WithCancel(ctx)
+stopWait()
+if _, err := terminal.Wait(canceled); !errors.Is(err, context.Canceled) {
+	return fmt.Errorf("canceled wait: %w", err)
+}
+input := tmux.SendKeysRequest{
+	Command: new("hello terminal"), Literal: true,
+}
+if err := terminal.SendKeys(ctx, input); err != nil {
+	return err
+}
+eof := tmux.SendKeySequenceRequest{Keys: []string{"C-d"}}
+if err := terminal.SendKeySequence(ctx, eof); err != nil {
+	return err
+}
+echoed, err := terminal.Wait(ctx)
+if err != nil {
+	return err
+}
+if echoed.Status != 0 || !slices.Contains(echoed.Lines, "hello terminal") {
+	return fmt.Errorf("unexpected terminal result: %v", echoed)
+}
+fmt.Println("input: hello terminal")
+```
+
+<!-- docs:end -->
+
+<!-- docs:checked examples/run-to-completion/output.txt -->
+That sequence prints `input: hello terminal`.
+<!-- docs:end -->
+
 ## Running its test
 
 [`example_test.go`](example_test.go) runs this against a real tmux on a socket

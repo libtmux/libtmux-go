@@ -863,3 +863,70 @@ func comparedByATest(t *testing.T, root, output string) bool {
 	}
 	return false
 }
+
+// TestRootREADMEBudgetAndGuides keeps the top-level README concise, with a
+// focused quickstart and links to the read-cost and relation guide.
+func TestRootREADMEBudgetAndGuides(t *testing.T) {
+	t.Parallel()
+	const (
+		maxREADMEBodyLines     = 500
+		maxQuickstartCodeLines = 25
+	)
+	root, _ := repositoryRoot(t)
+	readmeBytes, err := os.ReadFile(filepath.Join(root, "README.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimRight(string(readmeBytes), "\n"), "\n")
+	if len(lines) > maxREADMEBodyLines {
+		t.Errorf("README.md has %d lines, want at most %d", len(lines), maxREADMEBodyLines)
+	}
+
+	_, start, end, ok := findQuickstartRegion(lines)
+	if !ok {
+		t.Fatal("README.md is missing docs:quickstart block")
+	}
+	codeLines := 0
+	inside := false
+	for _, line := range lines[start:end] {
+		if strings.HasPrefix(line, "```") {
+			inside = !inside
+			continue
+		}
+		if inside {
+			codeLines++
+		}
+	}
+	if codeLines == 0 || codeLines > maxQuickstartCodeLines {
+		t.Errorf("README.md quickstart code block has %d lines, want 1..%d", codeLines, maxQuickstartCodeLines)
+	}
+
+	guide := "tmux/docs/reads-and-relations.md"
+	if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(guide))); err != nil {
+		t.Errorf("missing %s: %v", guide, err)
+	}
+	if !strings.Contains(string(readmeBytes), guide) {
+		t.Errorf("README.md does not link %s", guide)
+	}
+	tmuxReadme, err := os.ReadFile(filepath.Join(root, "tmux", "README.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(tmuxReadme), "docs/reads-and-relations.md") {
+		t.Error("tmux/README.md does not link docs/reads-and-relations.md")
+	}
+}
+
+func findQuickstartRegion(lines []string) (marker int, start, end int, ok bool) {
+	for index, line := range lines {
+		if line == "<!-- docs:quickstart -->" {
+			marker = index
+			for closeIdx := index + 1; closeIdx < len(lines); closeIdx++ {
+				if lines[closeIdx] == "<!-- docs:end -->" {
+					return marker, index + 1, closeIdx, true
+				}
+			}
+		}
+	}
+	return 0, 0, 0, false
+}
