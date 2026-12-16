@@ -27,7 +27,7 @@ func TestGeneratedPredicateIntegratesWithTmuxq(t *testing.T) {
 	}
 	predicate, err := (PaneFilter{
 		IDIn:    []PaneID{"%1", "%3"},
-		IndexGT: Ptr(0),
+		IndexGT: new(0),
 	}).Predicate()
 	if err != nil {
 		t.Fatal(err)
@@ -43,27 +43,27 @@ func TestGeneratedFiltersCoverCuratedModelFields(t *testing.T) {
 	t.Parallel()
 
 	graph := newFilterGraph()
-	assertSessionFilter(t, SessionFilter{ID: Ptr(SessionID("$1"))}, graph.sessions[0], true)
-	assertSessionFilter(t, SessionFilter{Name: Ptr("work")}, graph.sessions[0], true)
-	assertSessionFilter(t, SessionFilter{Attached: Ptr(true)}, graph.sessions[0], true)
+	assertSessionFilter(t, SessionFilter{ID: new(SessionID("$1"))}, graph.sessions[0], true)
+	assertSessionFilter(t, SessionFilter{Name: new("work")}, graph.sessions[0], true)
+	assertSessionFilter(t, SessionFilter{Attached: new(true)}, graph.sessions[0], true)
 
-	assertWindowFilter(t, WindowFilter{SessionID: Ptr(SessionID("$1"))}, graph.windows[0], true)
-	assertWindowFilter(t, WindowFilter{ID: Ptr(WindowID("@1"))}, graph.windows[0], true)
-	assertWindowFilter(t, WindowFilter{Index: Ptr(1)}, graph.windows[0], true)
-	assertWindowFilter(t, WindowFilter{Name: Ptr("alpha")}, graph.windows[0], true)
-	assertWindowFilter(t, WindowFilter{Active: Ptr(true)}, graph.windows[0], true)
+	assertWindowFilter(t, WindowFilter{SessionID: new(SessionID("$1"))}, graph.windows[0], true)
+	assertWindowFilter(t, WindowFilter{ID: new(WindowID("@1"))}, graph.windows[0], true)
+	assertWindowFilter(t, WindowFilter{Index: new(1)}, graph.windows[0], true)
+	assertWindowFilter(t, WindowFilter{Name: new("alpha")}, graph.windows[0], true)
+	assertWindowFilter(t, WindowFilter{Active: new(true)}, graph.windows[0], true)
 
-	assertPaneFilter(t, PaneFilter{SessionID: Ptr(SessionID("$1"))}, graph.panes[0], true)
-	assertPaneFilter(t, PaneFilter{WindowID: Ptr(WindowID("@1"))}, graph.panes[0], true)
-	assertPaneFilter(t, PaneFilter{ID: Ptr(PaneID("%1"))}, graph.panes[0], true)
-	assertPaneFilter(t, PaneFilter{WindowIndex: Ptr(1)}, graph.panes[0], true)
-	assertPaneFilter(t, PaneFilter{Index: Ptr(0)}, graph.panes[0], true)
-	assertPaneFilter(t, PaneFilter{Command: Ptr("nvim")}, graph.panes[0], true)
-	assertPaneFilter(t, PaneFilter{Title: Ptr("notes.md")}, graph.panes[0], true)
-	assertPaneFilter(t, PaneFilter{Active: Ptr(true)}, graph.panes[0], true)
+	assertPaneFilter(t, PaneFilter{SessionID: new(SessionID("$1"))}, graph.panes[0], true)
+	assertPaneFilter(t, PaneFilter{WindowID: new(WindowID("@1"))}, graph.panes[0], true)
+	assertPaneFilter(t, PaneFilter{ID: new(PaneID("%1"))}, graph.panes[0], true)
+	assertPaneFilter(t, PaneFilter{WindowIndex: new(1)}, graph.panes[0], true)
+	assertPaneFilter(t, PaneFilter{Index: new(0)}, graph.panes[0], true)
+	assertPaneFilter(t, PaneFilter{Command: new("nvim")}, graph.panes[0], true)
+	assertPaneFilter(t, PaneFilter{Title: new("notes.md")}, graph.panes[0], true)
+	assertPaneFilter(t, PaneFilter{Active: new(true)}, graph.panes[0], true)
 
-	assertClientFilter(t, ClientFilter{Name: Ptr(ClientName("/dev/pts/7"))}, graph.client, true)
-	assertClientFilter(t, ClientFilter{ReadOnly: Ptr(true)}, graph.client, true)
+	assertClientFilter(t, ClientFilter{Name: new(ClientName("/dev/pts/7"))}, graph.client, true)
+	assertClientFilter(t, ClientFilter{ReadOnly: new(true)}, graph.client, true)
 }
 
 func TestGeneratedScalarOperatorsComposeWithAnd(t *testing.T) {
@@ -72,21 +72,21 @@ func TestGeneratedScalarOperatorsComposeWithAnd(t *testing.T) {
 	graph := newFilterGraph()
 	paneFilter := PaneFilter{
 		CommandIn:       []string{"nvim", "vim"},
-		CommandContains: Ptr("vi"),
+		CommandContains: new("vi"),
 		CommandRegex:    `^n?vim$`,
-		TitleContains:   Ptr("notes"),
+		TitleContains:   new("notes"),
 		TitleRegex:      `\.md$`,
-		Active:          Ptr(true),
+		Active:          new(true),
 	}
 	assertPaneFilter(t, paneFilter, graph.panes[0], true)
 	assertPaneFilter(t, paneFilter, graph.panes[1], false)
 
 	windowFilter := WindowFilter{
 		IndexIn:  []int{1, 2},
-		IndexGT:  Ptr(0),
-		IndexGTE: Ptr(1),
-		IndexLT:  Ptr(2),
-		IndexLTE: Ptr(1),
+		IndexGT:  new(0),
+		IndexGTE: new(1),
+		IndexLT:  new(2),
+		IndexLTE: new(1),
 		NameIn:   []string{"alpha", "gamma"},
 	}
 	assertWindowFilter(t, windowFilter, graph.windows[0], true)
@@ -105,11 +105,11 @@ func TestGeneratedFilterCompositionAndDifferentialReference(t *testing.T) {
 	filter := PaneFilter{
 		CommandIn: []string{"nvim", "bash"},
 		AnyOf: []PaneFilter{
-			{TitleContains: Ptr("notes")},
-			{Title: Ptr("README")},
+			{TitleContains: new("notes")},
+			{Title: new("README")},
 		},
-		Not:    &PaneFilter{Title: Ptr("scratch")},
-		Window: &WindowFilter{NameContains: Ptr("a")},
+		Not:    &PaneFilter{Title: new("scratch")},
+		Window: &WindowFilter{NameContains: new("a")},
 	}
 	predicate, err := filter.Predicate()
 	if err != nil {
@@ -146,7 +146,7 @@ func TestGeneratedRelationsCoverToOneAndToMany(t *testing.T) {
 	}{
 		{
 			name:   "windows some",
-			filter: SessionFilter{Windows: &WindowRel{Some: &WindowFilter{Name: Ptr("beta")}}},
+			filter: SessionFilter{Windows: &WindowRel{Some: &WindowFilter{Name: new("beta")}}},
 			value:  work,
 			want:   true,
 		},
@@ -158,7 +158,7 @@ func TestGeneratedRelationsCoverToOneAndToMany(t *testing.T) {
 		},
 		{
 			name:   "windows none",
-			filter: SessionFilter{Windows: &WindowRel{None: &WindowFilter{Name: Ptr("gamma")}}},
+			filter: SessionFilter{Windows: &WindowRel{None: &WindowFilter{Name: new("gamma")}}},
 			value:  work,
 			want:   true,
 		},
@@ -182,7 +182,7 @@ func TestGeneratedRelationsCoverToOneAndToMany(t *testing.T) {
 		},
 		{
 			name:   "session panes",
-			filter: SessionFilter{Panes: &PaneRel{Some: &PaneFilter{Command: Ptr("bash")}}},
+			filter: SessionFilter{Panes: &PaneRel{Some: &PaneFilter{Command: new("bash")}}},
 			value:  work,
 			want:   true,
 		},
@@ -193,13 +193,13 @@ func TestGeneratedRelationsCoverToOneAndToMany(t *testing.T) {
 		})
 	}
 
-	assertWindowFilter(t, WindowFilter{Session: &SessionFilter{Name: Ptr("work")}}, graph.windows[0], true)
-	assertWindowFilter(t, WindowFilter{Panes: &PaneRel{Some: &PaneFilter{ID: Ptr(PaneID("%1"))}}}, graph.windows[0], true)
-	assertPaneFilter(t, PaneFilter{Session: &SessionFilter{ID: Ptr(SessionID("$1"))}}, graph.panes[0], true)
-	assertPaneFilter(t, PaneFilter{Window: &WindowFilter{Name: Ptr("alpha")}}, graph.panes[0], true)
-	assertClientFilter(t, ClientFilter{Session: &SessionFilter{Name: Ptr("work")}}, graph.client, true)
-	assertClientFilter(t, ClientFilter{Window: &WindowFilter{Name: Ptr("beta")}}, graph.client, true)
-	assertClientFilter(t, ClientFilter{Pane: &PaneFilter{ID: Ptr(PaneID("%2"))}}, graph.client, true)
+	assertWindowFilter(t, WindowFilter{Session: &SessionFilter{Name: new("work")}}, graph.windows[0], true)
+	assertWindowFilter(t, WindowFilter{Panes: &PaneRel{Some: &PaneFilter{ID: new(PaneID("%1"))}}}, graph.windows[0], true)
+	assertPaneFilter(t, PaneFilter{Session: &SessionFilter{ID: new(SessionID("$1"))}}, graph.panes[0], true)
+	assertPaneFilter(t, PaneFilter{Window: &WindowFilter{Name: new("alpha")}}, graph.panes[0], true)
+	assertClientFilter(t, ClientFilter{Session: &SessionFilter{Name: new("work")}}, graph.client, true)
+	assertClientFilter(t, ClientFilter{Window: &WindowFilter{Name: new("beta")}}, graph.client, true)
+	assertClientFilter(t, ClientFilter{Pane: &PaneFilter{ID: new(PaneID("%2"))}}, graph.client, true)
 }
 
 func TestGeneratedValidationRejectsInvalidFiltersBeforeCompilation(t *testing.T) {
@@ -242,7 +242,7 @@ func TestGeneratedValidationRejectsInvalidFiltersBeforeCompilation(t *testing.T)
 		{
 			name: "exact outside membership",
 			filter: PaneFilter{
-				Command:   Ptr("nvim"),
+				Command:   new("nvim"),
 				CommandIn: []string{"bash"},
 			},
 			contains: "command",
@@ -250,15 +250,15 @@ func TestGeneratedValidationRejectsInvalidFiltersBeforeCompilation(t *testing.T)
 		{
 			name: "exact violates contains",
 			filter: PaneFilter{
-				Command:         Ptr("nvim"),
-				CommandContains: Ptr("bash"),
+				Command:         new("nvim"),
+				CommandContains: new("bash"),
 			},
 			contains: "command",
 		},
 		{
 			name: "exact violates regex",
 			filter: PaneFilter{
-				Command:      Ptr("nvim"),
+				Command:      new("nvim"),
 				CommandRegex: `^bash$`,
 			},
 			contains: "command",
@@ -267,31 +267,31 @@ func TestGeneratedValidationRejectsInvalidFiltersBeforeCompilation(t *testing.T)
 			name: "membership excluded by string criteria",
 			filter: PaneFilter{
 				CommandIn:       []string{"nvim", "vim"},
-				CommandContains: Ptr("bash"),
+				CommandContains: new("bash"),
 			},
 			contains: "command",
 		},
 		{
 			name: "contradictory integer bounds",
 			filter: PaneFilter{
-				IndexGT:  Ptr(5),
-				IndexLTE: Ptr(5),
+				IndexGT:  new(5),
+				IndexLTE: new(5),
 			},
 			contains: "index",
 		},
 		{
 			name: "adjacent exclusive integer bounds",
 			filter: PaneFilter{
-				IndexGT: Ptr(5),
-				IndexLT: Ptr(6),
+				IndexGT: new(5),
+				IndexLT: new(6),
 			},
 			contains: "index",
 		},
 		{
 			name: "exact violates integer bounds",
 			filter: PaneFilter{
-				Index:    Ptr(5),
-				IndexGTE: Ptr(6),
+				Index:    new(5),
+				IndexGTE: new(6),
 			},
 			contains: "index",
 		},
@@ -299,13 +299,13 @@ func TestGeneratedValidationRejectsInvalidFiltersBeforeCompilation(t *testing.T)
 			name: "membership excluded by integer bounds",
 			filter: PaneFilter{
 				IndexIn: []int{1, 2},
-				IndexGT: Ptr(2),
+				IndexGT: new(2),
 			},
 			contains: "index",
 		},
 		{
 			name:     "negative exact index",
-			filter:   PaneFilter{Index: Ptr(-1)},
+			filter:   PaneFilter{Index: new(-1)},
 			contains: "index",
 		},
 		{
@@ -325,14 +325,14 @@ func TestGeneratedValidationRejectsInvalidFiltersBeforeCompilation(t *testing.T)
 		},
 		{
 			name:     "malformed stable identifier",
-			filter:   PaneFilter{ID: Ptr(PaneID("pane-1"))},
+			filter:   PaneFilter{ID: new(PaneID("pane-1"))},
 			contains: "id",
 		},
 		{
 			name: "client identity violates contains",
 			filter: ClientFilter{
-				Name:         Ptr(ClientName("/dev/pts/7")),
-				NameContains: Ptr("private"),
+				Name:         new(ClientName("/dev/pts/7")),
+				NameContains: new("private"),
 			},
 			contains: "name",
 		},
@@ -344,23 +344,23 @@ func TestGeneratedValidationRejectsInvalidFiltersBeforeCompilation(t *testing.T)
 		{
 			name: "positive criterion negated identically",
 			filter: PaneFilter{
-				Command: Ptr("nvim"),
-				Not:     &PaneFilter{Command: Ptr("nvim")},
+				Command: new("nvim"),
+				Not:     &PaneFilter{Command: new("nvim")},
 			},
 			contains: "negate every",
 		},
 		{
 			name: "relation requires and forbids identical match",
 			filter: SessionFilter{Windows: &WindowRel{
-				Some: &WindowFilter{Name: Ptr("editor")},
-				None: &WindowFilter{Name: Ptr("editor")},
+				Some: &WindowFilter{Name: new("editor")},
+				None: &WindowFilter{Name: new("editor")},
 			}},
 			contains: "requires and forbids",
 		},
 		{
 			name: "relation requires value but forbids all values",
 			filter: SessionFilter{Windows: &WindowRel{
-				Some: &WindowFilter{Name: Ptr("editor")},
+				Some: &WindowFilter{Name: new("editor")},
 				None: &WindowFilter{},
 			}},
 			contains: "requires and forbids",
@@ -368,9 +368,9 @@ func TestGeneratedValidationRejectsInvalidFiltersBeforeCompilation(t *testing.T)
 		{
 			name: "nonempty relation requires every forbidden match",
 			filter: SessionFilter{Windows: &WindowRel{
-				Some:  &WindowFilter{Name: Ptr("editor")},
-				Every: &WindowFilter{Active: Ptr(true)},
-				None:  &WindowFilter{Active: Ptr(true)},
+				Some:  &WindowFilter{Name: new("editor")},
+				Every: &WindowFilter{Active: new(true)},
+				None:  &WindowFilter{Active: new(true)},
 			}},
 			contains: "cannot be nonempty",
 		},
@@ -390,21 +390,21 @@ func TestGeneratedValidationRejectsInvalidFiltersBeforeCompilation(t *testing.T)
 	}
 
 	valid := PaneFilter{
-		Index:           Ptr(5),
+		Index:           new(5),
 		IndexIn:         []int{4, 5, 6},
-		IndexGT:         Ptr(4),
-		IndexLTE:        Ptr(5),
-		Command:         Ptr("nvim"),
+		IndexGT:         new(4),
+		IndexLTE:        new(5),
+		Command:         new("nvim"),
 		CommandIn:       []string{"nvim", "bash"},
-		CommandContains: Ptr("vim"),
+		CommandContains: new("vim"),
 		CommandRegex:    `^nvim$`,
 	}
 	if err := valid.Validate(); err != nil {
 		t.Fatalf("Validate(valid intersection) error = %v", err)
 	}
 	validRelations := SessionFilter{Windows: &WindowRel{
-		Some: &WindowFilter{Name: Ptr("editor")},
-		None: &WindowFilter{Name: Ptr("scratch")},
+		Some: &WindowFilter{Name: new("editor")},
+		None: &WindowFilter{Name: new("scratch")},
 	}}
 	if err := validRelations.Validate(); err != nil {
 		t.Fatalf("Validate(valid relation intersection) error = %v", err)
@@ -579,7 +579,7 @@ func TestCompiledPredicateOwnsFilterStateAndTreatsUnavailableFieldsAsMissing(t *
 		t.Fatal(err)
 	}
 	command = "bash"
-	filter.Command = Ptr("other")
+	filter.Command = new("other")
 
 	graph := newFilterGraph()
 	pane := graph.panes[0]
@@ -591,7 +591,7 @@ func TestCompiledPredicateOwnsFilterStateAndTreatsUnavailableFieldsAsMissing(t *
 	}
 
 	missing := Pane{paneID: "%9"}
-	emptyCommand, err := (PaneFilter{Command: Ptr("")}).Predicate()
+	emptyCommand, err := (PaneFilter{Command: new("")}).Predicate()
 	if err != nil {
 		t.Fatal(err)
 	}

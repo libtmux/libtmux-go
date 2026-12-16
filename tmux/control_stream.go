@@ -143,8 +143,7 @@ func notificationSeq(
 			if !yield(notification, err) {
 				return
 			}
-			var unreadable *ControlNotificationError
-			if err != nil && !errors.As(err, &unreadable) {
+			if _, unreadable := errors.AsType[*ControlNotificationError](err); err != nil && !unreadable {
 				return
 			}
 		}

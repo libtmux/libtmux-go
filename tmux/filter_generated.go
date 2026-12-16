@@ -186,92 +186,92 @@ type ClientFilter struct {
 
 // SessionIDIs returns a [SessionFilter] that exactly matches the stable tmux session identifier from Session.ID, including its $ sigil. It sets no other criteria and does not validate value.
 func SessionIDIs(value SessionID) SessionFilter {
-	return SessionFilter{ID: Ptr(value)}
+	return SessionFilter{ID: new(value)}
 }
 
 // SessionNameIs returns a [SessionFilter] that exactly matches the materialized session name from Session.Name. It sets no other criteria and does not validate value.
 func SessionNameIs(value string) SessionFilter {
-	return SessionFilter{Name: Ptr(value)}
+	return SessionFilter{Name: new(value)}
 }
 
 // SessionAttachedIs returns a [SessionFilter] that exactly matches the materialized attachment state from Session.Attached. It sets no other criteria and does not validate value.
 func SessionAttachedIs(value bool) SessionFilter {
-	return SessionFilter{Attached: Ptr(value)}
+	return SessionFilter{Attached: new(value)}
 }
 
 // WindowSessionIDIs returns a [WindowFilter] that exactly matches the stable tmux session identifier from Window.SessionID, including its $ sigil. It sets no other criteria and does not validate value.
 func WindowSessionIDIs(value SessionID) WindowFilter {
-	return WindowFilter{SessionID: Ptr(value)}
+	return WindowFilter{SessionID: new(value)}
 }
 
 // WindowIDIs returns a [WindowFilter] that exactly matches the stable tmux window identifier from Window.ID, including its @ sigil. It sets no other criteria and does not validate value.
 func WindowIDIs(value WindowID) WindowFilter {
-	return WindowFilter{ID: Ptr(value)}
+	return WindowFilter{ID: new(value)}
 }
 
 // WindowIndexIs returns a [WindowFilter] that exactly matches the nonnegative winlink index from Window.Index. It sets no other criteria and does not validate value.
 func WindowIndexIs(value int) WindowFilter {
-	return WindowFilter{Index: Ptr(value)}
+	return WindowFilter{Index: new(value)}
 }
 
 // WindowNameIs returns a [WindowFilter] that exactly matches the materialized window name from Window.Name. It sets no other criteria and does not validate value.
 func WindowNameIs(value string) WindowFilter {
-	return WindowFilter{Name: Ptr(value)}
+	return WindowFilter{Name: new(value)}
 }
 
 // WindowActiveIs returns a [WindowFilter] that exactly matches the materialized active state from Window.Active. It sets no other criteria and does not validate value.
 func WindowActiveIs(value bool) WindowFilter {
-	return WindowFilter{Active: Ptr(value)}
+	return WindowFilter{Active: new(value)}
 }
 
 // PaneSessionIDIs returns a [PaneFilter] that exactly matches the stable tmux session identifier from Pane.SessionID, including its $ sigil. It sets no other criteria and does not validate value.
 func PaneSessionIDIs(value SessionID) PaneFilter {
-	return PaneFilter{SessionID: Ptr(value)}
+	return PaneFilter{SessionID: new(value)}
 }
 
 // PaneWindowIDIs returns a [PaneFilter] that exactly matches the stable tmux window identifier from Pane.WindowID, including its @ sigil. It sets no other criteria and does not validate value.
 func PaneWindowIDIs(value WindowID) PaneFilter {
-	return PaneFilter{WindowID: Ptr(value)}
+	return PaneFilter{WindowID: new(value)}
 }
 
 // PaneIDIs returns a [PaneFilter] that exactly matches the stable tmux pane identifier from Pane.ID, including its % sigil. It sets no other criteria and does not validate value.
 func PaneIDIs(value PaneID) PaneFilter {
-	return PaneFilter{ID: Ptr(value)}
+	return PaneFilter{ID: new(value)}
 }
 
 // PaneWindowIndexIs returns a [PaneFilter] that exactly matches the nonnegative winlink index from Pane.WindowIndex. It sets no other criteria and does not validate value.
 func PaneWindowIndexIs(value int) PaneFilter {
-	return PaneFilter{WindowIndex: Ptr(value)}
+	return PaneFilter{WindowIndex: new(value)}
 }
 
 // PaneIndexIs returns a [PaneFilter] that exactly matches the nonnegative pane index from Pane.Index. It sets no other criteria and does not validate value.
 func PaneIndexIs(value int) PaneFilter {
-	return PaneFilter{Index: Ptr(value)}
+	return PaneFilter{Index: new(value)}
 }
 
 // PaneCommandIs returns a [PaneFilter] that exactly matches the materialized current command from Pane.CurrentCommand. It sets no other criteria and does not validate value.
 func PaneCommandIs(value string) PaneFilter {
-	return PaneFilter{Command: Ptr(value)}
+	return PaneFilter{Command: new(value)}
 }
 
 // PaneActiveIs returns a [PaneFilter] that exactly matches the materialized active state from Pane.Active. It sets no other criteria and does not validate value.
 func PaneActiveIs(value bool) PaneFilter {
-	return PaneFilter{Active: Ptr(value)}
+	return PaneFilter{Active: new(value)}
 }
 
 // PaneTitleIs returns a [PaneFilter] that exactly matches the materialized title from Pane.Title. It sets no other criteria and does not validate value.
 func PaneTitleIs(value string) PaneFilter {
-	return PaneFilter{Title: Ptr(value)}
+	return PaneFilter{Title: new(value)}
 }
 
 // ClientNameIs returns a [ClientFilter] that exactly matches the stable tmux client name from Client.Name. It sets no other criteria and does not validate value.
 func ClientNameIs(value ClientName) ClientFilter {
-	return ClientFilter{Name: Ptr(value)}
+	return ClientFilter{Name: new(value)}
 }
 
 // ClientReadOnlyIs returns a [ClientFilter] that exactly matches the materialized read-only state from Client.ReadOnly. It sets no other criteria and does not validate value.
 func ClientReadOnlyIs(value bool) ClientFilter {
-	return ClientFilter{ReadOnly: Ptr(value)}
+	return ClientFilter{ReadOnly: new(value)}
 }
 
 // WindowRel applies quantifiers to a materialized [Window] relation; its zero value is invalid.

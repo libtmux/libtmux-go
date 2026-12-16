@@ -122,8 +122,8 @@ func isClientHangup(err error) bool {
 		errors.Is(err, os.ErrClosed) {
 		return true
 	}
-	var wire *jsonrpc.Error
-	return errors.As(err, &wire) && wire.Code == codeServerClosing
+	wire, ok := errors.AsType[*jsonrpc.Error](err)
+	return ok && wire.Code == codeServerClosing
 }
 
 // inspect uses an in-memory MCP client so reports honor advertised capabilities.

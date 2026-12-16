@@ -769,7 +769,7 @@ func TestBeforeScriptFailureRemovesOnlyOwnedSession(t *testing.T) {
 		t.Fatalf("failure %d %s %s", code, out, diagnostic)
 	}
 	terminal := 0
-	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(out), "\n") {
 		var event map[string]any
 		if err := json.Unmarshal([]byte(line), &event); err != nil {
 			t.Fatal(err)
@@ -975,7 +975,7 @@ func TestScriptOutputNamesItsInput(t *testing.T) {
 		t.Fatalf("load --ndjson: %d %s %s", code, out, diagnostic)
 	}
 	seen := map[string]any{}
-	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(out), "\n") {
 		var record map[string]any
 		if err := json.Unmarshal([]byte(line), &record); err != nil {
 			t.Fatal(err)
@@ -1093,7 +1093,7 @@ func TestLoadColorPreflightAnd256Colors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, invocation := range strings.Split(strings.TrimSpace(string(invocations)), "\n") {
+	for invocation := range strings.SplitSeq(strings.TrimSpace(string(invocations)), "\n") {
 		if !strings.Contains(" "+invocation+" ", " -2 ") {
 			t.Errorf("256-color client missing -2: %s", invocation)
 		}
@@ -1361,7 +1361,7 @@ func TestNoLayoutChangeFollowsAPanesOwnCommand(t *testing.T) {
 	}
 	var relevant []string
 	lastLayout, lastSendKeys := -1, -1
-	for _, line := range strings.Split(string(data), "\x00\n") {
+	for line := range strings.SplitSeq(string(data), "\x00\n") {
 		arguments := strings.Split(line, "\x00")
 		isLayout, isSendKeys := slices.Contains(arguments, "select-layout"), slices.Contains(arguments, "send-keys")
 		if isLayout || isSendKeys {

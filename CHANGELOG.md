@@ -33,12 +33,12 @@ span modules, such as documentation, CI and release tooling, are listed here.
   return scoped option editors (`ServerOptionEditor`, `SessionOptionEditor`,
   `WindowOptionEditor`, `PaneOptionEditor`) carrying the generated typed `Set*`
   option setters removed from the primary receivers.
-- Materialized `Session`, `Window`, `Pane`, and `Client` values expose a
-  curated set of 38 everyday direct format accessors (`Name`, `Active`,
-  `Width`, `Height`, `CurrentCommand`, `ProcessPID`, `Dead`, and so on); all
-  195 typed format accessors remain available through `Formats()`
-  (`FormatValues`), reducing exported methods across the four primary models
+- `FormatValues` (`Formats()`) retains all 195 typed format accessors
+  while `Session`, `Window`, `Pane`, and `Client` expose 38 everyday direct
+  format accessors, reducing exported methods across the four primary models
   from 623 to 300. (#307)
+- `Ptr` is removed in favor of Go 1.26's built-in `new(expr)`. Callers
+  passing `tmux.Ptr(value)` must replace it with `new(value)`.
 
 ### Examples
 

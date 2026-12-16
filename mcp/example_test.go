@@ -499,7 +499,7 @@ func waitForExampleShellReadingInput(
 		); err != nil {
 			return err
 		}
-		for attempt := 0; attempt < 20; attempt++ {
+		for range 20 {
 			time.Sleep(25 * time.Millisecond)
 			lines, err := pane.Capture(ctx, tmux.CapturePaneRequest{})
 			if err != nil {

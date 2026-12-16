@@ -153,14 +153,12 @@ func (t *tools) selectLayout(
 	if err := window.SelectLayout(ctx, request); err != nil {
 		return nil, selectLayoutOutput{}, err
 	}
-	applied, err := window.Refresh(ctx)
-	if err != nil {
-		// Readback failure does not undo the successful layout change.
-		//nolint:nilerr // retrying would repeat a change that already succeeded
-		return nil, selectLayoutOutput{WindowID: window.ID().String()}, nil
+	output := selectLayoutOutput{WindowID: window.ID().String()}
+	if applied, refreshErr := window.Refresh(ctx); refreshErr == nil {
+		output.WindowID = applied.ID().String()
+		output.Layout, _ = applied.Formats().WindowLayout()
 	}
-	current, _ := applied.Formats().WindowLayout()
-	return nil, selectLayoutOutput{WindowID: applied.ID().String(), Layout: current}, nil
+	return nil, output, nil
 }
 
 type selectPaneInput struct {

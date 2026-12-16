@@ -327,7 +327,7 @@ func TestDisplayPopupTreatsLeadingDashCommandAsPositionalAgainstRealTmux(t *test
 	}
 
 	if err := panes[0].DisplayPopup(ctx, tmux.DisplayPopupRequest{
-		Command:      tmux.Ptr(command),
+		Command:      new(command),
 		CloseOnExit:  true,
 		TargetClient: client,
 	}); err != nil {

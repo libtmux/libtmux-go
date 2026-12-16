@@ -307,8 +307,8 @@ func selectLivePoint(
 }
 
 func targetNotFoundCommand(err error) bool {
-	var commandError *CommandError
-	return errors.As(err, &commandError) && commandError.targetNotFound
+	commandError, ok := errors.AsType[*CommandError](err)
+	return ok && commandError.targetNotFound
 }
 
 func liveLookupError(object, identifier string, matches int) *SnapshotLookupError {

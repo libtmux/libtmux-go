@@ -137,11 +137,9 @@ func closeRuntimeConnections(connections ...*tmux.Connection) error {
 		if connection == nil {
 			continue
 		}
-		closing.Add(1)
-		go func() {
-			defer closing.Done()
+		closing.Go(func() {
 			errs[index] = connection.Close()
-		}()
+		})
 	}
 	closing.Wait()
 	return errors.Join(errs...)

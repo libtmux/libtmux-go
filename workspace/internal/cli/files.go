@@ -114,8 +114,7 @@ func resolveFile(input, global string) (string, error) {
 		literal = expandHome(literal)
 	}
 	path, err := resolveLiteralFile(literal, global)
-	var missing *failure
-	if errors.As(err, &missing) && missing.Code == "workspace_not_found" {
+	if missing, ok := errors.AsType[*failure](err); ok && missing.Code == "workspace_not_found" {
 		if expanded := expand(input); expanded != literal {
 			return resolveLiteralFile(expanded, global)
 		}
@@ -463,8 +462,7 @@ func (r *invocation) documentResult(o *options, doc document, source, format str
 		}
 	}
 	if err = atomicWrite(destination, data, o.force); err != nil {
-		var specific *failure
-		if errors.As(err, &specific) {
+		if _, ok := errors.AsType[*failure](err); ok {
 			return err
 		}
 		return outputFailure(err)

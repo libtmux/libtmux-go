@@ -42,7 +42,7 @@ func TestAFrameThatIsNotJSONIsDroppedRatherThanFatal(t *testing.T) {
 	}
 
 	// Everything that reaches the decoder has to parse, or it loses sync.
-	for _, line := range strings.Split(strings.TrimRight(string(passed), "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.TrimRight(string(passed), "\n"), "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}

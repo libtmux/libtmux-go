@@ -421,7 +421,7 @@ func TestInteractiveCommandFailuresRedactPayloads(t *testing.T) {
 					context.Background(),
 					DisplayMenuRequest{
 						Items:          []MenuItem{{Name: "secret", Command: secret}},
-						StartingChoice: Ptr("0"),
+						StartingChoice: new("0"),
 					},
 				)
 			},

@@ -210,14 +210,14 @@ func TestTerminalToolFailureReachesCallerWithoutStoppingRun(t *testing.T) {
 	if callErr != nil {
 		t.Fatalf("CallTool() error = %v, want a classified tool response", callErr)
 	}
-	responseText := ""
+	var responseText strings.Builder
 	for _, content := range result.Content {
 		if text, ok := content.(*mcp.TextContent); ok {
-			responseText += text.Text
+			responseText.WriteString(text.Text)
 		}
 	}
-	if !result.IsError || !strings.Contains(responseText, tmux.ErrDaemonReplaced.Error()) {
-		t.Fatalf("CallTool() = (%t, %q), want ErrDaemonReplaced response", result.IsError, responseText)
+	if !result.IsError || !strings.Contains(responseText.String(), tmux.ErrDaemonReplaced.Error()) {
+		t.Fatalf("CallTool() = (%t, %q), want ErrDaemonReplaced response", result.IsError, responseText.String())
 	}
 	select {
 	case runErr := <-runResult:

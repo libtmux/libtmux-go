@@ -189,8 +189,8 @@ func assertExactConstructor(
 	}
 	pair, ok := literal.Elts[0].(*ast.KeyValueExpr)
 	if !ok || expressionText(fileSet, pair.Key) != want.field ||
-		expressionText(fileSet, pair.Value) != "Ptr(value)" {
-		t.Errorf("%s return field = %s, want %s: Ptr(value)", name, expressionText(fileSet, literal.Elts[0]), want.field)
+		expressionText(fileSet, pair.Value) != "new(value)" {
+		t.Errorf("%s return field = %s, want %s: new(value)", name, expressionText(fileSet, literal.Elts[0]), want.field)
 	}
 }
 
@@ -242,7 +242,7 @@ func TestValidateFilterSpecRejectsInvalidExactConstructors(t *testing.T) {
 		{
 			name: "handwritten declaration collision",
 			mutate: func(spec *filterSpec) {
-				spec.Models[0].Fields[0].ExactConstructor = "Ptr"
+				spec.Models[0].Fields[0].ExactConstructor = "Server"
 			},
 		},
 		{

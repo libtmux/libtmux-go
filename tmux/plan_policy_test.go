@@ -110,12 +110,12 @@ func TestPlanAppliesUnsupportedPolicyLikeImmediateCalls(t *testing.T) {
 			name: "send-keys", feature: "key_name", dropped: "-K",
 			plan: func(plan *Plan) {
 				plan.SendKeys(PaneRef("%9"), SendKeysRequest{
-					KeyName: true, Command: Ptr("C-c"), SkipEnter: true,
+					KeyName: true, Command: new("C-c"), SkipEnter: true,
 				})
 			},
 			immediate: func(server Server) error {
 				return paneWithExactTestTarget(server).SendKeys(context.Background(), SendKeysRequest{
-					KeyName: true, Command: Ptr("C-c"), SkipEnter: true,
+					KeyName: true, Command: new("C-c"), SkipEnter: true,
 				})
 			},
 		},

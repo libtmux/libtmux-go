@@ -101,9 +101,9 @@ func snapshotCollectionError(err error) bool {
 	if contextError(err) {
 		return false
 	}
-	var commandError *CommandError
-	var transportError *commandTransportError
-	return errors.As(err, &commandError) || errors.As(err, &transportError)
+	_, isCommandError := errors.AsType[*CommandError](err)
+	_, isTransportError := errors.AsType[*commandTransportError](err)
+	return isCommandError || isTransportError
 }
 
 func (s Server) snapshotListing(
@@ -140,8 +140,8 @@ func contextError(err error) bool {
 
 // noCurrentTargetListingError reports tmux's "no current target" refusal.
 func noCurrentTargetListingError(err error) bool {
-	var commandErr *CommandError
-	if !errors.As(err, &commandErr) {
+	commandErr, ok := errors.AsType[*CommandError](err)
+	if !ok {
 		return false
 	}
 	return commandNoCurrentTarget(commandErr.Result.Stderr)

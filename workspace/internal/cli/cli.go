@@ -121,8 +121,7 @@ func Run(ctx context.Context, args []string, in io.Reader, out, diagnostic io.Wr
 		r.json, r.ndjson = requestedJSON, requestedNDJSON
 	}
 	if err != nil && !r.dispatched {
-		var specific *failure
-		if !errors.As(err, &specific) {
+		if _, ok := errors.AsType[*failure](err); !ok {
 			err = usage("%s", err)
 		}
 	}
@@ -182,8 +181,7 @@ func (r *invocation) commandFailure(err error) *failure {
 		code = "tmux_unsupported"
 	}
 	f := &failure{code, err.Error(), 1}
-	var specific *failure
-	if errors.As(err, &specific) {
+	if specific, ok := errors.AsType[*failure](err); ok {
 		f = specific
 	}
 	if r.terminalRestoreErr != nil {
@@ -615,6 +613,6 @@ func commandMetadata(cmd *cobra.Command) map[string]any {
 // or a version that names no release. Its message carries the remedy, so the
 // caller keeps the message and only the code names the cause.
 func unsupportedTmux(err error) bool {
-	var refused *tmux.VersionTooLowError
-	return errors.As(err, &refused) && refused.Feature == ""
+	refused, ok := errors.AsType[*tmux.VersionTooLowError](err)
+	return ok && refused.Feature == ""
 }

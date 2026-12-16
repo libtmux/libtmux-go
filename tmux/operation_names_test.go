@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -247,5 +248,57 @@ func TestPrimaryModelMethodSurfaceBudget(t *testing.T) {
 	}
 	if formatValuesMethods < 195 {
 		t.Fatalf("FormatValues exported methods = %d, want at least 195", formatValuesMethods)
+	}
+}
+
+// TestNonTestCodeUsesErrorsAsType ensures non-test Go sources use Go 1.26's
+// generic errors.AsType instead of legacy errors.As.
+func TestNonTestCodeUsesErrorsAsType(t *testing.T) {
+	t.Parallel()
+	root := moduleRootFrom(t, documentationPackageDir(t))
+	fileSet := token.NewFileSet()
+	checked := 0
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() {
+			name := entry.Name()
+			if name == ".git" || name == "testdata" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		checked++
+		file, parseErr := parser.ParseFile(fileSet, path, nil, 0)
+		if parseErr != nil {
+			return parseErr
+		}
+		ast.Inspect(file, func(node ast.Node) bool {
+			call, ok := node.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			selector, ok := call.Fun.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			pkg, ok := selector.X.(*ast.Ident)
+			if ok && pkg.Name == "errors" && selector.Sel.Name == "As" {
+				pos := fileSet.Position(call.Pos())
+				t.Errorf("%s:%d uses legacy errors.As; use errors.AsType", pos.Filename, pos.Line)
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if checked == 0 {
+		t.Fatal("no non-test Go files were inspected")
 	}
 }

@@ -60,7 +60,7 @@ func TestUnsupportedFeaturesAreRefusedByDefault(t *testing.T) {
 			operate: func(server Server) error {
 				pane := Pane{server: server, sessionID: "$1", windowID: "@2", paneID: "%3"}
 				return pane.SendKeys(context.Background(), SendKeysRequest{
-					Command: Ptr("Enter"),
+					Command: new("Enter"),
 					KeyName: true,
 				})
 			},

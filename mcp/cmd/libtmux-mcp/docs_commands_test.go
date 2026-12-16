@@ -229,8 +229,8 @@ func consoleCommands(markdown string) [][]string {
 		if pending == "" {
 			continue
 		}
-		if strings.HasSuffix(pending, `\`) {
-			pending = strings.TrimSuffix(pending, `\`)
+		if before, ok := strings.CutSuffix(pending, `\`); ok {
+			pending = before
 			continue
 		}
 		commands = append(commands, consoleWord.FindAllString(pending, -1))
