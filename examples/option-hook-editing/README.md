@@ -12,9 +12,9 @@ complaint from tmux.
 $ go -C examples run ./option-hook-editing
 ```
 
-Use an unused `libtmux-option-hook-editing` socket. The program sets the
-global `status` option and `client-attached` hook. Those settings persist
-when it connects to an existing server. It removes its own session and prints:
+It starts an isolated server through `WithTempServer`, configures session
+options and hooks on its temporary session, and stops its daemon on exit. It
+prints:
 
 <!-- docs:output examples/option-hook-editing/output.txt -->
 

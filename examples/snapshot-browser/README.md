@@ -11,8 +11,8 @@ accessors read the captured records without another tmux command.
 $ go -C examples run ./snapshot-browser
 ```
 
-It creates a session on the `libtmux-snapshot-browser` socket, reads a
-snapshot of the server, and removes its session. On a fresh server it prints:
+It starts an isolated server through `WithTempServer`, creates a session,
+reads a snapshot of the server, and stops its daemon on exit. It prints:
 
 <!-- docs:output examples/snapshot-browser/output.txt -->
 

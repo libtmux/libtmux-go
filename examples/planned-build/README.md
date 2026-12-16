@@ -16,8 +16,8 @@ The indirection pays for itself:
 $ go -C examples run ./planned-build
 ```
 
-It creates a session on the `libtmux-planned-build` socket and removes that
-session when it finishes. On a fresh server it prints:
+It starts an isolated server through `WithTempServer`, runs the planned build on
+its session, and stops its daemon on exit. It prints:
 
 <!-- docs:output examples/planned-build/output.txt -->
 
