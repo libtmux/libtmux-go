@@ -40,6 +40,37 @@ func testTmuxBinary(t testing.TB) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	target, err := filepath.EvalSymlinks(abs)
+	if err != nil {
+		return abs
+	}
+	if base := filepath.Base(target); base == "mise" || base == "asdf" {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		if output, err := exec.CommandContext(ctx, target, "which", "tmux").Output(); err == nil {
+			if path := strings.TrimSpace(string(output)); path != "" {
+				if realAbs, err := filepath.Abs(path); err == nil {
+					return realAbs
+				}
+				return path
+			}
+		}
+		for _, directory := range filepath.SplitList(os.Getenv("PATH")) {
+			if directory == "" {
+				continue
+			}
+			next := filepath.Join(directory, "tmux")
+			info, err := os.Stat(next)
+			if err != nil || info.IsDir() || info.Mode()&0o111 == 0 {
+				continue
+			}
+			if realNext, err := filepath.EvalSymlinks(next); err != nil || (filepath.Base(realNext) != "mise" && filepath.Base(realNext) != "asdf") {
+				if realAbs, err := filepath.Abs(next); err == nil {
+					return realAbs
+				}
+			}
+		}
+	}
 	return abs
 }
 

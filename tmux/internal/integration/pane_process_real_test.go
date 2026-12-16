@@ -221,7 +221,7 @@ func TestPipeTreatsLeadingDashCommandAsPositionalAgainstRealTmux(t *testing.T) {
 	pane := panes[0]
 	target := pane.SessionID().String() + ":" + pane.WindowID().String() + "." + pane.ID().String()
 
-	const command = "-not-a-flag"
+	const command = "-not-a-flag ; cat"
 	raw, err := server.Cmd(ctx, "pipe-pane", "-t", target, command)
 	if err != nil || raw.ExitCode == 0 {
 		t.Fatalf("unguarded pipe-pane = (%#v, %v), want a parse failure", raw, err)
@@ -231,6 +231,11 @@ func TestPipeTreatsLeadingDashCommandAsPositionalAgainstRealTmux(t *testing.T) {
 	if err := pane.Pipe(ctx, tmux.PipePaneRequest{Command: new(command)}); err != nil {
 		t.Fatalf("Pipe() error = %v", err)
 	}
+	t.Cleanup(func() {
+		stopCtx, stopCancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer stopCancel()
+		_ = pane.Pipe(stopCtx, tmux.PipePaneRequest{})
+	})
 	waitForPanePipeState(ctx, t, server, pane, "1")
 }
 
@@ -335,7 +340,11 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 			}
 		}
 	}
-	running, err := session.StartProgram(ctx, "cat", nil, tmux.RunOptions{})
+	reader := filepath.Join(directory, "echo-until-done")
+	if err := os.WriteFile(reader, []byte("#!/bin/sh\nwhile IFS= read -r line; do\n\t[ \"$line\" = STOP ] && break\n\tprintf '%s\\n' \"$line\"\ndone\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	running, err := session.StartProgram(ctx, reader, nil, tmux.RunOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -352,14 +361,11 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 	if err := running.Enter(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := running.Writer(ctx).Write([]byte("writer-input\n")); err != nil {
+	if _, err := running.Writer(ctx).Write([]byte("writer-input\nSTOP\n")); err != nil {
 		t.Fatal(err)
 	}
 	if err := running.SendKeys(ctx, tmux.SendKeysRequest{KeyName: true, Command: new("x")}); err == nil {
 		t.Fatal("owned input accepted client key routing")
-	}
-	if err := running.SendKeySequence(ctx, tmux.SendKeySequenceRequest{Keys: []string{"C-d"}}); err != nil {
-		t.Fatal(err)
 	}
 	finished, err := running.Wait(ctx)
 	if err != nil || finished.Status != 0 {
@@ -419,7 +425,7 @@ func TestManagedProgramKeepReleasesWitnessAfterConcurrentWaits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	running, err := sessions[0].StartProgram(ctx, "cat", nil, tmux.RunOptions{Keep: true})
+	running, err := sessions[0].StartProgram(ctx, "sh", []string{"-c", "IFS= read -r line && printf '%s\\n' \"$line\""}, tmux.RunOptions{Keep: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -431,7 +437,7 @@ func TestManagedProgramKeepReleasesWitnessAfterConcurrentWaits(t *testing.T) {
 	if err := running.SendKeys(ctx, tmux.SendKeysRequest{Command: new("retained-input"), Literal: true}); err != nil {
 		t.Fatal(err)
 	}
-	if err := running.SendKeySequence(ctx, tmux.SendKeySequenceRequest{Keys: []string{"C-d"}}); err != nil {
+	if err := running.Enter(ctx); err != nil {
 		t.Fatal(err)
 	}
 	type completion struct {
@@ -470,7 +476,7 @@ func TestManagedProgramCleanupPreservesAddedPane(t *testing.T) {
 	if err != nil || len(sessions) != 1 {
 		t.Fatalf("sessions: %v %v", sessions, err)
 	}
-	running, err := sessions[0].StartProgram(ctx, "cat", nil, tmux.RunOptions{})
+	running, err := sessions[0].StartProgram(ctx, "sh", []string{"-c", "IFS= read -r _ || true"}, tmux.RunOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -478,7 +484,7 @@ func TestManagedProgramCleanupPreservesAddedPane(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := running.SendKeySequence(ctx, tmux.SendKeySequenceRequest{Keys: []string{"C-d"}}); err != nil {
+	if err := running.Enter(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if result, err := running.Wait(ctx); err != nil || result.Status != 0 {
