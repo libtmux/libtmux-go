@@ -17,6 +17,8 @@ documentation, CI and release tooling, are in the core changelog.
 
 ## Unreleased
 
+## v0.1.4, workspace/v0.1.4, mcp/v0.1.4 (2026-12-15)
+
 ### workspace
 
 - `tmux-workspace convert` preserves exact integers and decimals in JSON

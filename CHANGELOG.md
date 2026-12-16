@@ -18,6 +18,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ## Unreleased
 
+## v0.1.4, workspace/v0.1.4, mcp/v0.1.4 (2026-12-15)
+
 ### tmux
 
 - `Session.RunProgram` and `Session.StartProgram` accept an executable and
