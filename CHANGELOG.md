@@ -2,9 +2,9 @@
 
 Notable changes to `github.com/libtmux/libtmux-go`.
 
-Releases are numbered `0.1.N`, and each release increments `N`. The API is not
-settled: any release may change or remove exported identifiers, and the
-changelog marks each break. Pin an exact version to avoid one.
+Releases are numbered `0.Y.Z` before `1.0.0`. The API is not settled: any
+release may change or remove exported identifiers, and the changelog marks
+each break. Pin an exact version to avoid one.
 
 Modules are tagged per directory, so each carries its own version: the core as
 `vX.Y.Z`, the consumers as `mcp/vX.Y.Z` and `workspace/vX.Y.Z`.
@@ -17,6 +17,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
 [mcp-changelog]: https://github.com/libtmux/libtmux-go/blob/master/mcp/CHANGELOG.md
 
 ## Unreleased
+
+## v0.2.0, workspace/v0.2.0, mcp/v0.2.0 (2026-12-16)
 
 ### tmux
 
@@ -40,12 +42,33 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - `Ptr` is removed in favor of Go 1.26's built-in `new(expr)`. Callers
   passing `tmux.Ptr(value)` must replace it with `new(value)`.
 
+### Documentation
+
+- Trim the root [README](README.md) to lead with a quick start and summary
+  costs table, add the read-cost and relationship completeness guide at
+  [reads-and-relations.md](tmux/docs/reads-and-relations.md), and fix stale
+  `ShowEnvironment` and empty-filter documentation. (#316)
+- Refresh [BENCHMARKS.md](BENCHMARKS.md) against `go1.26.5` across tmux 3.4
+  and 3.8, `tmuxq`, `mcp`, streaming, waiting, and `workspace` parsing. (#319)
+
 ### Examples
 
 - The `quickstart`, `option-hook-editing`, `snapshot-browser`, and
   `planned-build` examples now use `WithTempServer`, and
   `control-mode-subscribe` now uses a per-invocation temporary socket directory,
   removing fixed socket names and hand-rolled quickstart socket cleanup. (#175)
+- Use a POSIX `sh` `while read` loop for the `StartProgram` EOF input block
+  in `examples/run-to-completion` so Linux tmux 3.8 runs without `libutempter`
+  avoid the GNU `cat` `SIGHUP` close race after `C-d`. (#320)
+
+### Development
+
+- Enforce Go 1.26 `errors.AsType` across all six workspace modules in
+  `TestNonTestCodeUsesErrorsAsType`, replace remaining legacy `errors.As` calls,
+  and modernize loops and `WaitGroup.Go` usage. (#315, #319)
+- Unwrap `mise` and `asdf` shims when resolving the tmux binary in test
+  harnesses, stabilize `Pipe` leading-dash tests, and harden `StartProgram` EOF
+  fixtures on tmux 3.8. (#317)
 
 ## v0.1.4, workspace/v0.1.4, mcp/v0.1.4 (2026-12-15)
 

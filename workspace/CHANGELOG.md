@@ -2,9 +2,9 @@
 
 Notable changes to `github.com/libtmux/libtmux-go/workspace`.
 
-Releases are numbered `0.1.N`, and each release increments `N`. The API is not
-settled: any release may change or remove exported identifiers, and the
-changelog marks each break. Pin an exact version to avoid one.
+Releases are numbered `0.Y.Z` before `1.0.0`. The API is not settled: any
+release may change or remove exported identifiers, and the changelog marks
+each break. Pin an exact version to avoid one.
 
 The modules are tagged together, so a release heading below names the tags of
 its release; this module's tag is `workspace/vX.Y.Z`. The tmux module and `mcp`
@@ -16,6 +16,15 @@ documentation, CI and release tooling, are in the core changelog.
 [mcp-changelog]: https://github.com/libtmux/libtmux-go/blob/master/mcp/CHANGELOG.md
 
 ## Unreleased
+
+## v0.2.0, workspace/v0.2.0, mcp/v0.2.0 (2026-12-16)
+
+### workspace
+
+- Update dependencies for `github.com/libtmux/libtmux-go v0.2.0` and modernize
+  internal error assertions to `errors.AsType`. (#315)
+- Update [README.md](README.md) so the build example documents the private
+  `os.MkdirTemp` socket directory used in `examples/build-workspace`. (#319)
 
 ## v0.1.4, workspace/v0.1.4, mcp/v0.1.4 (2026-12-15)
 

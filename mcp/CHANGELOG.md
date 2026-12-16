@@ -2,9 +2,9 @@
 
 Notable changes to `github.com/libtmux/libtmux-go/mcp`.
 
-Releases are numbered `0.1.N`, and each release increments `N`. The API is not
-settled: any release may change or remove exported identifiers, and the
-changelog marks each break. Pin an exact version to avoid one.
+Releases are numbered `0.Y.Z` before `1.0.0`. The API is not settled: any
+release may change or remove exported identifiers, and the changelog marks
+each break. Pin an exact version to avoid one.
 
 The modules are tagged together, so a release heading below names the tags of
 its release; this module's tag is `mcp/vX.Y.Z`. The tmux module and `workspace`
@@ -16,6 +16,8 @@ documentation, CI and release tooling, are in the core changelog.
 [workspace-changelog]: https://github.com/libtmux/libtmux-go/blob/master/workspace/CHANGELOG.md
 
 ## Unreleased
+
+## v0.2.0, workspace/v0.2.0, mcp/v0.2.0 (2026-12-16)
 
 ### mcp
 
