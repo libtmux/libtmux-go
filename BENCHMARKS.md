@@ -14,12 +14,18 @@ same measurement and fails if compatible paths answer differently, so a cost
 comparison cannot quietly measure different work. CI runs both and publishes
 what it printed, so these can be checked against another run.
 
-Recorded on 12th Gen Intel(R) Core(TM) i7-12700H, 10 threads, linux, go1.26.5.
-Each table below contains the same workload on a different tmux. The 3.2a
-results are historical; ordinary support starts at tmux 3.3a. These measurements
-predate the command version check and do not measure its extra version probes.
+The tables below combine a current measurement on tmux 3.4 (`unnamed processor,
+16 threads, linux/arm64, go1.26.5`) with historical captures from `12th Gen
+Intel(R) Core(TM) i7-12700H, 10 threads, linux, go1.26.5`. The historical
+tables (`3.2a`, `3.3a`, `3.5`–`3.8`) predate both the command version check and
+the tmux 3.7 gate on owned-connection paths, so they still include connection
+rows below 3.7 that the current benchmark omits; `3.2a` predates the `3.3a`
+support floor.
 
 ## tmux 3.2a
+
+Historical capture (predates the `3.3a` support floor, command version check,
+and 3.7 owned-connection gate).
 
 ```text
 path                       wall   processes  clients  query answer
@@ -33,6 +39,9 @@ chained + connection        7ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.3a
 
+Historical pre-version-gate capture. Current `go -C benchmarks run .` omits
+owned-connection rows below tmux 3.7.
+
 ```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
@@ -45,17 +54,20 @@ chained + connection        8ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.4
 
+Recorded on `unnamed processor, 16 threads, linux/arm64, go1.26.5`. Owned
+connection rows require tmux 3.7 and are omitted on 3.4.
+
 ```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
-process                   116ms          17        0  7 panes on the server [0 0 1 2 3 4 5]
-connection                 54ms           0        1  7 panes on the server [0 0 1 2 3 4 5]
-concurrent x4              24ms           0        4  7 panes on the server [0 0 1 2 3 4 5]
-chained                    92ms          10        0  7 panes on the server [0 0 1 2 3 4 5]
-chained + connection       19ms           0        1  7 panes on the server [0 0 1 2 3 4 5]
+process                   122ms          17        0  7 panes on the server [0 0 1 2 3 4 5]
+chained                    70ms          10        0  7 panes on the server [0 0 1 2 3 4 5]
 ```
 
 ## tmux 3.5
+
+Historical pre-version-gate capture. Current `go -C benchmarks run .` omits
+owned-connection rows below tmux 3.7.
 
 ```text
 path                       wall   processes  clients  query answer
@@ -69,6 +81,9 @@ chained + connection        9ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.6
 
+Historical pre-version-gate capture. Current `go -C benchmarks run .` omits
+owned-connection rows below tmux 3.7.
+
 ```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
@@ -80,6 +95,8 @@ chained + connection       18ms           0        1  7 panes on the server [0 0
 ```
 
 ## tmux 3.7
+
+Historical pre-version-gate capture.
 
 ```text
 path                       wall   processes  clients  query answer
@@ -93,6 +110,8 @@ chained + connection        9ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.7a
 
+Historical pre-version-gate capture.
+
 ```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
@@ -104,6 +123,8 @@ chained + connection       10ms           0        1  7 panes on the server [0 0
 ```
 
 ## tmux 3.7b
+
+Historical pre-version-gate capture.
 
 ```text
 path                       wall   processes  clients  query answer
@@ -117,6 +138,8 @@ chained + connection        7ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.7c
 
+Historical pre-version-gate capture.
+
 ```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
@@ -129,6 +152,8 @@ chained + connection        8ms           0        1  7 panes on the server [0 0
 
 ## tmux 3.8
 
+Historical pre-version-gate capture.
+
 ```text
 path                       wall   processes  clients  query answer
 ----------------------------------------------------------------------------------------
@@ -138,6 +163,30 @@ concurrent x4              31ms           0        4  7 panes on the server [0 0
 chained                    52ms          10        0  7 panes on the server [0 0 1 2 3 4 5]
 chained + connection       14ms           0        1  7 panes on the server [0 0 1 2 3 4 5]
 ```
+
+## What local `tmuxq` queries cost
+
+Filtering 1,000 in-memory records with a 50% match rate on `linux/arm64`,
+`go1.26.5` (`-16` runtime threads), reusing one non-retained scratch copy across
+iterations:
+
+```console
+$ go test -run '^$' -bench . -benchmem ./tmuxq
+```
+
+| Benchmark | Time | Bytes | Allocations |
+| --- | ---: | ---: | ---: |
+| `BenchmarkWhere` | 9,620 ns/op | 32,801 B/op | 2 allocs/op |
+| `BenchmarkMatching` | 10,160 ns/op | 32,801 B/op | 2 allocs/op |
+| `BenchmarkWhereSeq` | 2,870 ns/op | 32 B/op | 1 allocs/op |
+| `BenchmarkFirstMissAll` | 1,916 ns/op | 32 B/op | 1 allocs/op |
+
+`Where` and `Matching` preallocate one backing slice for the worst-case match
+count (`32,768` bytes for 1,000 32-byte records) plus one heap-escaped `candidate`
+scratch variable (`32` bytes) shared across every call to the indirect
+`func(*T) bool` predicate. `WhereSeq` and `First` do not return a slice, so
+they perform only the single `32`-byte `candidate` heap allocation (`func literal`
+does not escape).
 
 ## What one MCP call costs
 
@@ -280,14 +329,14 @@ topology and runs the same `SearchPanes` query. Only the execution path changes.
 
 **Count invocations, not milliseconds.** Wall clock moves with the machine, the
 tmux version, and what else is running. The process column does not: every
-version reports 32 for direct subprocess operations and 10 for the plan;
-connection rows report zero. Compare those counts against CI before comparing
-wall time.
+version reports 17 for direct subprocess operations in the measured build and
+10 for the plan; connection rows report zero. Compare those counts against CI
+before comparing wall time.
 
 **Part of the process-to-chained gap is work, not batching.** The direct build
 materializes a record after each mutation, because that is what its methods
 return. A plan reports IDs and statuses instead. A caller who needs a record per
-step is choosing the direct API knowingly, and the 32 includes what that costs.
+step is choosing the direct API knowingly, and the 17 includes what that costs.
 
 **A control connection is a tmux client.** That is the clients column, and it is
 why `Session.OpenControl` is explicit rather than the default: a configuration
