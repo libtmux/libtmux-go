@@ -17,6 +17,36 @@ documentation, CI and release tooling, are in the core changelog.
 
 ## Unreleased
 
+### mcp
+
+- Derive MCP tool annotations (`readOnlyHint`, `destructiveHint`,
+  `idempotentHint`, `openWorldHint`) from toolsets, effects, and process
+  reach on both `tools/list` and generated `mcp/TOOLS.md` / `mcp/README.md`,
+  replacing the uniform conservative hints.
+- Slim `_meta["com.git-pull.libtmux-mcp/capability"]` on `tools/list` to the nine
+  disclosure fields by dropping the six duplicated fields (`name`, `title`,
+  `description`, `annotations`, `inputSchema`, `outputSchema`), while
+  preserving the full capability rows on `tmux://capabilities`.
+- Return `windowId` and `paneId` alongside `sessionId` and `sessionName` from
+  `create_session`, keeping created session identity on partial setup
+  failure, and update the `build_dev_workspace` prompt to use that `paneId`
+  directly without requiring `list_panes`.
+- Add scoped lookup filters (`name` on `list_sessions`, `session_id` alongside
+  `session` on `list_windows` and `show_environment`, and `session_id` or
+  `window_id` on `list_panes`) and resolve target sessions, windows, and
+  probes directly instead of taking whole-server `Snapshot` listings.
+- Align structured output field names to `camelCase` across
+  `run_shell_command`, `send_keys`, `send_keys_batch`, `paste_text`, and
+  `clear_pane_scrollback` (`pane_id` -> `paneId`, `resolved_pane_ids` ->
+  `resolvedPaneIds`, `exit_status` -> `exitStatus`, `timed_out` -> `timedOut`,
+  `output_unavailable` -> `outputUnavailable`, `lines_missed` -> `linesMissed`,
+  `truncated_lines` -> `truncatedLines`, `truncated_bytes` ->
+  `truncatedBytes`, `effective_timeout_seconds` -> `effectiveTimeoutSeconds`,
+  and `timeout_clamped` -> `timeoutClamped`).
+- Round positive sub-second `timeout` arguments up with `math.Ceil` in
+  `wait_for_text`, `wait_for_channel`, and `run_shell_command`, and remove the
+  unsupported `drain_first` field from `wait_for_channel`.
+
 ## v0.1.4, workspace/v0.1.4, mcp/v0.1.4 (2026-12-15)
 
 ### mcp

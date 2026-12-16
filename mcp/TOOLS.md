@@ -18,8 +18,10 @@ surface, not another way to read or mutate tmux. It reports the selected socket
 boundary and provenance, the selection inputs, one complete capability row for
 every advertised tool, and the resources below.
 
-The same row appears on that tool at
-`_meta["com.git-pull.libtmux-mcp/capability"]`. Registration, schemas,
+Each listed tool carries its nine core disclosure fields at
+`_meta["com.git-pull.libtmux-mcp/capability"]`, and `tmux://capabilities`
+reports the complete capability row (adding `name`, `title`, `description`,
+`annotations`, `inputSchema`, and `outputSchema`). Registration, schemas,
 descriptions, annotations, nested batch authority, this reference, and the
 resource all come from the same native manifest.
 
@@ -99,31 +101,35 @@ The input tools refuse a pane that a tmux client is viewing.
 `LIBTMUX_ALLOW_ATTENDED_INPUT=1` at launch lifts that refusal and no other;
 any other value fails startup.
 
-Every tool carries conservative MCP annotations: `readOnlyHint=false`,
-`destructiveHint=true`, `idempotentHint=false`, and `openWorldHint=true`.
-Those hints do not claim that an unknown tmux configuration is harmless. The
-capability row below each tool gives the precise process reach, tmux effects,
-output classes, trust flags, and input interpreter boundaries.
+Each tool derives its MCP annotations from its toolset, `tmuxEffects`, and
+`processReach`:
 
-A client that skips approval for tools with `readOnlyHint=true` therefore asks
-about every call, including `list_sessions`. To classify a tool, read
-`tmuxEffects` in its capability row instead: `observe` alone is a read, and
-"Reads only" in the per-tool sections below states that effect, not the
-annotation. The annotations are identical across the sibling servers that share
-the manifest, so this server does not set them per tool.
+- Read-only `inspect` tools (`tmuxEffects: ["observe"]`, `processReach: "none"`)
+  advertise `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`,
+  and `openWorldHint=false`.
+- State-changing tools without deletion or process execution (the `manage`
+  tools plus `signal_channel` and `wait_for_channel`) advertise
+  `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, and
+  `openWorldHint=false`.
+- Deletion tools (`kill_pane`, `kill_window`, `kill_session`,
+  `clear_pane_scrollback`, and `respawn_pane`) set `destructiveHint=true`.
+- Tools that start or interact with pane processes (`processReach != "none"`)
+  set `openWorldHint=true` and `destructiveHint=true`.
 
-Each listed tool carries its `description`, `inputSchema`, and `outputSchema`
-twice: at the top level and inside the capability row. The repeat is about
-two fifths of the `tools/list` reply. A client that wants only one copy reads the
-top-level fields and ignores the row's.
+`tools/list` keeps `_meta["com.git-pull.libtmux-mcp/capability"]` limited to the
+nine compact disclosure fields (`toolset`, `processReach`, `tmuxEffects`,
+`outputClasses`, `mayExposeSecrets`, `mayReturnUntrustedContent`,
+`amplifiesFutureInput`, `inputLiteralization`, and `nestedAuthority`) instead
+of duplicating `name`, `title`, `description`, `annotations`, `inputSchema`, and
+`outputSchema`; read `tmux://capabilities` for complete rows.
 
 ### Finding out what is there
 
 | Tool | Does |
 | --- | --- |
-| `list_sessions` | Lists sessions and their materialized metadata |
-| `list_windows` | Lists windows, optionally within a named session |
-| `list_panes` | Lists pane identity, geometry, process state, and caller identity without reading terminal content |
+| `list_sessions` | Lists sessions and their materialized metadata, optionally matching an exact session name |
+| `list_windows` | Lists windows, optionally scoped to a session name or session id |
+| `list_panes` | Lists pane identity, geometry, process state, and caller identity without reading terminal content, optionally scoped to a session id or window id |
 | `get_server_info` | Reports the pinned socket, liveness, topology counts, clients, and whether this process is inside the selected server |
 | `get_session_info` | Reads one session selected by exact id |
 | `get_window_info` | Reads one window's size, layout, and panes by exact id |
@@ -237,11 +243,13 @@ is a tool error before its handler reaches tmux.
 
 ### Narrowing a listing
 
-Use `list_windows` with a session name when the session is known. `list_panes`
-returns metadata for the pinned server; use its ids with the exact getter tools
-instead of repeatedly capturing unrelated panes. When the question is about
-terminal text, `search_panes` performs the narrowing under its aggregate work
-budget and returns only matching lines.
+Use `list_sessions` with `name`, `list_windows` with `session` or `session_id`,
+`list_panes` with `session_id` or `window_id`, and `show_environment` with
+`session` or `session_id` when the target is already known; ID-scoped lookups
+query the target directly instead of reading a whole-server snapshot. Then pass
+returned ids to exact getter tools instead of repeatedly capturing unrelated
+panes. When the question is about terminal text, `search_panes` performs the
+narrowing under its aggregate work budget and returns only matching lines.
 
 ### No detached jobs
 
@@ -347,7 +355,7 @@ confirmation or mutation. These checks observe tmux state but cannot make the
 later input command atomic with that observation.
 
 `send_keys` and each batch row return sorted configured membership in
-`resolved_pane_ids`. `run_shell_command` requires that membership to contain
+`resolvedPaneIds`. `run_shell_command` requires that membership to contain
 one pane both before setup and immediately before dispatch because it returns
 one output stream and exit status. `paste_text` always delivers only to its
 target. Optional Enter is one newline appended to the same private buffer, so
@@ -615,7 +623,7 @@ follows:
 | `tmux://sessions/{session}` | `tmux://sessions/{session_id}`, which takes the id, or `get_session_info` |
 | `tmux://sessions/{session}/windows` | `list_windows` with that session |
 | `tmux://windows/{window}` | `tmux://windows/{window_id}`, or `get_window_info` |
-| `tmux://windows/{window}/panes` | `list_panes`, then select rows with that `windowId` |
+| `tmux://windows/{window}/panes` | `list_panes` with `window_id` |
 | `tmux://panes/{pane}` | the same resource, or `get_pane_info` |
 | `tmux://panes/{pane}/content` | the same resource, `capture_pane`, or `capture_since` |
 
@@ -693,7 +701,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -724,7 +732,7 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | `list_sessions`, `list_windows`, `list_panes`, `get_server_info`, `get_session_info`, `get_window_info`, `get_pane_info`, `capture_pane`, `capture_since`, `snapshot_pane`, `search_panes`, `find_pane_by_position`, `get_tmux_variables`, `show_option`, `show_environment`, `show_hooks` |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
@@ -759,7 +767,7 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
@@ -794,7 +802,7 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
@@ -830,7 +838,7 @@ Belongs to the `teardown` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=false` |
 
 **Deletes tmux state.** Repeating it can remove more state.
 
@@ -840,7 +848,7 @@ Belongs to the `teardown` toolset.
 
 | Returns | Type |
 | --- | --- |
-| `pane_id` **required** | string |
+| `paneId` **required** | string |
 
 ### `create_session`
 
@@ -874,6 +882,8 @@ Changes tmux state.
 | --- | --- |
 | `sessionId` **required** | string |
 | `sessionName` **required** | string |
+| `paneId` | string |
+| `windowId` | string |
 
 ### `create_window`
 
@@ -924,7 +934,7 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
@@ -955,7 +965,7 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
@@ -992,7 +1002,7 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
@@ -1032,7 +1042,7 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
@@ -1064,7 +1074,7 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
@@ -1092,7 +1102,7 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
@@ -1125,7 +1135,7 @@ Belongs to the `teardown` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=false` |
 
 **Deletes tmux state.** Repeating it can remove more state.
 
@@ -1155,7 +1165,7 @@ Belongs to the `teardown` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=false` |
 
 **Deletes tmux state.** Repeating it can remove more state.
 
@@ -1184,7 +1194,7 @@ Belongs to the `teardown` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=false` |
 
 **Deletes tmux state.** Repeating it can remove more state.
 
@@ -1200,7 +1210,7 @@ Belongs to the `teardown` toolset.
 
 ### `list_panes`
 
-Inspect tmux metadata; accepts no client-supplied executable input. Lists pane metadata and stable pane IDs.
+Inspect tmux metadata; accepts no client-supplied executable input. Lists pane metadata and stable pane IDs, optionally filtered by one session id or window id.
 
 Belongs to the `inspect` toolset.
 
@@ -1214,9 +1224,14 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
+
+| Argument | Type | |
+| --- | --- | --- |
+| `session_id` | string | only panes in this session id, such as $1 |
+| `window_id` | string | only panes in this window id, such as @1 |
 
 | Returns | Type |
 | --- | --- |
@@ -1227,7 +1242,7 @@ Reads only (effect `observe`). Repeating it changes nothing.
 
 ### `list_sessions`
 
-Inspect tmux metadata; accepts no client-supplied executable input. Lists sessions on the pinned tmux server.
+Inspect tmux metadata; accepts no client-supplied executable input. Lists sessions on the pinned tmux server, optionally matching one exact name.
 
 Belongs to the `inspect` toolset.
 
@@ -1241,9 +1256,13 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
+
+| Argument | Type | |
+| --- | --- | --- |
+| `name` | string | only sessions with this exact name |
 
 | Returns | Type |
 | --- | --- |
@@ -1254,7 +1273,7 @@ Reads only (effect `observe`). Repeating it changes nothing.
 
 ### `list_windows`
 
-Inspect tmux metadata; accepts no client-supplied executable input. Lists windows, optionally only those in one named session.
+Inspect tmux metadata; accepts no client-supplied executable input. Lists windows, optionally filtered by one session name or session id.
 
 Belongs to the `inspect` toolset.
 
@@ -1268,13 +1287,14 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
 | Argument | Type | |
 | --- | --- | --- |
 | `session` | string | only windows in this session name |
+| `session_id` | string | only windows in this session id, such as $1 |
 
 | Returns | Type |
 | --- | --- |
@@ -1299,7 +1319,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -1333,7 +1353,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -1378,7 +1398,7 @@ Changes tmux state.
 | Returns | Type |
 | --- | --- |
 | `bytes` **required** | integer |
-| `pane_id` **required** | string |
+| `paneId` **required** | string |
 
 ### `rename_session`
 
@@ -1396,7 +1416,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -1426,7 +1446,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -1456,7 +1476,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -1488,7 +1508,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -1565,18 +1585,18 @@ Changes tmux state.
 | Returns | Type |
 | --- | --- |
 | `output` **required** | array |
-| `pane_id` **required** | string |
-| `resolved_pane_ids` **required** | array |
-| `timed_out` **required** | boolean |
-| `effective_timeout_seconds` | integer |
-| `exit_status` | integer |
-| `lines_missed` | boolean |
-| `output_unavailable` | string |
+| `paneId` **required** | string |
+| `resolvedPaneIds` **required** | array |
+| `timedOut` **required** | boolean |
+| `effectiveTimeoutSeconds` | integer |
+| `exitStatus` | integer |
+| `linesMissed` | boolean |
+| `outputUnavailable` | string |
 | `running` | string |
-| `timeout_clamped` | boolean |
+| `timeoutClamped` | boolean |
 | `truncated` | boolean |
-| `truncated_bytes` | integer |
-| `truncated_lines` | integer |
+| `truncatedBytes` | integer |
+| `truncatedLines` | integer |
 
 ### `search_panes`
 
@@ -1594,7 +1614,7 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
@@ -1631,7 +1651,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -1661,7 +1681,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -1689,7 +1709,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -1730,8 +1750,8 @@ Changes tmux state.
 
 | Returns | Type |
 | --- | --- |
-| `pane_id` **required** | string |
-| `resolved_pane_ids` **required** | array |
+| `paneId` **required** | string |
+| `resolvedPaneIds` **required** | array |
 | `sent` **required** | integer |
 
 ### `send_keys_batch`
@@ -1781,7 +1801,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -1813,7 +1833,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -1844,7 +1864,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -1874,7 +1894,7 @@ Belongs to the `execute` toolset.
 | `amplifiesFutureInput` | `true` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -1906,13 +1926,14 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
 | Argument | Type | |
 | --- | --- | --- |
 | `session` | string | a session name; omit for the only session |
+| `session_id` | string | a session id, such as $1; omit for the only session |
 
 | Returns | Type |
 | --- | --- |
@@ -1939,7 +1960,7 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
@@ -1970,7 +1991,7 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
@@ -2005,7 +2026,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -2033,7 +2054,7 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
@@ -2101,7 +2122,7 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
@@ -2131,14 +2152,13 @@ Belongs to the `manage` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false` |
 
 Changes tmux state.
 
 | Argument | Type | |
 | --- | --- | --- |
 | `channel` **required** | string | a server-wide tmux channel name |
-| `drain_first` | boolean | consume a pending signal before waiting |
 | `timeout` | number | seconds to wait before giving up |
 
 | Returns | Type |
@@ -2163,7 +2183,7 @@ Belongs to the `inspect` toolset.
 | `amplifiesFutureInput` | `false` |
 | `inputLiteralization` | none |
 | `nestedAuthority` | none |
-| `annotations` | `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=true` |
+| `annotations` | `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false` |
 
 Reads only (effect `observe`). Repeating it changes nothing.
 
@@ -2235,7 +2255,7 @@ Names `get_pane_info`, `send_keys`, `wait_for_text`.
 
 Create a three-pane session: editor on top, shell bottom-left, logs bottom-right.
 
-Names `create_session`, `list_panes`, `split_window`, `send_keys`.
+Names `create_session`, `split_window`, `send_keys`.
 
 | Argument | Type | |
 | --- | --- | --- |

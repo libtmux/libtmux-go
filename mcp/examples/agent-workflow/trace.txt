@@ -5,4 +5,4 @@
 → wait_for_text {"pane_id":"%1","patterns":["agent-workflow-ready"],"stop":["agent-workflow-failed"],"timeout":30}
 ← {"found":true,"matched":"agent-workflow-ready","outcome":"matched"}
 → run_shell_command {"command":"printf 'bounded work\\n'","pane_id":"%1","timeout":30}
-← {"exit_status":0,"output":["bounded work"],"timed_out":false}
+← {"exitStatus":0,"output":["bounded work"],"timedOut":false}

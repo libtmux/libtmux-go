@@ -13,8 +13,8 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// CapabilityMetaKey is the MCP metadata key carrying the complete capability
-// row that also drives registration and tmux://capabilities.
+// CapabilityMetaKey is the MCP metadata key carrying per-tool capability
+// disclosure in tools/list; full schema and manifest rows are in tmux://capabilities.
 const CapabilityMetaKey = "com.git-pull.libtmux-mcp/capability"
 
 type toolset string
@@ -194,47 +194,73 @@ func (definition toolDefinition) controlledOpener() string {
 	panic("tool has no controlled capability opener: " + definition.name)
 }
 
+func (definition toolDefinition) derivedAnnotations() (readOnly, destructive, idempotent, openWorld bool) {
+	readOnly = definition.toolset == toolsetInspect &&
+		definition.processReach == processNone &&
+		slices.Equal(definition.effects, []tmuxEffect{effectObserve})
+	destructive = !readOnly &&
+		(slices.Contains(definition.effects, effectDelete) || definition.processReach != processNone)
+	idempotent = readOnly
+	openWorld = definition.processReach != processNone
+	return readOnly, destructive, idempotent, openWorld
+}
+
 func (definition toolDefinition) annotations() *sdk.ToolAnnotations {
+	readOnly, destructive, idempotent, openWorld := definition.derivedAnnotations()
 	return &sdk.ToolAnnotations{
 		Title:           definition.title,
-		ReadOnlyHint:    false,
-		DestructiveHint: new(true),
-		IdempotentHint:  false,
-		OpenWorldHint:   new(true),
+		ReadOnlyHint:    readOnly,
+		DestructiveHint: new(destructive),
+		IdempotentHint:  idempotent,
+		OpenWorldHint:   new(openWorld),
 	}
 }
 
-func (definition toolDefinition) capability() map[string]any {
+func (definition toolDefinition) effectStrings() []string {
 	effects := make([]string, 0, len(definition.effects))
 	for _, effect := range definition.effects {
 		effects = append(effects, string(effect))
 	}
+	return effects
+}
+
+func (definition toolDefinition) outputStrings() []string {
 	outputs := make([]string, 0, len(definition.outputClasses))
 	for _, output := range definition.outputClasses {
 		outputs = append(outputs, string(output))
 	}
+	return outputs
+}
+
+func (definition toolDefinition) toolMeta() map[string]any {
 	return map[string]any{
-		"name":                      definition.name,
-		"title":                     definition.title,
-		"description":               definition.description(),
 		"toolset":                   string(definition.toolset),
 		"processReach":              string(definition.processReach),
-		"tmuxEffects":               effects,
-		"outputClasses":             outputs,
+		"tmuxEffects":               definition.effectStrings(),
+		"outputClasses":             definition.outputStrings(),
 		"mayExposeSecrets":          definition.mayExposeSecrets,
 		"mayReturnUntrustedContent": definition.mayReturnUntrustedContent,
 		"amplifiesFutureInput":      definition.amplifiesFutureInput,
-		"annotations": map[string]any{
-			"readOnlyHint":    false,
-			"destructiveHint": true,
-			"idempotentHint":  false,
-			"openWorldHint":   true,
-		},
-		"inputSchema":         definition.inputSchema,
-		"outputSchema":        definition.outputSchema,
-		"inputLiteralization": maps.Clone(definition.inputLiteralization),
-		"nestedAuthority":     slices.Clone(definition.nestedAuthority),
+		"inputLiteralization":       maps.Clone(definition.inputLiteralization),
+		"nestedAuthority":           slices.Clone(definition.nestedAuthority),
 	}
+}
+
+func (definition toolDefinition) capability() map[string]any {
+	readOnly, destructive, idempotent, openWorld := definition.derivedAnnotations()
+	row := definition.toolMeta()
+	row["name"] = definition.name
+	row["title"] = definition.title
+	row["description"] = definition.description()
+	row["annotations"] = map[string]any{
+		"readOnlyHint":    readOnly,
+		"destructiveHint": destructive,
+		"idempotentHint":  idempotent,
+		"openWorldHint":   openWorld,
+	}
+	row["inputSchema"] = definition.inputSchema
+	row["outputSchema"] = definition.outputSchema
+	return row
 }
 
 func (definition toolDefinition) sdkTool() *sdk.Tool {
@@ -246,7 +272,7 @@ func (definition toolDefinition) sdkTool() *sdk.Tool {
 		InputSchema:  definition.inputSchema,
 		OutputSchema: definition.outputSchema,
 		Meta: sdk.Meta{
-			CapabilityMetaKey: definition.capability(),
+			CapabilityMetaKey: definition.toolMeta(),
 		},
 	}
 }

@@ -155,7 +155,7 @@ func render(tools []*sdk.Tool, prompts []*sdk.Prompt) string {
 			if toolset, ok := capability["toolset"].(string); ok {
 				fmt.Fprintf(&out, "\nBelongs to the `%s` toolset.\n", toolset)
 			}
-			writeCapability(&out, capability)
+			writeCapability(&out, tool, capability)
 		}
 		if kind := classify(tool); kind != "" {
 			fmt.Fprintf(&out, "\n%s\n", kind)
@@ -194,10 +194,9 @@ func writePrompts(out *bytes.Buffer, prompts []*sdk.Prompt) {
 	}
 }
 
-// writeCapability renders the security-relevant manifest row next to the
-// native schemas. It deliberately reads the same SDK metadata clients receive,
-// rather than maintaining a documentation-only classification table.
-func writeCapability(out *bytes.Buffer, capability map[string]any) {
+// writeCapability renders the security-relevant manifest row and MCP
+// annotations next to the native schemas from the same metadata clients receive.
+func writeCapability(out *bytes.Buffer, tool *sdk.Tool, capability map[string]any) {
 	fmt.Fprint(out, "\n| Capability | Manifest value |\n| --- | --- |\n")
 	writeCapabilityRow(out, "processReach", codeValue(capability["processReach"]))
 	writeCapabilityRow(out, "tmuxEffects", codeList(stringsOf(capability["tmuxEffects"])))
@@ -207,8 +206,19 @@ func writeCapability(out *bytes.Buffer, capability map[string]any) {
 	writeCapabilityRow(out, "amplifiesFutureInput", boolValue(capability["amplifiesFutureInput"]))
 	writeCapabilityRow(out, "inputLiteralization", keyedStrings(capability["inputLiteralization"]))
 	writeCapabilityRow(out, "nestedAuthority", codeList(stringsOf(capability["nestedAuthority"])))
-	writeCapabilityRow(out, "annotations", "`readOnlyHint=false`, `destructiveHint=true`, "+
-		"`idempotentHint=false`, `openWorldHint=true`")
+	writeCapabilityRow(out, "annotations", formatAnnotations(tool.Annotations))
+}
+
+func formatAnnotations(annotations *sdk.ToolAnnotations) string {
+	if annotations == nil {
+		return ""
+	}
+	destructive := annotations.DestructiveHint != nil && *annotations.DestructiveHint
+	openWorld := annotations.OpenWorldHint != nil && *annotations.OpenWorldHint
+	return fmt.Sprintf(
+		"`readOnlyHint=%t`, `destructiveHint=%t`, `idempotentHint=%t`, `openWorldHint=%t`",
+		annotations.ReadOnlyHint, destructive, annotations.IdempotentHint, openWorld,
+	)
 }
 
 func writeCapabilityRow(out *bytes.Buffer, name, value string) {
@@ -259,9 +269,8 @@ func keyedStrings(value any) string {
 	return strings.Join(rows, "; ")
 }
 
-// classify renders the manifest's effect set as caller guidance. Runtime MCP
-// annotations are deliberately conservative when configuration provenance is
-// unknown, so they are not a semantic tool taxonomy.
+// classify renders the manifest's effect set as caller guidance in
+// GENERATED TOOLS.md sections alongside the derived MCP tool annotations.
 func classify(tool *sdk.Tool) string {
 	capability, ok := tool.Meta[tmuxmcp.CapabilityMetaKey].(map[string]any)
 	if !ok {

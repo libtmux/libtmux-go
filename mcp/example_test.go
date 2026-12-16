@@ -309,8 +309,8 @@ func Example_runningACommand() {
 		return
 	}
 	var ran struct {
-		ExitStatus *int     `json:"exit_status"`
-		TimedOut   bool     `json:"timed_out"`
+		ExitStatus *int     `json:"exitStatus"`
+		TimedOut   bool     `json:"timedOut"`
 		Running    string   `json:"running"`
 		Output     []string `json:"output"`
 	}

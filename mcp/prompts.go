@@ -135,7 +135,7 @@ func buildPromptManifest() []promptDefinition {
 				{"session_name", "name for the new session", true, nil},
 				{"log_command", "command for the logs pane; defaults to watch -n 1 date", false, nil},
 			},
-			requires: []string{"create_session", "list_panes", "split_window", "send_keys"},
+			requires: []string{"create_session", "split_window", "send_keys"},
 			render:   renderDevWorkspace,
 		},
 	}
@@ -267,7 +267,7 @@ func renderRunAndWait(arguments map[string]string) string {
 
 run_shell_command(pane_id=%[1]q, command=%[2]q, timeout=%[3]s, max_lines=100%[4]s)
 
-Use exit_status, timed_out, and output to decide what happened. Do not poll with repeated keystrokes and captures for a command you wrote: the call already waits for completion and returns the last lines of output.
+Use exitStatus, timedOut, and output to decide what happened. Do not poll with repeated keystrokes and captures for a command you wrote: the call already waits for completion and returns the last lines of output.
 
 timeout is capped by the server's wait ceiling, so read the effective timeout in the result rather than assuming the value above was honoured. For longer work, call again; the command keeps running in the pane between calls.
 `, arguments["pane_id"], command, timeout, history)
@@ -305,11 +305,10 @@ func renderDevWorkspace(arguments map[string]string) string {
 	}
 	return fmt.Sprintf(`Set up a three-pane development workspace named %[1]q: editor on top, a shell bottom-left, logs bottom-right.
 
-1. create_session(session_name=%[1]q). It returns the session id but not a pane id.
-2. list_panes(): find the one row whose session is %[1]q and call its id %%A (the editor).
-3. split_window(pane_id=%%A, direction="below"): the new pane_id is %%B (the shell).
-4. split_window(pane_id=%%B, direction="right"): the new pane_id is %%C (the logs).
-5. send_keys(pane_id=%%A, keys=["vim"], enter=true) and send_keys(pane_id=%%C, keys=[%[2]q], literal=true, enter=true). Leave %%B at its prompt. tmux buffers keystrokes into the pty, so no wait is needed after split_window.
+1. create_session(session_name=%[1]q): take its returned paneId as %%A (the editor).
+2. split_window(pane_id=%%A, direction="below"): the new paneId is %%B (the shell).
+3. split_window(pane_id=%%B, direction="right"): the new paneId is %%C (the logs).
+4. send_keys(pane_id=%%A, keys=["vim"], enter=true) and send_keys(pane_id=%%C, keys=[%[2]q], literal=true, enter=true). Leave %%B at its prompt. tmux buffers keystrokes into the pty, so no wait is needed after split_window.
 
 Target every later call by pane id (%%N); ids survive layout changes and window renames do not.
 `, name, logs)

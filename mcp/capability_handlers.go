@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -14,8 +15,18 @@ import (
 
 type emptyToolInput struct{}
 
+type listSessionsCapabilityInput struct {
+	Name string `json:"name,omitempty" jsonschema:"only sessions with this exact name"`
+}
+
 type listWindowsCapabilityInput struct {
-	Session string `json:"session,omitempty" jsonschema:"only windows in this session name"`
+	Session   string `json:"session,omitempty" jsonschema:"only windows in this session name"`
+	SessionID string `json:"session_id,omitempty" jsonschema:"only windows in this session id, such as $1"`
+}
+
+type listPanesCapabilityInput struct {
+	SessionID string `json:"session_id,omitempty" jsonschema:"only panes in this session id, such as $1"`
+	WindowID  string `json:"window_id,omitempty" jsonschema:"only panes in this window id, such as @1"`
 }
 
 type sessionCapabilityInput struct {
@@ -82,7 +93,8 @@ type showOptionCapabilityInput struct {
 }
 
 type showEnvironmentCapabilityInput struct {
-	Session string `json:"session,omitempty" jsonschema:"a session name; omit for the only session"`
+	Session   string `json:"session,omitempty" jsonschema:"a session name; omit for the only session"`
+	SessionID string `json:"session_id,omitempty" jsonschema:"a session id, such as $1; omit for the only session"`
 }
 
 type showHooksCapabilityInput struct {
@@ -159,9 +171,8 @@ type setPaneTitleCapabilityInput struct {
 }
 
 type waitForChannelCapabilityInput struct {
-	Channel    string  `json:"channel" jsonschema:"a server-wide tmux channel name"`
-	Timeout    float64 `json:"timeout,omitempty" jsonschema:"seconds to wait before giving up"`
-	DrainFirst bool    `json:"drain_first,omitempty" jsonschema:"consume a pending signal before waiting"`
+	Channel string  `json:"channel" jsonschema:"a server-wide tmux channel name"`
+	Timeout float64 `json:"timeout,omitempty" jsonschema:"seconds to wait before giving up"`
 }
 
 type setEnabledCapabilityInput struct {
@@ -217,19 +228,19 @@ type runShellCommandCapabilityInput struct {
 }
 
 type runShellCommandCapabilityOutput struct {
-	PaneID                  string   `json:"pane_id"`
-	ResolvedPaneIDs         []string `json:"resolved_pane_ids"`
-	ExitStatus              *int     `json:"exit_status,omitempty"`
-	TimedOut                bool     `json:"timed_out"`
+	PaneID                  string   `json:"paneId"`
+	ResolvedPaneIDs         []string `json:"resolvedPaneIds"`
+	ExitStatus              *int     `json:"exitStatus,omitempty"`
+	TimedOut                bool     `json:"timedOut"`
 	Running                 string   `json:"running,omitempty"`
 	Output                  []string `json:"output"`
-	OutputUnavailable       string   `json:"output_unavailable,omitempty"`
-	LinesMissed             bool     `json:"lines_missed,omitempty"`
+	OutputUnavailable       string   `json:"outputUnavailable,omitempty"`
+	LinesMissed             bool     `json:"linesMissed,omitempty"`
 	Truncated               bool     `json:"truncated,omitempty"`
-	TruncatedLines          int      `json:"truncated_lines,omitempty"`
-	TruncatedBytes          int      `json:"truncated_bytes,omitempty"`
-	EffectiveTimeoutSeconds int      `json:"effective_timeout_seconds,omitempty"`
-	TimeoutClamped          bool     `json:"timeout_clamped,omitempty"`
+	TruncatedLines          int      `json:"truncatedLines,omitempty"`
+	TruncatedBytes          int      `json:"truncatedBytes,omitempty"`
+	EffectiveTimeoutSeconds int      `json:"effectiveTimeoutSeconds,omitempty"`
+	TimeoutClamped          bool     `json:"timeoutClamped,omitempty"`
 }
 
 type sendKeysCapabilityInput struct {
@@ -240,8 +251,8 @@ type sendKeysCapabilityInput struct {
 }
 
 type sendKeysCapabilityOutput struct {
-	PaneID          string   `json:"pane_id"`
-	ResolvedPaneIDs []string `json:"resolved_pane_ids"`
+	PaneID          string   `json:"paneId"`
+	ResolvedPaneIDs []string `json:"resolvedPaneIds"`
 	Sent            int      `json:"sent"`
 }
 
@@ -258,8 +269,8 @@ type sendKeysBatchCapabilityInput struct {
 }
 
 type sendKeysBatchCapabilityResult struct {
-	PaneID          string   `json:"pane_id"`
-	ResolvedPaneIDs []string `json:"resolved_pane_ids"`
+	PaneID          string   `json:"paneId"`
+	ResolvedPaneIDs []string `json:"resolvedPaneIds"`
 	Sent            int      `json:"sent"`
 	Error           string   `json:"error,omitempty"`
 }
@@ -277,7 +288,7 @@ type pasteTextCapabilityInput struct {
 }
 
 type pasteTextCapabilityOutput struct {
-	PaneID string `json:"pane_id"`
+	PaneID string `json:"paneId"`
 	Bytes  int    `json:"bytes"`
 }
 
@@ -287,7 +298,7 @@ type setSynchronizePanesCapabilityInput struct {
 }
 
 type clearPaneScrollbackCapabilityOutput struct {
-	PaneID string `json:"pane_id"`
+	PaneID string `json:"paneId"`
 }
 
 type killPaneCapabilityInput struct {
@@ -307,15 +318,54 @@ type killSessionCapabilityInput struct {
 
 var tmuxVariableName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`)
 
-func (t *tools) catalogListSessions(ctx context.Context, request *sdk.CallToolRequest, _ emptyToolInput) (*sdk.CallToolResult, listSessionsOutput, error) {
-	return t.listSessions(ctx, request, listSessionsInput{})
+func (t *tools) catalogListSessions(ctx context.Context, _ *sdk.CallToolRequest, input listSessionsCapabilityInput) (*sdk.CallToolResult, listSessionsOutput, error) {
+	return t.listSessionsFiltered(ctx, listSessionsInput{Name: strings.TrimSpace(input.Name)}, true)
 }
 
 func (t *tools) catalogListWindows(ctx context.Context, request *sdk.CallToolRequest, input listWindowsCapabilityInput) (*sdk.CallToolResult, listWindowsOutput, error) {
-	return t.listWindows(ctx, request, listWindowsInput{SessionName: input.Session})
+	name := strings.TrimSpace(input.Session)
+	id := strings.TrimSpace(input.SessionID)
+	if name != "" && id != "" {
+		return nil, listWindowsOutput{}, errors.New("give session or session_id, not both")
+	}
+	if id != "" {
+		session, err := t.tmux(ctx).Session(ctx, tmux.SessionID(id))
+		if err != nil {
+			return nil, listWindowsOutput{}, notFound(err, "session", id, "list_sessions")
+		}
+		return t.listWindowsForSession(ctx, session)
+	}
+	return t.listWindows(ctx, request, listWindowsInput{SessionName: name})
 }
 
-func (t *tools) catalogListPanes(ctx context.Context, request *sdk.CallToolRequest, _ emptyToolInput) (*sdk.CallToolResult, listPanesOutput, error) {
+func (t *tools) catalogListPanes(ctx context.Context, request *sdk.CallToolRequest, input listPanesCapabilityInput) (*sdk.CallToolResult, listPanesOutput, error) {
+	sessionID := strings.TrimSpace(input.SessionID)
+	windowID := strings.TrimSpace(input.WindowID)
+	if sessionID != "" && windowID != "" {
+		return nil, listPanesOutput{Panes: []listedPane{}}, errors.New("give session_id or window_id, not both")
+	}
+	if windowID != "" {
+		window, err := t.tmux(ctx).Window(ctx, tmux.WindowID(windowID))
+		if err != nil {
+			return nil, listPanesOutput{Panes: []listedPane{}}, notFound(err, "window", windowID, "list_windows")
+		}
+		panes, err := window.SearchPanes(ctx, nil)
+		if err != nil {
+			return nil, listPanesOutput{Panes: []listedPane{}}, err
+		}
+		return t.listPanesFromSlice(ctx, panes, true, detailStandard, listPanesInput{})
+	}
+	if sessionID != "" {
+		session, err := t.tmux(ctx).Session(ctx, tmux.SessionID(sessionID))
+		if err != nil {
+			return nil, listPanesOutput{Panes: []listedPane{}}, notFound(err, "session", sessionID, "list_sessions")
+		}
+		panes, err := session.SearchPanes(ctx, nil)
+		if err != nil {
+			return nil, listPanesOutput{Panes: []listedPane{}}, err
+		}
+		return t.listPanesFromSlice(ctx, panes, true, detailStandard, listPanesInput{})
+	}
 	return t.listPanes(ctx, request, listPanesInput{})
 }
 
@@ -323,13 +373,12 @@ func (t *tools) catalogGetServerInfo(ctx context.Context, request *sdk.CallToolR
 	return t.getServerInfo(ctx, request, getServerInfoInput{})
 }
 
-func (t *tools) catalogGetSessionInfo(ctx context.Context, request *sdk.CallToolRequest, input sessionCapabilityInput) (*sdk.CallToolResult, getSessionInfoOutput, error) {
+func (t *tools) catalogGetSessionInfo(ctx context.Context, _ *sdk.CallToolRequest, input sessionCapabilityInput) (*sdk.CallToolResult, getSessionInfoOutput, error) {
 	session, err := t.tmux(ctx).Session(ctx, tmux.SessionID(input.SessionID))
 	if err != nil {
 		return nil, getSessionInfoOutput{}, notFound(err, "session", input.SessionID, "list_sessions")
 	}
-	name, _ := session.Formats().SessionName()
-	return t.getSessionInfo(ctx, request, getSessionInfoInput{SessionName: name})
+	return t.getSessionInfoFor(ctx, session)
 }
 
 func (t *tools) catalogGetWindowInfo(ctx context.Context, request *sdk.CallToolRequest, input windowCapabilityInput) (*sdk.CallToolResult, getWindowInfoOutput, error) {
@@ -411,11 +460,26 @@ func cornerBefore(position string, candidate, current paneGeometry) bool {
 	}
 }
 
-func (t *tools) catalogWaitForText(ctx context.Context, request *sdk.CallToolRequest, input waitForTextCapabilityInput) (*sdk.CallToolResult, waitForTextOutput, error) {
-	timeout := int(input.Timeout)
-	if input.Timeout > 0 && timeout == 0 {
-		timeout = 1
+func ceilingTimeoutSeconds(seconds float64) int {
+	if math.IsNaN(seconds) || seconds == 0 {
+		return 0
 	}
+	if seconds < 0 {
+		floored := math.Floor(seconds)
+		if math.IsInf(floored, -1) || floored <= float64(math.MinInt) {
+			return math.MinInt
+		}
+		return int(floored)
+	}
+	ceiled := math.Ceil(seconds)
+	if math.IsInf(ceiled, 1) || ceiled >= float64(math.MaxInt) {
+		return math.MaxInt
+	}
+	return int(ceiled)
+}
+
+func (t *tools) catalogWaitForText(ctx context.Context, request *sdk.CallToolRequest, input waitForTextCapabilityInput) (*sdk.CallToolResult, waitForTextOutput, error) {
+	timeout := ceilingTimeoutSeconds(input.Timeout)
 	return t.waitForText(ctx, request, waitForTextInput{
 		PaneID: input.PaneID, Patterns: input.Patterns, Stop: input.Stop,
 		Regex: input.Regex, Cursor: input.Cursor, TimeoutSeconds: timeout,
@@ -484,7 +548,19 @@ func optionTargetInput(ctx context.Context, t *tools, scope, target string) (sho
 }
 
 func (t *tools) catalogShowEnvironment(ctx context.Context, request *sdk.CallToolRequest, input showEnvironmentCapabilityInput) (*sdk.CallToolResult, showEnvironmentOutput, error) {
-	return t.showEnvironment(ctx, request, showEnvironmentInput{SessionName: input.Session})
+	name := strings.TrimSpace(input.Session)
+	id := strings.TrimSpace(input.SessionID)
+	if name != "" && id != "" {
+		return nil, showEnvironmentOutput{}, errors.New("give session or session_id, not both")
+	}
+	if id != "" {
+		session, err := t.tmux(ctx).Session(ctx, tmux.SessionID(id))
+		if err != nil {
+			return nil, showEnvironmentOutput{}, notFound(err, "session", id, "list_sessions")
+		}
+		return t.showEnvironmentFor(ctx, session, showEnvironmentInput{})
+	}
+	return t.showEnvironment(ctx, request, showEnvironmentInput{SessionName: name})
 }
 
 func (t *tools) catalogShowHooks(ctx context.Context, request *sdk.CallToolRequest, input showHooksCapabilityInput) (*sdk.CallToolResult, showHooksOutput, error) {
@@ -506,16 +582,12 @@ func (t *tools) catalogReadBatch(ctx context.Context, request *sdk.CallToolReque
 	return t.runReadBatch(ctx, request, batchInput{Calls: calls, OnError: input.OnError})
 }
 
-func (t *tools) catalogRenameSession(ctx context.Context, request *sdk.CallToolRequest, input renameSessionCapabilityInput) (*sdk.CallToolResult, renameSessionOutput, error) {
+func (t *tools) catalogRenameSession(ctx context.Context, _ *sdk.CallToolRequest, input renameSessionCapabilityInput) (*sdk.CallToolResult, renameSessionOutput, error) {
 	session, err := t.tmux(ctx).Session(ctx, tmux.SessionID(input.SessionID))
 	if err != nil {
-		return nil, renameSessionOutput{}, err
+		return nil, renameSessionOutput{}, notFound(err, "session", input.SessionID, "list_sessions")
 	}
-	name, _ := session.Formats().SessionName()
-	return t.renameSession(ctx, request, renameSessionInput{
-		SessionName: name,
-		Name:        literalizeTmuxFormat(input.NewName),
-	})
+	return t.renameSessionFor(ctx, session, literalizeTmuxFormat(input.NewName))
 }
 
 func (t *tools) catalogRenameWindow(ctx context.Context, request *sdk.CallToolRequest, input renameWindowCapabilityInput) (*sdk.CallToolResult, renameWindowOutput, error) {
@@ -545,15 +617,12 @@ func (t *tools) catalogResizePane(ctx context.Context, request *sdk.CallToolRequ
 	return t.resizePane(ctx, request, resizePaneInput{PaneID: input.PaneID, Width: input.Width, Height: input.Height})
 }
 
-func (t *tools) catalogMoveWindow(ctx context.Context, request *sdk.CallToolRequest, input moveWindowCapabilityInput) (*sdk.CallToolResult, moveWindowOutput, error) {
+func (t *tools) catalogMoveWindow(ctx context.Context, _ *sdk.CallToolRequest, input moveWindowCapabilityInput) (*sdk.CallToolResult, moveWindowOutput, error) {
 	session, err := t.tmux(ctx).Session(ctx, tmux.SessionID(input.SessionID))
 	if err != nil {
-		return nil, moveWindowOutput{}, err
+		return nil, moveWindowOutput{}, notFound(err, "session", input.SessionID, "list_sessions")
 	}
-	name, _ := session.Formats().SessionName()
-	return t.moveWindow(ctx, request, moveWindowInput{
-		WindowID: input.WindowID, SessionName: name, Index: input.Index,
-	})
+	return t.moveWindowTo(ctx, input.WindowID, session.ID(), input.Index)
 }
 
 func (t *tools) catalogSwapPane(ctx context.Context, request *sdk.CallToolRequest, input swapPaneCapabilityInput) (*sdk.CallToolResult, swapPaneOutput, error) {
@@ -579,12 +648,8 @@ func (t *tools) catalogSetPaneTitle(ctx context.Context, request *sdk.CallToolRe
 }
 
 func (t *tools) catalogWaitForChannel(ctx context.Context, request *sdk.CallToolRequest, input waitForChannelCapabilityInput) (*sdk.CallToolResult, waitForChannelOutput, error) {
-	timeout := int(input.Timeout)
-	if input.Timeout > 0 && timeout == 0 {
-		timeout = 1
-	}
 	return t.waitForChannel(ctx, request, waitForChannelInput{
-		Channel: input.Channel, TimeoutSeconds: timeout,
+		Channel: input.Channel, TimeoutSeconds: ceilingTimeoutSeconds(input.Timeout),
 	})
 }
 
@@ -636,14 +701,12 @@ func (t *tools) catalogCreateSession(ctx context.Context, request *sdk.CallToolR
 	})
 }
 
-func (t *tools) catalogCreateWindow(ctx context.Context, request *sdk.CallToolRequest, input createWindowCapabilityInput) (*sdk.CallToolResult, createWindowOutput, error) {
+func (t *tools) catalogCreateWindow(ctx context.Context, _ *sdk.CallToolRequest, input createWindowCapabilityInput) (*sdk.CallToolResult, createWindowOutput, error) {
 	session, err := t.tmux(ctx).Session(ctx, tmux.SessionID(input.SessionID))
 	if err != nil {
-		return nil, createWindowOutput{}, err
+		return nil, createWindowOutput{}, notFound(err, "session", input.SessionID, "list_sessions")
 	}
-	name, _ := session.Formats().SessionName()
-	return t.createWindow(ctx, request, createWindowInput{
-		SessionName:    name,
+	return t.createWindowInSession(ctx, session, createWindowInput{
 		Name:           literalizeTmuxFormat(input.WindowName),
 		StartDirectory: literalizeTmuxFormat(input.StartDirectory),
 		Attach:         input.Attach, Direction: input.Direction,
@@ -669,10 +732,7 @@ func literalizeTmuxFormat(value string) string {
 }
 
 func (t *tools) catalogRunShellCommand(ctx context.Context, request *sdk.CallToolRequest, input runShellCommandCapabilityInput) (*sdk.CallToolResult, runShellCommandCapabilityOutput, error) {
-	timeout := int(input.Timeout)
-	if input.Timeout > 0 && timeout == 0 {
-		timeout = 1
-	}
+	timeout := ceilingTimeoutSeconds(input.Timeout)
 	result, output, err := t.runCommand(ctx, request, runCommandInput{
 		PaneID: input.PaneID, Command: input.Command, TimeoutSeconds: timeout,
 		MaxLines: input.MaxLines, SuppressHistory: input.SuppressHistory,
@@ -821,8 +881,7 @@ func (t *tools) catalogKillWindow(ctx context.Context, request *sdk.CallToolRequ
 func (t *tools) catalogKillSession(ctx context.Context, request *sdk.CallToolRequest, input killSessionCapabilityInput) (*sdk.CallToolResult, killSessionOutput, error) {
 	session, err := t.tmux(ctx).Session(ctx, tmux.SessionID(input.SessionID))
 	if err != nil {
-		return nil, killSessionOutput{}, err
+		return nil, killSessionOutput{}, notFound(err, "session", input.SessionID, "list_sessions")
 	}
-	name, _ := session.Formats().SessionName()
-	return t.killSession(ctx, request, killSessionInput{SessionName: name, ConfirmSelf: input.ConfirmSelf})
+	return t.killSessionFor(ctx, request, session, input.ConfirmSelf)
 }

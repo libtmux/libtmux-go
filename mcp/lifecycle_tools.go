@@ -39,25 +39,34 @@ func (t *tools) killSession(
 	if err != nil {
 		return nil, killSessionOutput{}, err
 	}
+	return t.killSessionFor(ctx, request, session, input.ConfirmSelf)
+}
+
+func (t *tools) killSessionFor(
+	ctx context.Context,
+	request *mcp.CallToolRequest,
+	session tmux.Session,
+	confirmSelf bool,
+) (*mcp.CallToolResult, killSessionOutput, error) {
+	name, _ := session.Formats().SessionName()
 	holdsCaller := false
 	caller, inside, err := t.callerPaneOnThisServer(ctx)
 	if err != nil {
 		return nil, killSessionOutput{}, err
 	}
 	if inside {
-		name, _ := caller.Formats().SessionName()
-		holdsCaller = name == input.SessionName
+		holdsCaller = caller.SessionID() == session.ID()
 	}
-	if !input.ConfirmSelf {
+	if !confirmSelf {
 		if err := t.confirmCallerLoss(ctx, request, holdsCaller,
-			"session "+input.SessionName); err != nil {
+			"session "+name); err != nil {
 			return nil, killSessionOutput{}, err
 		}
 	}
 	if err := session.Kill(ctx); err != nil {
 		return nil, killSessionOutput{}, err
 	}
-	return nil, killSessionOutput{Killed: input.SessionName}, nil
+	return nil, killSessionOutput{Killed: name}, nil
 }
 
 type killWindowInput struct {
@@ -190,29 +199,20 @@ func (t *tools) respawnPane(
 	return nil, respawnPaneOutput{PaneID: respawned.ID().String()}, nil
 }
 
-type renameSessionInput struct {
-	SessionName string `json:"sessionName,omitempty" jsonschema:"the exact session to rename; empty uses the only session"`
-	Name        string `json:"name" jsonschema:"the new session name"`
-}
-
 type renameSessionOutput struct {
 	SessionID string `json:"sessionId"`
 	Name      string `json:"name"`
 }
 
-func (t *tools) renameSession(
+func (t *tools) renameSessionFor(
 	ctx context.Context,
-	_ *mcp.CallToolRequest,
-	input renameSessionInput,
+	session tmux.Session,
+	newName string,
 ) (*mcp.CallToolResult, renameSessionOutput, error) {
-	if strings.TrimSpace(input.Name) == "" {
+	if strings.TrimSpace(newName) == "" {
 		return nil, renameSessionOutput{}, errors.New("name is required")
 	}
-	session, err := t.resolveSession(ctx, input.SessionName)
-	if err != nil {
-		return nil, renameSessionOutput{}, err
-	}
-	renamed, err := session.Rename(ctx, input.Name)
+	renamed, err := session.Rename(ctx, newName)
 	if err != nil {
 		return nil, renameSessionOutput{}, err
 	}

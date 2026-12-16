@@ -62,7 +62,7 @@
 // secrets or untrusted content, while pane-input operations can execute with
 // the tmux user's authority. Each tool publishes its process reach, tmux
 // effects, output classes, input literalization, nested authority, and
-// conservative MCP annotations. The complete input-sink table stays internal.
+// derived MCP annotations. The complete input-sink table stays internal.
 //
 // Writes to the caller pane require MCP elicitation. A decline or a client
 // without elicitation fails the call. This prevents accidental writes to the
@@ -83,10 +83,10 @@
 // pattern work has fixed count, byte, and matching-work ceilings. Bounded
 // results report omitted data. capture_pane remains the direct screen read.
 //
-// Listing filters run against a materialized snapshot rather than tmux format
-// filters, which may execute shell commands through #(...). An unreachable
-// server is an empty topology for list tools; reads that require a live object
-// and all mutations return tmux failures.
+// ID-scoped list lookups query the target directly; remaining listing filters
+// run in Go rather than through tmux -f format filters, which may execute
+// shell commands through #(...). An unreachable server is an empty topology for
+// unfiltered list tools; ID-scoped reads and all mutations return tmux failures.
 //
 // # Tool discovery
 //

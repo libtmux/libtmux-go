@@ -69,10 +69,9 @@ func TestCapabilityManifestDefinesTheExactPublicSurface(t *testing.T) {
 		"tmux-metadata", "terminal-content", "process-environment", "configured-command",
 	)
 	wantCapabilityFields := []string{
-		"amplifiesFutureInput", "annotations", "description", "inputLiteralization",
-		"inputSchema", "mayExposeSecrets", "mayReturnUntrustedContent", "name",
-		"nestedAuthority", "outputClasses", "outputSchema", "processReach", "title",
-		"tmuxEffects", "toolset",
+		"amplifiesFutureInput", "inputLiteralization", "mayExposeSecrets",
+		"mayReturnUntrustedContent", "nestedAuthority", "outputClasses",
+		"processReach", "tmuxEffects", "toolset",
 	}
 
 	for _, tool := range tools {
@@ -87,11 +86,9 @@ func TestCapabilityManifestDefinesTheExactPublicSurface(t *testing.T) {
 		if got := sortedKeys(capability); !slices.Equal(got, wantCapabilityFields) {
 			t.Errorf("%s capability fields = %v, want %v", tool.Name, got, wantCapabilityFields)
 		}
-		for field, want := range map[string]any{
-			"name": tool.Name, "title": tool.Title, "description": tool.Description,
-		} {
-			if got := capability[field]; got != want {
-				t.Errorf("%s %s = %#v, want %#v", tool.Name, field, got, want)
+		for _, redundant := range []string{"name", "title", "description", "annotations", "inputSchema", "outputSchema"} {
+			if _, present := capability[redundant]; present {
+				t.Errorf("%s tools/list _meta redundantly duplicates %s", tool.Name, redundant)
 			}
 		}
 		toolset, _ := capability["toolset"].(string)
@@ -112,11 +109,6 @@ func TestCapabilityManifestDefinesTheExactPublicSurface(t *testing.T) {
 		amplifies, ok := capability["amplifiesFutureInput"].(bool)
 		if !ok || amplifies != (tool.Name == "set_synchronize_panes") {
 			t.Errorf("%s amplifiesFutureInput = %#v", tool.Name, capability["amplifiesFutureInput"])
-		}
-		for _, field := range []string{"annotations", "inputSchema", "outputSchema"} {
-			if capability[field] == nil {
-				t.Errorf("%s capability metadata omits %s", tool.Name, field)
-			}
 		}
 		if tool.Name == "set_synchronize_panes" &&
 			(!strings.Contains(tool.Description, "window synchronization default") ||
@@ -146,8 +138,18 @@ func TestCapabilityManifestDefinesTheExactPublicSurface(t *testing.T) {
 		}
 		destructive := tool.Annotations.DestructiveHint != nil && *tool.Annotations.DestructiveHint
 		openWorld := tool.Annotations.OpenWorldHint != nil && *tool.Annotations.OpenWorldHint
-		if tool.Annotations.ReadOnlyHint || !destructive || tool.Annotations.IdempotentHint || !openWorld {
-			t.Errorf("%s annotations are not the conservative whole-call defaults: %#v", tool.Name, tool.Annotations)
+		effects := stringValues(capability["tmuxEffects"])
+		wantReadOnly := toolset == string(toolsetInspect) && reach == string(processNone) && slices.Equal(effects, []string{"observe"})
+		wantDestructive := !wantReadOnly && (slices.Contains(effects, "delete") || reach != string(processNone))
+		wantIdempotent := wantReadOnly
+		wantOpenWorld := reach != string(processNone)
+		if tool.Annotations.ReadOnlyHint != wantReadOnly ||
+			destructive != wantDestructive ||
+			tool.Annotations.IdempotentHint != wantIdempotent ||
+			openWorld != wantOpenWorld {
+			t.Errorf("%s annotations = {readOnly:%t destructive:%t idempotent:%t openWorld:%t}, want {%t %t %t %t}",
+				tool.Name, tool.Annotations.ReadOnlyHint, destructive, tool.Annotations.IdempotentHint, openWorld,
+				wantReadOnly, wantDestructive, wantIdempotent, wantOpenWorld)
 		}
 		if !strings.HasPrefix(tool.Description, controlledOpener(toolset, reach, capability)) {
 			t.Errorf("%s description does not start with its controlled capability statement: %q", tool.Name, tool.Description)
@@ -842,8 +844,20 @@ func TestResourcesAreTheCapabilitiesAndTheSelectedReads(t *testing.T) {
 	}
 	for _, tool := range listed.Tools {
 		advertised, _ := tool.Meta[testCapabilityMetaKey].(map[string]any)
-		if !reflect.DeepEqual(advertised, rows[tool.Name]) {
-			t.Errorf("%s metadata/resource row drift:\nmeta=%#v\nresource=%#v", tool.Name, advertised, rows[tool.Name])
+		row := rows[tool.Name]
+		if row == nil {
+			t.Errorf("%s missing from tmux://capabilities", tool.Name)
+			continue
+		}
+		for key, value := range advertised {
+			if !reflect.DeepEqual(value, row[key]) {
+				t.Errorf("%s metadata/resource field %q drift:\nmeta=%#v\nresource=%#v", tool.Name, key, value, row[key])
+			}
+		}
+		for _, required := range []string{"name", "title", "description", "annotations", "inputSchema", "outputSchema"} {
+			if row[required] == nil {
+				t.Errorf("%s tmux://capabilities row omits %s", tool.Name, required)
+			}
 		}
 	}
 }
@@ -953,7 +967,7 @@ func TestCapabilityManifestDisclosesConfiguredInputMembership(t *testing.T) {
 		t.Fatal(err)
 	}
 	send := namedTool(t, tools, "send_keys")
-	if _, ok := schemaProperties(t, send.OutputSchema)["resolved_pane_ids"]; !ok {
+	if _, ok := schemaProperties(t, send.OutputSchema)["resolvedPaneIds"]; !ok {
 		t.Fatal("send_keys output does not disclose resolved synchronized pane targets")
 	}
 	batch := namedTool(t, tools, "send_keys_batch")
@@ -961,11 +975,11 @@ func TestCapabilityManifestDisclosesConfiguredInputMembership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(encoded), `"resolved_pane_ids"`) {
+	if !strings.Contains(string(encoded), `"resolvedPaneIds"`) {
 		t.Fatal("send_keys_batch rows do not disclose configured pane membership")
 	}
 	run := namedTool(t, tools, "run_shell_command")
-	if _, ok := schemaProperties(t, run.OutputSchema)["resolved_pane_ids"]; !ok {
+	if _, ok := schemaProperties(t, run.OutputSchema)["resolvedPaneIds"]; !ok {
 		t.Fatal("run_shell_command output does not disclose its configured singleton")
 	}
 	paste := namedTool(t, tools, "paste_text")

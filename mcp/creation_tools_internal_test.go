@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"errors"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -133,6 +134,64 @@ func TestCreateSessionReportsPartialIdentityAfterRefreshFailure(t *testing.T) {
 	}
 	if _, err := target.Session(ctx, tmux.SessionID(output.SessionID)); err != nil {
 		t.Fatalf("created session %s did not survive its setup failure: %v", output.SessionID, err)
+	}
+}
+
+func TestCreateSessionReportsPartialIdentityAfterPaneLookupFailure(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	target := tmuxtest.NewServerWithOptions(ctx, t, tmuxtest.ServerOptions{})
+	instance := mustInternalMCPServer(t, target)
+	paneFailure := errors.New("injected initial pane lookup failure")
+	instance.runtime.deps.resolveSessionActivePane = func(
+		context.Context, tmux.Session,
+	) (tmux.Pane, error) {
+		return tmux.Pane{}, paneFailure
+	}
+
+	result, output, err := instance.tools.createSession(
+		ctx, nil,
+		createSessionInput{Name: "partially-created-pane", Command: "sleep 300"},
+	)
+	if err != nil {
+		t.Fatalf("createSession() error = %v, want a classified tool failure", err)
+	}
+	if result == nil || !result.IsError {
+		t.Fatalf("createSession() result = %#v, want classified failure", result)
+	}
+	if output.SessionID == "" || output.SessionName != "partially-created-pane" {
+		t.Fatalf("createSession() output = %+v, want preserved session identity", output)
+	}
+	if output.WindowID != "" || output.PaneID != "" {
+		t.Fatalf("createSession() output = %+v, want empty windowId/paneId on lookup failure", output)
+	}
+	if !strings.Contains(callToolResultText(result), paneFailure.Error()) {
+		t.Fatalf("failure text = %q, want injected pane lookup failure", callToolResultText(result))
+	}
+	if _, err := target.Session(ctx, tmux.SessionID(output.SessionID)); err != nil {
+		t.Fatalf("created session %s did not survive pane lookup failure: %v", output.SessionID, err)
+	}
+}
+
+func TestCeilingTimeoutSeconds(t *testing.T) {
+	for _, tc := range []struct {
+		seconds float64
+		want    int
+	}{
+		{0, 0},
+		{-0.5, -1},
+		{-1e30, math.MinInt},
+		{math.Inf(-1), math.MinInt},
+		{0.1, 1},
+		{1.0, 1},
+		{1.5, 2},
+		{1e30, math.MaxInt},
+		{math.Inf(1), math.MaxInt},
+		{math.NaN(), 0},
+	} {
+		if got := ceilingTimeoutSeconds(tc.seconds); got != tc.want {
+			t.Errorf("ceilingTimeoutSeconds(%v) = %d, want %d", tc.seconds, got, tc.want)
+		}
 	}
 }
 

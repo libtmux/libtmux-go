@@ -255,8 +255,8 @@ func run(ctx context.Context, socketName string) (err error) {
 	// Bounded work is a separate workflow. run_shell_command waits with a fixed
 	// ceiling and returns a framed exit status and bounded output.
 	var ran struct {
-		ExitStatus *int     `json:"exit_status"`
-		TimedOut   bool     `json:"timed_out"`
+		ExitStatus *int     `json:"exitStatus"`
+		TimedOut   bool     `json:"timedOut"`
 		Output     []string `json:"output"`
 	}
 	if err := call(ctx, session, "run_shell_command", map[string]any{
@@ -422,7 +422,7 @@ var tracedReplies = map[string][]string{
 	"split_window":      {"paneId"},
 	"paste_text":        {"bytes"},
 	"wait_for_text":     {"outcome", "found", "matched"},
-	"run_shell_command": {"exit_status", "output", "timed_out"},
+	"run_shell_command": {"exitStatus", "output", "timedOut"},
 }
 
 func traceCall(name string, arguments, reply any) error {

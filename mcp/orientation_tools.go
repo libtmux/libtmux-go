@@ -81,10 +81,21 @@ func (t *tools) listPanes(
 	}
 
 	panes := snapshot.Panes()
+	return t.listPanesFromSlice(ctx, panes, running, detail, input)
+}
+
+func (t *tools) listPanesFromSlice(
+	ctx context.Context,
+	panes []tmux.Pane,
+	running bool,
+	detail string,
+	input listPanesInput,
+) (*mcp.CallToolResult, listPanesOutput, error) {
 	// Every pane in one snapshot belongs to the same server. An empty snapshot
 	// needs no process-tree query, preserving the absent-server result.
 	socket := t.socketPath(ctx)
 	caller := callerIdentity{}
+	var err error
 	if len(panes) > 0 {
 		caller, err = t.callerIdentityFor(ctx)
 		if err != nil {
@@ -213,6 +224,24 @@ func (t *tools) listWindows(
 	}, nil
 }
 
+func (t *tools) listWindowsForSession(
+	ctx context.Context,
+	session tmux.Session,
+) (*mcp.CallToolResult, listWindowsOutput, error) {
+	windows, err := session.SearchWindows(ctx, nil)
+	if err != nil {
+		return nil, listWindowsOutput{}, err
+	}
+	summaries := make([]windowSummary, 0, len(windows))
+	for _, window := range windows {
+		panes, _ := window.PaneCount()
+		summaries = append(summaries, summarizeWindow(window, panes))
+	}
+	return nil, listWindowsOutput{
+		Windows: summaries, Total: len(windows),
+	}, nil
+}
+
 func hasSessionNamed(sessions []tmux.Session, name string) bool {
 	return slices.ContainsFunc(sessions, func(session tmux.Session) bool {
 		actual, ok := session.Formats().SessionName()
@@ -232,10 +261,10 @@ type listSessionsOutput struct {
 	ServerNote string           `json:"serverNote,omitempty"`
 }
 
-func (t *tools) listSessions(
+func (t *tools) listSessionsFiltered(
 	ctx context.Context,
-	_ *mcp.CallToolRequest,
 	input listSessionsInput,
+	exactName bool,
 ) (*mcp.CallToolResult, listSessionsOutput, error) {
 	snapshot, running, err := t.orientationSnapshot(ctx)
 	if err != nil {
@@ -248,7 +277,9 @@ func (t *tools) listSessions(
 		windows, _ := session.Windows()
 		summary := summarizeSession(session, len(windows), own.attachedIn(session.ID()))
 		switch {
-		case input.Name != "" && !containsFold(summary.Name, input.Name):
+		case input.Name != "" && exactName && summary.Name != input.Name:
+			continue
+		case input.Name != "" && !exactName && !containsFold(summary.Name, input.Name):
 			continue
 		case input.Attached != nil && (summary.Attached > 0) != *input.Attached:
 			continue

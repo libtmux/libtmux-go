@@ -379,10 +379,6 @@ func (t *tools) getWindowInfo(
 	}, nil
 }
 
-type getSessionInfoInput struct {
-	SessionName string `json:"sessionName,omitempty" jsonschema:"the exact session name; empty uses the only session"`
-}
-
 type getSessionInfoOutput struct {
 	Session        sessionSummary  `json:"session"`
 	Path           string          `json:"path"`
@@ -391,15 +387,10 @@ type getSessionInfoOutput struct {
 	Windows        []windowSummary `json:"windows"`
 }
 
-func (t *tools) getSessionInfo(
+func (t *tools) getSessionInfoFor(
 	ctx context.Context,
-	_ *mcp.CallToolRequest,
-	input getSessionInfoInput,
+	session tmux.Session,
 ) (*mcp.CallToolResult, getSessionInfoOutput, error) {
-	session, err := t.resolveSession(ctx, input.SessionName)
-	if err != nil {
-		return nil, getSessionInfoOutput{}, err
-	}
 	windows, err := session.SearchWindows(ctx, nil)
 	if err != nil {
 		return nil, getSessionInfoOutput{}, err
@@ -420,11 +411,8 @@ func (t *tools) getSessionInfo(
 	}
 	output.ActiveWindowID = active.ID().String()
 	for _, window := range windows {
-		panes, err := window.SearchPanes(ctx, nil)
-		if err != nil {
-			return nil, getSessionInfoOutput{}, err
-		}
-		output.Windows = append(output.Windows, summarizeWindow(window, len(panes)))
+		panes, _ := window.PaneCount()
+		output.Windows = append(output.Windows, summarizeWindow(window, panes))
 	}
 	slices.SortFunc(output.Windows, func(a, b windowSummary) int {
 		return cmp.Compare(a.Index, b.Index)

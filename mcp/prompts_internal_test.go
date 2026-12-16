@@ -45,7 +45,7 @@ func TestPromptsFollowTheStartupSelection(t *testing.T) {
 			"build_dev_workspace", "diagnose_failing_pane", "interrupt_gracefully", "run_and_wait",
 		}},
 		{"inspect", []string{"diagnose_failing_pane"}},
-		{"execute", []string{"run_and_wait"}},
+		{"execute", []string{"build_dev_workspace", "run_and_wait"}},
 		{"", []string{}},
 	} {
 		t.Run(test.toolsets, func(t *testing.T) {
