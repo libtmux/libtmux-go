@@ -139,7 +139,10 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 	// docs:end
 
 	// docs:run-input given:ctx context.Context; session tmux.Session
-	terminal, err := session.StartProgram(ctx, "cat", nil, tmux.RunOptions{})
+	reader := `while IFS= read -r line; do printf '%s\n' "$line"; done`
+	terminal, err := session.StartProgram(
+		ctx, "sh", []string{"-c", reader}, tmux.RunOptions{},
+	)
 	if err != nil {
 		return err
 	}
