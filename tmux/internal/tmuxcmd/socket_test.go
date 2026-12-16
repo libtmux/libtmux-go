@@ -1,10 +1,12 @@
 package tmuxcmd
 
 import (
+	"errors"
 	"io"
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -132,6 +134,51 @@ func TestPinSocketUsesItsPeerWhenTemporaryRootIsUnavailable(t *testing.T) {
 	connection, err := net.DialTimeout("unix", alias, time.Second)
 	if err != nil {
 		t.Fatalf("pinned peer socket is unreachable: %v", err)
+	}
+	_ = connection.Close()
+}
+
+func TestPinSocketHandlesLongPeerPathWhenTempDirUnavailable(t *testing.T) {
+	root := socketTestDirectory(t)
+	// Keep the socket itself valid (<= 103 bytes) while forcing the peer
+	// temp-carrier alias (<peer>/.lc-XXXXXXXX/s) past maxControlSocketPathBytes.
+	padding := 96 - len(root) - 2
+	if padding < 1 {
+		t.Fatal("temporary root leaves no room for a native Unix socket")
+	}
+	directory := filepath.Join(root, strings.Repeat("x", padding))
+	if err := os.Mkdir(directory, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(directory, "s")
+	listener, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatalf("valid native socket: %v", err)
+	}
+	defer func() { _ = listener.Close() }()
+
+	t.Setenv("TMPDIR", filepath.Join(root, "missing"))
+	alias, release, err := PinSocket(path)
+	if runtime.GOOS != "linux" {
+		if !errors.Is(err, ErrSocketPinUnsupported) {
+			t.Fatalf("PinSocket() error = %v, want ErrSocketPinUnsupported", err)
+		}
+		return
+	}
+	if err != nil {
+		t.Fatalf("PinSocket() on linux error = %v", err)
+	}
+	defer func() {
+		if releaseErr := release(); releaseErr != nil {
+			t.Fatalf("release() error = %v", releaseErr)
+		}
+	}()
+	if !strings.HasPrefix(alias, "/proc/") {
+		t.Fatalf("alias = %q, want /proc/<pid>/fd/<fd>", alias)
+	}
+	connection, err := net.DialTimeout("unix", alias, time.Second)
+	if err != nil {
+		t.Fatalf("dial pinned /proc socket: %v", err)
 	}
 	_ = connection.Close()
 }

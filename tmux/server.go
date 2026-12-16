@@ -274,6 +274,13 @@ func (s Server) ProcessEnvironment() []string {
 	return slices.Clone(s.state.config.configuredProcessEnvironment)
 }
 
+func (s Server) effectiveProcessEnvironment() []string {
+	if s.state == nil {
+		return nil
+	}
+	return s.state.config.processEnvironment
+}
+
 // Executable returns the absolute tmux executable path resolved when the
 // server was constructed. An invalid server returns an empty string.
 func (s Server) Executable() string {

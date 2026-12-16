@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/internal/tmuxcmd"
 )
 
 func TestRunCommandUsesCallerContext(t *testing.T) {
@@ -362,5 +363,30 @@ func TestConfiguredTestTmuxPrecedenceAndBlankValues(t *testing.T) {
 				t.Errorf("configuredTestTmux() = (%q, %t), want (%q, %t)", got, ok, test.want, test.wantOK)
 			}
 		})
+	}
+}
+
+func TestResolveHarnessShellFallsBackToPath(t *testing.T) {
+	t.Parallel()
+
+	binDir := t.TempDir()
+	customShell := filepath.Join(binDir, "sh")
+	if err := os.WriteFile(customShell, []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	got := tmuxcmd.ResolveShell([]string{"PATH=" + binDir}, func(string) (os.FileInfo, error) {
+		return nil, os.ErrNotExist
+	})
+	if got != customShell {
+		t.Fatalf("resolveHarnessShell() = %q, want %q", got, customShell)
+	}
+	config := fixedShellConfigFor(got)
+	if !strings.Contains(config, "set -g default-shell "+tmuxDoubleQuote(customShell)) ||
+		!strings.Contains(config, `PS1='tmuxtest\$ '`) {
+		t.Fatalf("fixedShellConfigFor(%q) = %q", got, config)
+	}
+	if exact := fixedShellConfigFor("/bin/sh"); exact != fixedShellConfig {
+		t.Fatalf("fixedShellConfigFor(/bin/sh) = %q, want exact fixedShellConfig", exact)
 	}
 }

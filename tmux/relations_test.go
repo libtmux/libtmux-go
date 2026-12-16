@@ -3,8 +3,10 @@ package tmux
 import (
 	"context"
 	"errors"
+	"runtime"
 	"slices"
 	"testing"
+	"weak"
 )
 
 func TestSnapshotActiveRelationsAndLinkedSessions(t *testing.T) {
@@ -606,5 +608,147 @@ func TestScopedResolversDoNotReportIncompleteRelationsAsComplete(t *testing.T) {
 	}
 	if linked, ok := activeWin.LinkedSessions(); ok || linked != nil {
 		t.Fatalf("session-scoped activeWin.LinkedSessions() = (%#v, %t), want (nil, false)", linked, ok)
+	}
+}
+
+func buildWithoutSnapshotRecords(t *testing.T) (Session, Window, Pane, Client, weak.Pointer[snapshotState]) {
+	t.Helper()
+
+	version := mustParseVersion(t, "3.7")
+	sessionRow := snapshotValues(t, version, "session_id", "$1", "session_name", "work")
+	windowRow := snapshotValues(t, version,
+		"session_id", "$1", "session_name", "work",
+		"window_id", "@2", "window_index", "1", "window_name", "editor",
+	)
+	paneRow := snapshotValues(t, version,
+		"session_id", "$1", "window_id", "@2", "window_index", "1",
+		"pane_id", "%3", "pane_index", "0", "pane_title", "shell",
+	)
+	clientRow := snapshotValues(t, version,
+		"client_name", "/dev/pts/9", "client_session", "work",
+		"session_id", "$1", "window_id", "@2", "window_index", "1", "pane_id", "%3",
+	)
+
+	snapshot, err := newSnapshot(Server{}, version, snapshotRecords{
+		sessions: []formatValues{sessionRow},
+		windows:  []formatValues{windowRow},
+		panes:    []formatValues{paneRow},
+		clients:  []formatValues{clientRow},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := snapshot.SessionByID(SessionID("$1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	window, err := snapshot.WindowByID(WindowID("@2"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pane, err := snapshot.PaneByID(PaneID("%3"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := snapshot.ClientByName(ClientName("/dev/pts/9"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, ok := session.Windows(); !ok {
+		t.Fatal("original session.Windows() = false, want true before WithoutSnapshot")
+	}
+	if _, ok := window.Panes(); !ok {
+		t.Fatal("original window.Panes() = false, want true before WithoutSnapshot")
+	}
+	if _, ok := pane.Window(); !ok {
+		t.Fatal("original pane.Window() = false, want true before WithoutSnapshot")
+	}
+	if _, ok := client.AttachedPane(); !ok {
+		t.Fatal("original client.AttachedPane() = false, want true before WithoutSnapshot")
+	}
+
+	ptr := weak.Make(snapshot.state)
+	detachedSession := session.WithoutSnapshot()
+	detachedWindow := window.WithoutSnapshot()
+	detachedPane := pane.WithoutSnapshot()
+	detachedClient := client.WithoutSnapshot()
+
+	// Original handles must stay unchanged when creating detached copies.
+	if _, ok := session.Windows(); !ok {
+		t.Fatal("session.WithoutSnapshot() mutated receiver")
+	}
+	return detachedSession, detachedWindow, detachedPane, detachedClient, ptr
+}
+
+func TestRecordWithoutSnapshotDropsSnapshotAndPreservesValue(t *testing.T) {
+	t.Parallel()
+
+	detachedSession, detachedWindow, detachedPane, detachedClient, ptr := buildWithoutSnapshotRecords(t)
+
+	for range 4 {
+		runtime.GC()
+		if ptr.Value() == nil {
+			break
+		}
+	}
+	if ptr.Value() != nil {
+		t.Fatal("detached records retained parent snapshotState across GC")
+	}
+
+	if detachedSession.ID() != "$1" {
+		t.Fatalf("detachedSession.ID() = %q, want $1", detachedSession.ID())
+	}
+	if name, ok := detachedSession.Name(); !ok || name != "work" {
+		t.Fatalf("detachedSession.Name() = (%q, %t), want (work, true)", name, ok)
+	}
+	if _, ok := detachedSession.Windows(); ok {
+		t.Fatal("detachedSession.Windows() = true, want false")
+	}
+	if _, ok := detachedSession.Panes(); ok {
+		t.Fatal("detachedSession.Panes() = true, want false")
+	}
+
+	if detachedWindow.ID() != "@2" || detachedWindow.SessionID() != "$1" || detachedWindow.Index() != 1 {
+		t.Fatalf("detachedWindow identity = (%q, %q, %d), want (@2, $1, 1)",
+			detachedWindow.ID(), detachedWindow.SessionID(), detachedWindow.Index())
+	}
+	if name, ok := detachedWindow.Name(); !ok || name != "editor" {
+		t.Fatalf("detachedWindow.Name() = (%q, %t), want (editor, true)", name, ok)
+	}
+	if _, ok := detachedWindow.Session(); ok {
+		t.Fatal("detachedWindow.Session() = true, want false")
+	}
+	if _, ok := detachedWindow.Panes(); ok {
+		t.Fatal("detachedWindow.Panes() = true, want false")
+	}
+	if _, ok := detachedWindow.LinkedSessions(); ok {
+		t.Fatal("detachedWindow.LinkedSessions() = true, want false")
+	}
+
+	if detachedPane.ID() != "%3" || detachedPane.WindowID() != "@2" || detachedPane.SessionID() != "$1" {
+		t.Fatalf("detachedPane identity = (%q, %q, %q)", detachedPane.ID(), detachedPane.WindowID(), detachedPane.SessionID())
+	}
+	if title, ok := detachedPane.Title(); !ok || title != "shell" {
+		t.Fatalf("detachedPane.Title() = (%q, %t), want (shell, true)", title, ok)
+	}
+	if _, ok := detachedPane.Session(); ok {
+		t.Fatal("detachedPane.Session() = true, want false")
+	}
+	if _, ok := detachedPane.Window(); ok {
+		t.Fatal("detachedPane.Window() = true, want false")
+	}
+
+	if detachedClient.Name() != "/dev/pts/9" {
+		t.Fatalf("detachedClient.Name() = %q, want /dev/pts/9", detachedClient.Name())
+	}
+	if _, ok := detachedClient.AttachedSession(); ok {
+		t.Fatal("detachedClient.AttachedSession() = true, want false")
+	}
+	if _, ok := detachedClient.AttachedWindow(); ok {
+		t.Fatal("detachedClient.AttachedWindow() = true, want false")
+	}
+	if _, ok := detachedClient.AttachedPane(); ok {
+		t.Fatal("detachedClient.AttachedPane() = true, want false")
 	}
 }

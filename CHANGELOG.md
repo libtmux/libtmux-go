@@ -95,9 +95,20 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - `Running.StreamTo` now gates its destination writer on teardown so a canceled
   stream stops issuing writes and waits for an active non-stalled write before
   returning.
+- `Session.WithoutSnapshot`, `Window.WithoutSnapshot`, `Pane.WithoutSnapshot`,
+  and `Client.WithoutSnapshot` return zero-I/O copies detached from their parent
+  snapshot so sibling snapshot records can be garbage collected.
+- `Server.PinDaemon` now classifies unsupported socket pinning under
+  `ErrSocketPinUnsupported` and falls back on Linux to an `O_PATH` `/proc` file
+  descriptor when hard-linking is unavailable or exceeds the Unix socket path
+  limit.
+- `Session.StartProgram` now falls back to `sh` resolved from `PATH` when
+  `/bin/sh` is unavailable.
 
 ### tmux/tmuxtest
 
+- `tmuxtest` now falls back to `sh` resolved from `PATH` when `/bin/sh` is
+  unavailable under `FixedShell`.
 - `TypeAndWait` handles commands ending in a semicolon or shell comment. It
   waits for the completion marker after control returns to the shell. (#243)
 - `WaitForScreen` reports the last known pane screen after a canceled wait. If

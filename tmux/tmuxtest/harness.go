@@ -98,6 +98,7 @@ import (
 
 	"github.com/libtmux/libtmux-go/tmux"
 	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
+	"github.com/libtmux/libtmux-go/tmux/internal/tmuxcmd"
 )
 
 // ServerOptions configures a harness-owned [tmux.Server]. All inputs are copied
@@ -144,6 +145,24 @@ func RequireVersion(ctx context.Context, t testing.TB, server tmux.Server, minim
 
 // ShellPrompt is the prompt drawn when [ServerOptions.FixedShell] is enabled.
 const ShellPrompt = "tmuxtest$ "
+
+func fixedShellConfigFor(shell string) string {
+	if shell == "" || shell == "/bin/sh" {
+		return fixedShellConfig
+	}
+	innerShell := shellSingleQuote(shell)
+	return "set -g default-shell " + tmuxDoubleQuote(shell) + "\n" +
+		"set -g default-command " + tmuxDoubleQuote("ENV= PS1="+shellSingleQuote(ShellPrompt)+" "+innerShell+" -i") + "\n"
+}
+
+func tmuxDoubleQuote(value string) string {
+	replacer := strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`)
+	return `"` + replacer.Replace(value) + `"`
+}
+
+func shellSingleQuote(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
+}
 
 const (
 	// An empty private config still prevents tmux from loading user configuration.
@@ -459,13 +478,17 @@ func newServerWithOptions(
 		t.Fatal(harnessFailure("create server directory", err))
 	}
 	socketPath := filepath.Join(tempDir, "s")
+	processEnvironment := options.ProcessEnvironment
+	if processEnvironment == nil {
+		processEnvironment = os.Environ()
+	}
 	configFile := ""
 	if exactConfig {
 		configFile = filepath.Join(tempDir, "tmux.conf")
 		config := make([]byte, 0, len(harnessIsolationConfig)+len(options.Config))
 		config = append(config, harnessIsolationConfig...)
 		if options.FixedShell {
-			config = append(config, fixedShellConfig...)
+			config = append(config, fixedShellConfigFor(tmuxcmd.ResolveShell(processEnvironment, nil))...)
 		}
 		config = append(config, options.Config...)
 		if err := os.WriteFile(configFile, config, 0o600); err != nil {
@@ -478,10 +501,6 @@ func newServerWithOptions(
 		t.Fatal(harnessFailure("validate socket path", errInvalidHarnessState))
 	}
 
-	processEnvironment := options.ProcessEnvironment
-	if processEnvironment == nil {
-		processEnvironment = os.Environ()
-	}
 	server, err := tmux.NewServer(tmux.ServerOptions{
 		Binary:             binary,
 		SocketPath:         socketPath,
