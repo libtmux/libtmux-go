@@ -611,7 +611,7 @@ func TestScopedResolversDoNotReportIncompleteRelationsAsComplete(t *testing.T) {
 	}
 }
 
-func buildDetachedRecords(t *testing.T) (Session, Window, Pane, Client, weak.Pointer[snapshotState]) {
+func buildWithoutSnapshotRecords(t *testing.T) (Session, Window, Pane, Client, weak.Pointer[snapshotState]) {
 	t.Helper()
 
 	version := mustParseVersion(t, "3.7")
@@ -656,35 +656,35 @@ func buildDetachedRecords(t *testing.T) (Session, Window, Pane, Client, weak.Poi
 	}
 
 	if _, ok := session.Windows(); !ok {
-		t.Fatal("original session.Windows() = false, want true before Detach")
+		t.Fatal("original session.Windows() = false, want true before WithoutSnapshot")
 	}
 	if _, ok := window.Panes(); !ok {
-		t.Fatal("original window.Panes() = false, want true before Detach")
+		t.Fatal("original window.Panes() = false, want true before WithoutSnapshot")
 	}
 	if _, ok := pane.Window(); !ok {
-		t.Fatal("original pane.Window() = false, want true before Detach")
+		t.Fatal("original pane.Window() = false, want true before WithoutSnapshot")
 	}
 	if _, ok := client.AttachedPane(); !ok {
-		t.Fatal("original client.AttachedPane() = false, want true before Detach")
+		t.Fatal("original client.AttachedPane() = false, want true before WithoutSnapshot")
 	}
 
 	ptr := weak.Make(snapshot.state)
-	detachedSession := session.Detach()
-	detachedWindow := window.Detach()
-	detachedPane := pane.Detach()
-	detachedClient := client.Detach()
+	detachedSession := session.WithoutSnapshot()
+	detachedWindow := window.WithoutSnapshot()
+	detachedPane := pane.WithoutSnapshot()
+	detachedClient := client.WithoutSnapshot()
 
 	// Original handles must stay unchanged when creating detached copies.
 	if _, ok := session.Windows(); !ok {
-		t.Fatal("session.Detach() mutated receiver")
+		t.Fatal("session.WithoutSnapshot() mutated receiver")
 	}
 	return detachedSession, detachedWindow, detachedPane, detachedClient, ptr
 }
 
-func TestRecordDetachDropsSnapshotAndPreservesValue(t *testing.T) {
+func TestRecordWithoutSnapshotDropsSnapshotAndPreservesValue(t *testing.T) {
 	t.Parallel()
 
-	detachedSession, detachedWindow, detachedPane, detachedClient, ptr := buildDetachedRecords(t)
+	detachedSession, detachedWindow, detachedPane, detachedClient, ptr := buildWithoutSnapshotRecords(t)
 
 	for range 4 {
 		runtime.GC()

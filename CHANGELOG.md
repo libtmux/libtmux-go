@@ -95,9 +95,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - `Running.StreamTo` now gates its destination writer on teardown so a canceled
   stream stops issuing writes and waits for an active non-stalled write before
   returning.
-- `Session.Detach`, `Window.Detach`, `Pane.Detach`, and `Client.Detach` now
-  return zero-I/O copies detached from their parent snapshot so sibling snapshot
-  records can be garbage collected.
+- `Session.WithoutSnapshot`, `Window.WithoutSnapshot`, `Pane.WithoutSnapshot`,
+  and `Client.WithoutSnapshot` return zero-I/O copies detached from their parent
+  snapshot so sibling snapshot records can be garbage collected.
 - `Server.PinDaemon` now classifies unsupported socket pinning under
   `ErrSocketPinUnsupported` and falls back on Linux to an `O_PATH` `/proc` file
   descriptor when hard-linking is unavailable or exceeds the Unix socket path
