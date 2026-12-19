@@ -219,6 +219,13 @@ goes in the root file. The modules are tagged together, so a release heading
 names the tags of its release, and a release with nothing for a module says
 ``No entries for `workspace`.`` under it.
 
+A final release entry explains the complete net user-facing delta since the
+previous final release, excluding prereleases (`alpha`, `beta`, `rc`). Fold
+intervening prerelease changes under the final release heading, remove
+superseded prerelease headings, drop prerelease-only churn, and never write a
+promotion stub. See
+[`libtmux/.github` `WRITING.md`](https://github.com/libtmux/.github/blob/main/WRITING.md#changelog-and-release-notes).
+
 ## Release notes
 
 Release notes brief an upgrader; they do not repeat the ledger. Lead with the
