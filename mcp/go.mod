@@ -7,7 +7,7 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.9.0
 )
 
-require github.com/google/jsonschema-go v0.4.3
+require github.com/google/jsonschema-go v0.4.4
 
 require (
 	github.com/segmentio/asm v1.2.1 // indirect
