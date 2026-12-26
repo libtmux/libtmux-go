@@ -67,7 +67,7 @@ jobs:
         || github.event_name == 'workflow_dispatch' && format('docs-build-dispatch-{0}', github.run_id)
         || format('docs-build-tag-{0}', github.ref) }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v')) }}
-    uses: libtmux/docs/.github/workflows/port-docs.yml@950361e9f3b33e56b2d4e884baa48fff6b56d8cc
+    uses: libtmux/docs/.github/workflows/port-docs.yml@a96881d4b82d9fd24ebb8c6131504ef87784903a
     with:
       port: go
       source-ref: ${{ inputs.source-ref }}
@@ -93,7 +93,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: libtmux/docs/.github/workflows/reusable-deploy.yml@950361e9f3b33e56b2d4e884baa48fff6b56d8cc
+    uses: libtmux/docs/.github/workflows/reusable-deploy.yml@a96881d4b82d9fd24ebb8c6131504ef87784903a
     with:
       # Unprefixed by locale: reusable-deploy prepends <locale>/ itself when
       # `port` is set, so this becomes en/go/<version>.
