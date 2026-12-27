@@ -15,7 +15,7 @@ The library. A typed, context-aware tmux API with no third-party Go
 dependencies. tmux is required at runtime.
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/libtmux/libtmux-go/tmux.svg)](https://pkg.go.dev/github.com/libtmux/libtmux-go/tmux)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/go/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/go/)
 
 </div>
 
@@ -685,7 +685,7 @@ Sessions, windows, panes, options, hooks, formats, filters, snapshots and
 plans, with nothing outside the standard library.
 
 Reference: [pkg.go.dev](https://pkg.go.dev/github.com/libtmux/libtmux-go/tmux),
-[libtmux.org](https://libtmux.org/en/go/latest/reference/). Changelog:
+[libtmux.org](https://libtmux.org/go/reference/). Changelog:
 [`CHANGELOG.md`](../CHANGELOG.md).
 
 [`Session.RunProgram`][tmux-session-runprogram] runs an executable and literal
@@ -736,7 +736,7 @@ Helpers that find records in a slice or an `iter.Seq`, whether your own or the
 ones `tmux` returns.
 
 Reference: [pkg.go.dev](https://pkg.go.dev/github.com/libtmux/libtmux-go/tmuxq),
-[libtmux.org](https://libtmux.org/en/go/latest/reference/). Changelog:
+[libtmux.org](https://libtmux.org/go/reference/). Changelog:
 [`CHANGELOG.md`](../CHANGELOG.md).
 
 [`tmuxq.Where`][tmuxq-where] keeps what a function accepts, and
@@ -771,7 +771,7 @@ Runs your program in a real pane and lets a test assert on what it drew. What
 it starts ends with the test.
 
 Reference: [pkg.go.dev](https://pkg.go.dev/github.com/libtmux/libtmux-go/tmux/tmuxtest),
-[libtmux.org](https://libtmux.org/en/go/latest/reference/). Changelog:
+[libtmux.org](https://libtmux.org/go/reference/). Changelog:
 [`CHANGELOG.md`](../CHANGELOG.md).
 
 [`tmuxtest.NewServer`][tmuxtest-newserver] gives a test of tmux itself a server
@@ -803,8 +803,8 @@ Loads tmuxp-style YAML workspace files and builds them in tmux, from Go or with
 the `tmux-workspace` command.
 
 Reference: [pkg.go.dev](https://pkg.go.dev/github.com/libtmux/libtmux-go/workspace),
-[libtmux.org](https://libtmux.org/en/go/latest/workspace/reference/),
-[command reference](https://libtmux.org/en/go/latest/workspace/cli/). Changelog:
+[libtmux.org](https://libtmux.org/go/workspace/reference/),
+[command reference](https://libtmux.org/go/workspace/cli/). Changelog:
 [`workspace/CHANGELOG.md`](../workspace/CHANGELOG.md).
 
 Install the command:
@@ -829,8 +829,8 @@ Serves one tmux server to Model Context Protocol clients, as the
 [`libtmux-mcp`][libtmux-mcp-command] command or from a program of your own.
 
 Reference: [pkg.go.dev](https://pkg.go.dev/github.com/libtmux/libtmux-go/mcp),
-[libtmux.org](https://libtmux.org/en/go/latest/mcp/reference/),
-[tool reference](https://libtmux.org/en/go/latest/mcp/tools/). Changelog:
+[libtmux.org](https://libtmux.org/go/mcp/reference/),
+[tool reference](https://libtmux.org/go/mcp/tools/). Changelog:
 [`mcp/CHANGELOG.md`](../mcp/CHANGELOG.md).
 
 Install the command:
@@ -887,7 +887,7 @@ $ go doc github.com/libtmux/libtmux-go/tmux
 
 | | |
 | --- | --- |
-| [Reference](https://libtmux.org/en/go/latest/reference/) | Every exported identifier, method, and field, one page each |
+| [Reference](https://libtmux.org/go/reference/) | Every exported identifier, method, and field, one page each |
 | [`docs/contracts.md`](docs/contracts.md) | What the library promises: the tmux version check |
 | [`docs/reads-and-relations.md`](docs/reads-and-relations.md) | Command costs and relation availability contracts |
 | [`tmuxtest/`](tmuxtest/) | A real tmux server for your tests |
@@ -900,44 +900,44 @@ $ go doc github.com/libtmux/libtmux-go/tmux
 
 [contract-version]: docs/contracts.md#the-tmux-version-check
 [libtmux-mcp-command]: https://pkg.go.dev/github.com/libtmux/libtmux-go/mcp/cmd/libtmux-mcp
-[tmux-commandresult-exitcode]: https://libtmux.org/en/go/latest/reference/tmux-commandresult-exitcode/
-[tmux-errnotfound]: https://libtmux.org/en/go/latest/reference/tmux-errnotfound/
-[tmux-errversiontoolow]: https://libtmux.org/en/go/latest/reference/tmux-errversiontoolow/
-[tmux-newserver]: https://libtmux.org/en/go/latest/reference/tmux-newserver/
+[tmux-commandresult-exitcode]: https://libtmux.org/go/reference/tmux-commandresult-exitcode/
+[tmux-errnotfound]: https://libtmux.org/go/reference/tmux-errnotfound/
+[tmux-errversiontoolow]: https://libtmux.org/go/reference/tmux-errversiontoolow/
+[tmux-newserver]: https://libtmux.org/go/reference/tmux-newserver/
 [tmux-package]: https://pkg.go.dev/github.com/libtmux/libtmux-go/tmux
-[tmux-pane-capture]: https://libtmux.org/en/go/latest/reference/tmux-pane-capture/
-[tmux-pane-kill]: https://libtmux.org/en/go/latest/reference/tmux-pane-kill/
-[tmux-pane-waitfortext]: https://libtmux.org/en/go/latest/reference/tmux-pane-waitfortext/
-[tmux-pane]: https://libtmux.org/en/go/latest/reference/tmux-pane/
-[tmux-paneendederror]: https://libtmux.org/en/go/latest/reference/tmux-paneendederror/
-[tmux-paneobservation-waitfor]: https://libtmux.org/en/go/latest/reference/tmux-paneobservation-waitfor/
-[tmux-server-cmd]: https://libtmux.org/en/go/latest/reference/tmux-server-cmd/
-[tmux-server-snapshot]: https://libtmux.org/en/go/latest/reference/tmux-server-snapshot/
-[tmux-server]: https://libtmux.org/en/go/latest/reference/tmux-server/
-[tmux-serveroptions-configfile]: https://libtmux.org/en/go/latest/reference/tmux-serveroptions-configfile/
-[tmux-serveroptions-socketname]: https://libtmux.org/en/go/latest/reference/tmux-serveroptions-socketname/
-[tmux-serveroptions-socketpath]: https://libtmux.org/en/go/latest/reference/tmux-serveroptions-socketpath/
-[tmux-session-newwindow]: https://libtmux.org/en/go/latest/reference/tmux-session-newwindow/
-[tmux-session-options]: https://libtmux.org/en/go/latest/reference/tmux-session-options/
-[tmux-session-rawoption]: https://libtmux.org/en/go/latest/reference/tmux-session-rawoption/
-[tmux-session-refresh]: https://libtmux.org/en/go/latest/reference/tmux-session-refresh/
-[tmux-session-rename]: https://libtmux.org/en/go/latest/reference/tmux-session-rename/
-[tmux-session-run]: https://libtmux.org/en/go/latest/reference/tmux-session-run/
-[tmux-session-runprogram]: https://libtmux.org/en/go/latest/reference/tmux-session-runprogram/
-[tmux-server-capability]: https://libtmux.org/en/go/latest/reference/tmux-server-capability/
-[tmux-session-searchwindows]: https://libtmux.org/en/go/latest/reference/tmux-session-searchwindows/
-[tmux-sessionoptioneditor-setmouse]: https://libtmux.org/en/go/latest/reference/tmux-sessionoptioneditor-setmouse/
-[tmux-session-setoption]: https://libtmux.org/en/go/latest/reference/tmux-session-setoption/
-[tmux-session-windows]: https://libtmux.org/en/go/latest/reference/tmux-session-windows/
-[tmux-session]: https://libtmux.org/en/go/latest/reference/tmux-session/
-[tmux-window-kill]: https://libtmux.org/en/go/latest/reference/tmux-window-kill/
-[tmux-window-link]: https://libtmux.org/en/go/latest/reference/tmux-window-link/
-[tmux-window-splitpane]: https://libtmux.org/en/go/latest/reference/tmux-window-splitpane/
-[tmux-window]: https://libtmux.org/en/go/latest/reference/tmux-window/
-[tmuxq-first]: https://libtmux.org/en/go/latest/reference/tmuxq-first/
-[tmuxq-where]: https://libtmux.org/en/go/latest/reference/tmuxq-where/
-[tmuxtest-main]: https://libtmux.org/en/go/latest/reference/tmuxtest-main/
-[tmuxtest-newserver]: https://libtmux.org/en/go/latest/reference/tmuxtest-newserver/
-[topic-errors]: https://libtmux.org/en/go/latest/topics/errors-and-exceptions/
-[topic-options-and-hooks]: https://libtmux.org/en/go/latest/topics/options-and-hooks/
+[tmux-pane-capture]: https://libtmux.org/go/reference/tmux-pane-capture/
+[tmux-pane-kill]: https://libtmux.org/go/reference/tmux-pane-kill/
+[tmux-pane-waitfortext]: https://libtmux.org/go/reference/tmux-pane-waitfortext/
+[tmux-pane]: https://libtmux.org/go/reference/tmux-pane/
+[tmux-paneendederror]: https://libtmux.org/go/reference/tmux-paneendederror/
+[tmux-paneobservation-waitfor]: https://libtmux.org/go/reference/tmux-paneobservation-waitfor/
+[tmux-server-cmd]: https://libtmux.org/go/reference/tmux-server-cmd/
+[tmux-server-snapshot]: https://libtmux.org/go/reference/tmux-server-snapshot/
+[tmux-server]: https://libtmux.org/go/reference/tmux-server/
+[tmux-serveroptions-configfile]: https://libtmux.org/go/reference/tmux-serveroptions-configfile/
+[tmux-serveroptions-socketname]: https://libtmux.org/go/reference/tmux-serveroptions-socketname/
+[tmux-serveroptions-socketpath]: https://libtmux.org/go/reference/tmux-serveroptions-socketpath/
+[tmux-session-newwindow]: https://libtmux.org/go/reference/tmux-session-newwindow/
+[tmux-session-options]: https://libtmux.org/go/reference/tmux-session-options/
+[tmux-session-rawoption]: https://libtmux.org/go/reference/tmux-session-rawoption/
+[tmux-session-refresh]: https://libtmux.org/go/reference/tmux-session-refresh/
+[tmux-session-rename]: https://libtmux.org/go/reference/tmux-session-rename/
+[tmux-session-run]: https://libtmux.org/go/reference/tmux-session-run/
+[tmux-session-runprogram]: https://libtmux.org/go/reference/tmux-session-runprogram/
+[tmux-server-capability]: https://libtmux.org/go/reference/tmux-server-capability/
+[tmux-session-searchwindows]: https://libtmux.org/go/reference/tmux-session-searchwindows/
+[tmux-sessionoptioneditor-setmouse]: https://libtmux.org/go/reference/tmux-sessionoptioneditor-setmouse/
+[tmux-session-setoption]: https://libtmux.org/go/reference/tmux-session-setoption/
+[tmux-session-windows]: https://libtmux.org/go/reference/tmux-session-windows/
+[tmux-session]: https://libtmux.org/go/reference/tmux-session/
+[tmux-window-kill]: https://libtmux.org/go/reference/tmux-window-kill/
+[tmux-window-link]: https://libtmux.org/go/reference/tmux-window-link/
+[tmux-window-splitpane]: https://libtmux.org/go/reference/tmux-window-splitpane/
+[tmux-window]: https://libtmux.org/go/reference/tmux-window/
+[tmuxq-first]: https://libtmux.org/go/reference/tmuxq-first/
+[tmuxq-where]: https://libtmux.org/go/reference/tmuxq-where/
+[tmuxtest-main]: https://libtmux.org/go/reference/tmuxtest-main/
+[tmuxtest-newserver]: https://libtmux.org/go/reference/tmuxtest-newserver/
+[topic-errors]: https://libtmux.org/go/topics/errors-and-exceptions/
+[topic-options-and-hooks]: https://libtmux.org/go/topics/options-and-hooks/
 [workspace-file]: https://github.com/libtmux/libtmux-go/tree/master/workspace#a-workspace-file

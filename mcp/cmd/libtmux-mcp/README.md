@@ -15,7 +15,7 @@ The binary an MCP client launches. It serves **one** tmux server over stdin and
 stdout.
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/libtmux/libtmux-go/mcp/cmd/libtmux-mcp.svg)](https://pkg.go.dev/github.com/libtmux/libtmux-go/mcp/cmd/libtmux-mcp)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/go/latest/mcp/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/go/mcp/)
 
 </div>
 
@@ -193,21 +193,21 @@ curated environment, not your shell's, and some bugs appear only under it.
 - [`mcp/README.md`](../../README.md) — client configuration
 - [`mcp/docs/contracts.md`](../../docs/contracts.md) — what the server promises
 - [`mcp/TOOLS.md`](../../TOOLS.md) — the tool reference
-- [Tool pages](https://libtmux.org/en/go/latest/mcp/tools/) — one page for each tool
+- [Tool pages](https://libtmux.org/go/mcp/tools/) — one page for each tool
 - [`mcp-swap`](../../../internal/tools/mcp-swap) — point the agent CLIs on this machine at a local build
 
 [contract-capability-disclosure]: ../../docs/contracts.md#capability-disclosure
 [contract-which-tmux]: ../../docs/contracts.md#which-tmux-it-serves
-[get_server_info]: https://libtmux.org/en/go/latest/mcp/tools/get_server_info/
-[guide-diagnose-startup]: https://libtmux.org/en/go/latest/mcp/guides/connect-client/#diagnose-startup
-[guide-inspect-the-selection]: https://libtmux.org/en/go/latest/mcp/guides/connect-client/#inspect-the-selection
-[mcp-allowattendedinputenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-allowattendedinputenvironmentvariable/
-[mcp-binaryenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-binaryenvironmentvariable/
-[mcp-excludetoolsenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-excludetoolsenvironmentvariable/
-[mcp-socketenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-socketenvironmentvariable/
-[mcp-socketpathenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-socketpathenvironmentvariable/
-[mcp-tmuxconfigenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-tmuxconfigenvironmentvariable/
-[mcp-toolsenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-toolsenvironmentvariable/
-[mcp-toolsetsenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-toolsetsenvironmentvariable/
-[tmux-capabilities]: https://libtmux.org/en/go/latest/mcp/resources/tmux-capabilities/
-[topic-tool-selection]: https://libtmux.org/en/go/latest/mcp/topics/tool-selection/
+[get_server_info]: https://libtmux.org/go/mcp/tools/get_server_info/
+[guide-diagnose-startup]: https://libtmux.org/go/mcp/guides/connect-client/#diagnose-startup
+[guide-inspect-the-selection]: https://libtmux.org/go/mcp/guides/connect-client/#inspect-the-selection
+[mcp-allowattendedinputenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-allowattendedinputenvironmentvariable/
+[mcp-binaryenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-binaryenvironmentvariable/
+[mcp-excludetoolsenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-excludetoolsenvironmentvariable/
+[mcp-socketenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-socketenvironmentvariable/
+[mcp-socketpathenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-socketpathenvironmentvariable/
+[mcp-tmuxconfigenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-tmuxconfigenvironmentvariable/
+[mcp-toolsenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-toolsenvironmentvariable/
+[mcp-toolsetsenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-toolsetsenvironmentvariable/
+[tmux-capabilities]: https://libtmux.org/go/mcp/resources/tmux-capabilities/
+[topic-tool-selection]: https://libtmux.org/go/mcp/topics/tool-selection/

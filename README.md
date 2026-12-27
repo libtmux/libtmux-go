@@ -17,7 +17,7 @@ as typed accessors, and [errors][topic-errors] classified by what tmux refused.
 
 [![tests](https://github.com/libtmux/libtmux-go/actions/workflows/tests.yml/badge.svg)](https://github.com/libtmux/libtmux-go/actions/workflows/tests.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/libtmux/libtmux-go/tmux.svg)](https://pkg.go.dev/github.com/libtmux/libtmux-go/tmux)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/go/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/go/)
 [![license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/libtmux/libtmux-go/blob/master/LICENSE)
 [![workspace reference](https://img.shields.io/badge/workspace-reference-007d9c?logo=go&logoColor=white)](https://pkg.go.dev/github.com/libtmux/libtmux-go/workspace)
 [![mcp reference](https://img.shields.io/badge/mcp-reference-007d9c?logo=go&logoColor=white)](https://pkg.go.dev/github.com/libtmux/libtmux-go/mcp)
@@ -368,32 +368,32 @@ Detached-safe `libtmux-mcp` stdio/HTTP server ([pkg.go.dev](https://pkg.go.dev/g
 Part of [libtmux.org](https://libtmux.org/) alongside Python
 [`libtmux`](https://github.com/tmux-python/libtmux) and [tmux][tmux].
 
-[ai-policy]: https://libtmux.org/en/meta/ai-policy/
-[go-reference]: https://libtmux.org/en/go/latest/reference/
+[ai-policy]: https://libtmux.org/meta/ai-policy/
+[go-reference]: https://libtmux.org/go/reference/
 [mcp-tools]: https://github.com/libtmux/libtmux-go/blob/master/mcp/TOOLS.md
-[tmux-errversiontoolow]: https://libtmux.org/en/go/latest/reference/tmux-errversiontoolow/
-[tmux-newplan]: https://libtmux.org/en/go/latest/reference/tmux-newplan/
-[tmux-newserver]: https://libtmux.org/en/go/latest/reference/tmux-newserver/
-[tmux-pane-waitfortext]: https://libtmux.org/en/go/latest/reference/tmux-pane-waitfortext/
-[tmux-pane-writer]: https://libtmux.org/en/go/latest/reference/tmux-pane-writer/
-[tmux-pane]: https://libtmux.org/en/go/latest/reference/tmux-pane/
-[tmux-paneobservation-waitfor]: https://libtmux.org/en/go/latest/reference/tmux-paneobservation-waitfor/
-[tmux-release-candidates]: https://libtmux.org/en/tmux/guides/tmux-support/#release-candidates
-[tmux-server-searchsessions]: https://libtmux.org/en/go/latest/reference/tmux-server-searchsessions/
-[tmux-server-sessions]: https://libtmux.org/en/go/latest/reference/tmux-server-sessions/
-[tmux-server-snapshot]: https://libtmux.org/en/go/latest/reference/tmux-server-snapshot/
-[tmux-serveroptions]: https://libtmux.org/en/go/latest/reference/tmux-serveroptions/
-[tmux-session-opennotifications]: https://libtmux.org/en/go/latest/reference/tmux-session-opennotifications/
-[tmux-session-refresh]: https://libtmux.org/en/go/latest/reference/tmux-session-refresh/
-[tmux-session-run]: https://libtmux.org/en/go/latest/reference/tmux-session-run/
-[tmux-session-runprogram]: https://libtmux.org/en/go/latest/reference/tmux-session-runprogram/
-[tmux-session]: https://libtmux.org/en/go/latest/reference/tmux-session/
-[tmux-window]: https://libtmux.org/en/go/latest/reference/tmux-window/
-[tmux-withtempserver]: https://libtmux.org/en/go/latest/reference/tmux-withtempserver/
+[tmux-errversiontoolow]: https://libtmux.org/go/reference/tmux-errversiontoolow/
+[tmux-newplan]: https://libtmux.org/go/reference/tmux-newplan/
+[tmux-newserver]: https://libtmux.org/go/reference/tmux-newserver/
+[tmux-pane-waitfortext]: https://libtmux.org/go/reference/tmux-pane-waitfortext/
+[tmux-pane-writer]: https://libtmux.org/go/reference/tmux-pane-writer/
+[tmux-pane]: https://libtmux.org/go/reference/tmux-pane/
+[tmux-paneobservation-waitfor]: https://libtmux.org/go/reference/tmux-paneobservation-waitfor/
+[tmux-release-candidates]: https://libtmux.org/tmux/guides/tmux-support/#release-candidates
+[tmux-server-searchsessions]: https://libtmux.org/go/reference/tmux-server-searchsessions/
+[tmux-server-sessions]: https://libtmux.org/go/reference/tmux-server-sessions/
+[tmux-server-snapshot]: https://libtmux.org/go/reference/tmux-server-snapshot/
+[tmux-serveroptions]: https://libtmux.org/go/reference/tmux-serveroptions/
+[tmux-session-opennotifications]: https://libtmux.org/go/reference/tmux-session-opennotifications/
+[tmux-session-refresh]: https://libtmux.org/go/reference/tmux-session-refresh/
+[tmux-session-run]: https://libtmux.org/go/reference/tmux-session-run/
+[tmux-session-runprogram]: https://libtmux.org/go/reference/tmux-session-runprogram/
+[tmux-session]: https://libtmux.org/go/reference/tmux-session/
+[tmux-window]: https://libtmux.org/go/reference/tmux-window/
+[tmux-withtempserver]: https://libtmux.org/go/reference/tmux-withtempserver/
 [tmux]: https://github.com/tmux/tmux
-[tmuxq-matching]: https://libtmux.org/en/go/latest/reference/tmuxq-matching/
-[tmuxtest-newserver]: https://libtmux.org/en/go/latest/reference/tmuxtest-newserver/
-[tmuxtest-scriptedtmux]: https://libtmux.org/en/go/latest/reference/tmuxtest-scriptedtmux/
-[topic-errors]: https://libtmux.org/en/go/latest/topics/errors-and-exceptions/
-[topic-options-and-hooks]: https://libtmux.org/en/go/latest/topics/options-and-hooks/
+[tmuxq-matching]: https://libtmux.org/go/reference/tmuxq-matching/
+[tmuxtest-newserver]: https://libtmux.org/go/reference/tmuxtest-newserver/
+[tmuxtest-scriptedtmux]: https://libtmux.org/go/reference/tmuxtest-scriptedtmux/
+[topic-errors]: https://libtmux.org/go/topics/errors-and-exceptions/
+[topic-options-and-hooks]: https://libtmux.org/go/topics/options-and-hooks/
 [workspace-cli-md]: https://github.com/libtmux/libtmux-go/blob/master/workspace/CLI.md

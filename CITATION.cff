@@ -6,6 +6,6 @@ authors:
   orcid: "https://orcid.org/0000-0002-2568-415X"
 title: "libtmux-go"
 type: software
-url: "https://libtmux.org/en/go/"
+url: "https://libtmux.org/go/"
 repository-code: "https://github.com/libtmux/libtmux-go"
 license: MIT

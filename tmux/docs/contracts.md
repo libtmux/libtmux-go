@@ -17,7 +17,7 @@ version.
 tmux release candidates are not supported: a feature can require one only until
 its release ships, and a candidate such as `X.Y-rcN` ranks below `X.Y`, so the
 3.3a floor refuses a candidate of 3.3a. See
-[Release candidates](https://libtmux.org/en/tmux/guides/tmux-support/#release-candidates).
+[Release candidates](https://libtmux.org/tmux/guides/tmux-support/#release-candidates).
 
 A tmux that names no release, such as OpenBSD's base tmux or a bare `master`
 build, is refused too, and its error says the version is unrecognized rather
@@ -210,13 +210,13 @@ is the push-based wait and needs 3.7.
   with the text of the last complete read.
 
 [contract-version]: #the-tmux-version-check
-[tmux-errversiontoolow]: https://libtmux.org/en/go/latest/reference/tmux-errversiontoolow/
-[tmux-server-version]: https://libtmux.org/en/go/latest/reference/tmux-server-version/
-[tmux-running-wait]: https://libtmux.org/en/go/latest/reference/tmux-running-wait/
-[tmux-erroutcomeunrecorded]: https://libtmux.org/en/go/latest/reference/tmux-erroutcomeunrecorded/
-[tmux-unsupportedpolicy]: https://libtmux.org/en/go/latest/reference/tmux-unsupportedpolicy/
-[tmux-pane-waitfortext]: https://libtmux.org/en/go/latest/reference/tmux-pane-waitfortext/
-[tmux-paneobservation-waitfor]: https://libtmux.org/en/go/latest/reference/tmux-paneobservation-waitfor/
+[tmux-errversiontoolow]: https://libtmux.org/go/reference/tmux-errversiontoolow/
+[tmux-server-version]: https://libtmux.org/go/reference/tmux-server-version/
+[tmux-running-wait]: https://libtmux.org/go/reference/tmux-running-wait/
+[tmux-erroutcomeunrecorded]: https://libtmux.org/go/reference/tmux-erroutcomeunrecorded/
+[tmux-unsupportedpolicy]: https://libtmux.org/go/reference/tmux-unsupportedpolicy/
+[tmux-pane-waitfortext]: https://libtmux.org/go/reference/tmux-pane-waitfortext/
+[tmux-paneobservation-waitfor]: https://libtmux.org/go/reference/tmux-paneobservation-waitfor/
 
 ## Literal managed programs
 

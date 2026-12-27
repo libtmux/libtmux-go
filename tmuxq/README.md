@@ -15,7 +15,7 @@ Generic helpers for filtering tmux records. It imports no tmux types, so it
 works on any slice or `iter.Seq`.
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/libtmux/libtmux-go/tmuxq.svg)](https://pkg.go.dev/github.com/libtmux/libtmux-go/tmuxq)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/go/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/go/)
 
 </div>
 
@@ -348,56 +348,56 @@ That also keeps this package from creating an import cycle with the library.
 
 | | |
 | --- | --- |
-| [Reference](https://libtmux.org/en/go/latest/reference/) | Every exported identifier, one page each |
+| [Reference](https://libtmux.org/go/reference/) | Every exported identifier, one page each |
 | [`../tmux/`](../tmux/) | The library, and where filters are declared |
 | [`../examples/queries`](../examples/queries) | The program that runs every query above |
 | [`../examples/filter-query`](../examples/filter-query) | Filtering in Go beside letting tmux filter |
 
-[tmux-clientnameis]: https://libtmux.org/en/go/latest/reference/tmux-clientnameis/
-[tmux-clientreadonlyis]: https://libtmux.org/en/go/latest/reference/tmux-clientreadonlyis/
-[tmux-errinvalidfilter]: https://libtmux.org/en/go/latest/reference/tmux-errinvalidfilter/
-[tmux-paneactiveis]: https://libtmux.org/en/go/latest/reference/tmux-paneactiveis/
-[tmux-panecommandis]: https://libtmux.org/en/go/latest/reference/tmux-panecommandis/
-[tmux-panefilter-active]: https://libtmux.org/en/go/latest/reference/tmux-panefilter-active/
-[tmux-panefilter-anyof]: https://libtmux.org/en/go/latest/reference/tmux-panefilter-anyof/
-[tmux-panefilter-not]: https://libtmux.org/en/go/latest/reference/tmux-panefilter-not/
-[tmux-panefilter-predicate]: https://libtmux.org/en/go/latest/reference/tmux-panefilter-predicate/
-[tmux-panefilter-session]: https://libtmux.org/en/go/latest/reference/tmux-panefilter-session/
-[tmux-panefilter-window]: https://libtmux.org/en/go/latest/reference/tmux-panefilter-window/
-[tmux-panefilter-windowindex]: https://libtmux.org/en/go/latest/reference/tmux-panefilter-windowindex/
-[tmux-panefilter-windowindexgte]: https://libtmux.org/en/go/latest/reference/tmux-panefilter-windowindexgte/
-[tmux-panefilter]: https://libtmux.org/en/go/latest/reference/tmux-panefilter/
-[tmux-paneidis]: https://libtmux.org/en/go/latest/reference/tmux-paneidis/
-[tmux-paneindexis]: https://libtmux.org/en/go/latest/reference/tmux-paneindexis/
-[tmux-panesessionidis]: https://libtmux.org/en/go/latest/reference/tmux-panesessionidis/
-[tmux-panetitleis]: https://libtmux.org/en/go/latest/reference/tmux-panetitleis/
-[tmux-panewindowidis]: https://libtmux.org/en/go/latest/reference/tmux-panewindowidis/
-[tmux-panewindowindexis]: https://libtmux.org/en/go/latest/reference/tmux-panewindowindexis/
-[tmux-server-snapshot]: https://libtmux.org/en/go/latest/reference/tmux-server-snapshot/
-[tmux-sessionattachedis]: https://libtmux.org/en/go/latest/reference/tmux-sessionattachedis/
-[tmux-sessionfilter-namecontains]: https://libtmux.org/en/go/latest/reference/tmux-sessionfilter-namecontains/
-[tmux-sessionfilter-predicate]: https://libtmux.org/en/go/latest/reference/tmux-sessionfilter-predicate/
-[tmux-sessionfilter]: https://libtmux.org/en/go/latest/reference/tmux-sessionfilter/
-[tmux-sessionidis]: https://libtmux.org/en/go/latest/reference/tmux-sessionidis/
-[tmux-sessionnameis]: https://libtmux.org/en/go/latest/reference/tmux-sessionnameis/
-[tmux-snapshot-sessions]: https://libtmux.org/en/go/latest/reference/tmux-snapshot-sessions/
-[tmux-snapshot-windows]: https://libtmux.org/en/go/latest/reference/tmux-snapshot-windows/
-[tmux-windowactiveis]: https://libtmux.org/en/go/latest/reference/tmux-windowactiveis/
-[tmux-windowfilter-active]: https://libtmux.org/en/go/latest/reference/tmux-windowfilter-active/
-[tmux-windowfilter-nameregex]: https://libtmux.org/en/go/latest/reference/tmux-windowfilter-nameregex/
-[tmux-windowfilter-predicate]: https://libtmux.org/en/go/latest/reference/tmux-windowfilter-predicate/
-[tmux-windowfilter]: https://libtmux.org/en/go/latest/reference/tmux-windowfilter/
-[tmux-windowidis]: https://libtmux.org/en/go/latest/reference/tmux-windowidis/
-[tmux-windowindexis]: https://libtmux.org/en/go/latest/reference/tmux-windowindexis/
-[tmux-windownameis]: https://libtmux.org/en/go/latest/reference/tmux-windownameis/
-[tmux-windowsessionidis]: https://libtmux.org/en/go/latest/reference/tmux-windowsessionidis/
-[tmuxq-errmultiplematches]: https://libtmux.org/en/go/latest/reference/tmuxq-errmultiplematches/
-[tmuxq-errnomatch]: https://libtmux.org/en/go/latest/reference/tmuxq-errnomatch/
-[tmuxq-exactlyone]: https://libtmux.org/en/go/latest/reference/tmuxq-exactlyone/
-[tmuxq-exactlyoneseq]: https://libtmux.org/en/go/latest/reference/tmuxq-exactlyoneseq/
-[tmuxq-first]: https://libtmux.org/en/go/latest/reference/tmuxq-first/
-[tmuxq-firstseq]: https://libtmux.org/en/go/latest/reference/tmuxq-firstseq/
-[tmuxq-matching]: https://libtmux.org/en/go/latest/reference/tmuxq-matching/
-[tmuxq-matchingseq]: https://libtmux.org/en/go/latest/reference/tmuxq-matchingseq/
-[tmuxq-where]: https://libtmux.org/en/go/latest/reference/tmuxq-where/
-[tmuxq-whereseq]: https://libtmux.org/en/go/latest/reference/tmuxq-whereseq/
+[tmux-clientnameis]: https://libtmux.org/go/reference/tmux-clientnameis/
+[tmux-clientreadonlyis]: https://libtmux.org/go/reference/tmux-clientreadonlyis/
+[tmux-errinvalidfilter]: https://libtmux.org/go/reference/tmux-errinvalidfilter/
+[tmux-paneactiveis]: https://libtmux.org/go/reference/tmux-paneactiveis/
+[tmux-panecommandis]: https://libtmux.org/go/reference/tmux-panecommandis/
+[tmux-panefilter-active]: https://libtmux.org/go/reference/tmux-panefilter-active/
+[tmux-panefilter-anyof]: https://libtmux.org/go/reference/tmux-panefilter-anyof/
+[tmux-panefilter-not]: https://libtmux.org/go/reference/tmux-panefilter-not/
+[tmux-panefilter-predicate]: https://libtmux.org/go/reference/tmux-panefilter-predicate/
+[tmux-panefilter-session]: https://libtmux.org/go/reference/tmux-panefilter-session/
+[tmux-panefilter-window]: https://libtmux.org/go/reference/tmux-panefilter-window/
+[tmux-panefilter-windowindex]: https://libtmux.org/go/reference/tmux-panefilter-windowindex/
+[tmux-panefilter-windowindexgte]: https://libtmux.org/go/reference/tmux-panefilter-windowindexgte/
+[tmux-panefilter]: https://libtmux.org/go/reference/tmux-panefilter/
+[tmux-paneidis]: https://libtmux.org/go/reference/tmux-paneidis/
+[tmux-paneindexis]: https://libtmux.org/go/reference/tmux-paneindexis/
+[tmux-panesessionidis]: https://libtmux.org/go/reference/tmux-panesessionidis/
+[tmux-panetitleis]: https://libtmux.org/go/reference/tmux-panetitleis/
+[tmux-panewindowidis]: https://libtmux.org/go/reference/tmux-panewindowidis/
+[tmux-panewindowindexis]: https://libtmux.org/go/reference/tmux-panewindowindexis/
+[tmux-server-snapshot]: https://libtmux.org/go/reference/tmux-server-snapshot/
+[tmux-sessionattachedis]: https://libtmux.org/go/reference/tmux-sessionattachedis/
+[tmux-sessionfilter-namecontains]: https://libtmux.org/go/reference/tmux-sessionfilter-namecontains/
+[tmux-sessionfilter-predicate]: https://libtmux.org/go/reference/tmux-sessionfilter-predicate/
+[tmux-sessionfilter]: https://libtmux.org/go/reference/tmux-sessionfilter/
+[tmux-sessionidis]: https://libtmux.org/go/reference/tmux-sessionidis/
+[tmux-sessionnameis]: https://libtmux.org/go/reference/tmux-sessionnameis/
+[tmux-snapshot-sessions]: https://libtmux.org/go/reference/tmux-snapshot-sessions/
+[tmux-snapshot-windows]: https://libtmux.org/go/reference/tmux-snapshot-windows/
+[tmux-windowactiveis]: https://libtmux.org/go/reference/tmux-windowactiveis/
+[tmux-windowfilter-active]: https://libtmux.org/go/reference/tmux-windowfilter-active/
+[tmux-windowfilter-nameregex]: https://libtmux.org/go/reference/tmux-windowfilter-nameregex/
+[tmux-windowfilter-predicate]: https://libtmux.org/go/reference/tmux-windowfilter-predicate/
+[tmux-windowfilter]: https://libtmux.org/go/reference/tmux-windowfilter/
+[tmux-windowidis]: https://libtmux.org/go/reference/tmux-windowidis/
+[tmux-windowindexis]: https://libtmux.org/go/reference/tmux-windowindexis/
+[tmux-windownameis]: https://libtmux.org/go/reference/tmux-windownameis/
+[tmux-windowsessionidis]: https://libtmux.org/go/reference/tmux-windowsessionidis/
+[tmuxq-errmultiplematches]: https://libtmux.org/go/reference/tmuxq-errmultiplematches/
+[tmuxq-errnomatch]: https://libtmux.org/go/reference/tmuxq-errnomatch/
+[tmuxq-exactlyone]: https://libtmux.org/go/reference/tmuxq-exactlyone/
+[tmuxq-exactlyoneseq]: https://libtmux.org/go/reference/tmuxq-exactlyoneseq/
+[tmuxq-first]: https://libtmux.org/go/reference/tmuxq-first/
+[tmuxq-firstseq]: https://libtmux.org/go/reference/tmuxq-firstseq/
+[tmuxq-matching]: https://libtmux.org/go/reference/tmuxq-matching/
+[tmuxq-matchingseq]: https://libtmux.org/go/reference/tmuxq-matchingseq/
+[tmuxq-where]: https://libtmux.org/go/reference/tmuxq-where/
+[tmuxq-whereseq]: https://libtmux.org/go/reference/tmuxq-whereseq/
