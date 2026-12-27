@@ -1,83 +1,93 @@
 name: docs
 
-# Publishes this port's documentation to https://libtmux.org/go/, which
-# describes master. A `v*` release tag builds the same pages from master
-# again, so their install commands name the new release.
-#
-# libtmux/docs builds and publishes the tree, through two reusable workflows
-# pinned to one commit: port-docs.yml builds it from this repository's source,
-# and reusable-deploy.yml publishes it. Bump both pins together.
+# A trial of libtmux/docs' action: a push to the docs-action branch publishes to
+# the test sites, dev.libtmux.org and cf-dev.libtmux.org. A pull request is only
+# built and checked. A maintainer can put it online for three days:
+# gh workflow run docs.yml --ref docs-action -f pr=NUMBER
+# Not for the default branch.
 
 on:
-  pull_request:
-    paths:
-      - 'README.md'
-      - '**/README.md'
-      - 'docs/**'
-      - 'examples/**'
-      - '**/*.go'
-      - '!**/*_test.go'
-      - '.github/workflows/docs.yml'
   push:
-    branches: [master]
-    tags: ['v*']
+    branches: [docs-action]
+  pull_request:
   workflow_dispatch:
     inputs:
-      source-ref:
-        description: Exact source ref to build
-        required: true
-        default: master
-      publish:
-        description: Publish after the exact build passes
-        required: true
-        type: boolean
-        default: false
+      pr:
+        description: Pull request to preview. Empty builds and checks this branch.
+        required: false
+        type: string
 
 permissions:
   contents: read
 
-jobs:
-  # Pull requests have no preview role, so docs-affecting ones build the pages
-  # and publish nothing. Build concurrency collapses superseded PR and trunk
-  # commits while keeping `v*` tags and dispatches isolated; `publish` keeps
-  # `queue: max` so a new push never interrupts an in-flight publish.
-  build:
-    concurrency:
-      group: >-
-        ${{ github.event_name == 'pull_request' && format('docs-build-pr-{0}', github.event.pull_request.number)
-        || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v')) && 'docs-build-master'
-        || github.event_name == 'workflow_dispatch' && format('docs-build-dispatch-{0}', github.run_id)
-        || format('docs-build-tag-{0}', github.ref) }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v')) }}
-    uses: libtmux/docs/.github/workflows/port-docs.yml@1010a994972b4cfe39be5ca33076357ed38e6ed7
-    with:
-      port: go
-      source-ref: ${{ inputs.source-ref }}
-      publish: ${{ inputs.publish == true }}
+concurrency:
+  group: docs-action-${{ inputs.pr || github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
-  # One publication at a time: every one writes the same folder. Only
-  # publishing queues; a pull request's build never waits behind a deploy.
-  # `max`, so a queued tag is never dropped for a newer run.
-  publish:
-    needs: build
-    if: needs.build.outputs.should-publish == 'true'
-    concurrency:
-      group: docs-deploy-${{ github.repository }}
-      queue: max
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
+jobs:
+  docs:
+    if: ${{ !inputs.pr }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       contents: read
       id-token: write
-    uses: libtmux/docs/.github/workflows/reusable-deploy.yml@1010a994972b4cfe39be5ca33076357ed38e6ed7
-    with:
-      path-prefix: ${{ matrix.tree }}
-      artifact: docs-go-${{ matrix.version }}
-      version-kind: ${{ matrix.kind }}
-      port: go
-      version: ${{ matrix.version }}
-      environment: docs
-    secrets:
-      role-arn: ${{ secrets.LIBTMUX_DOCS_ROLE_ARN }}
-      bucket: ${{ secrets.LIBTMUX_DOCS_BUCKET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
+        with:
+          version: 3.7c
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: mcp/go.mod
+          cache: false
+      # The test site's role, in the account that production's role names.
+      - id: test-site
+        if: github.event_name == 'push'
+        env:
+          PRODUCTION_ROLE: ${{ secrets.LIBTMUX_DOCS_ROLE_ARN }}
+        run: |
+          account=${PRODUCTION_ROLE%%:role/*}
+          echo "::add-mask::${account##*:}"
+          echo "role-arn=$account:role/libtmux-org-dev-go-publisher" >> "$GITHUB_OUTPUT"
+      - id: docs
+        uses: libtmux/docs@c3340c3fb6754d513e8f0f83995a2c9d429b27c1
+        with:
+          port: go
+          publish: ${{ github.event_name == 'push' }}
+          site: https://dev.libtmux.org
+          role-arn: ${{ steps.test-site.outputs.role-arn }}
+          bucket: s3.dev.libtmux.org
+          cloudflare-worker: libtmux-org-cf-dev-go
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # Runs none of the pull request's code: it publishes what the job above built.
+  preview:
+    if: inputs.pr
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      id-token: write
+    steps:
+      - id: test-site
+        env:
+          PRODUCTION_ROLE: ${{ secrets.LIBTMUX_DOCS_ROLE_ARN }}
+        run: |
+          account=${PRODUCTION_ROLE%%:role/*}
+          echo "::add-mask::${account##*:}"
+          echo "role-arn=$account:role/libtmux-org-dev-go-preview-publisher" >> "$GITHUB_OUTPUT"
+      - uses: libtmux/docs/preview@c3340c3fb6754d513e8f0f83995a2c9d429b27c1
+        with:
+          port: go
+          pull-request: ${{ inputs.pr }}
+          site: https://dev.libtmux.org
+          role-arn: ${{ steps.test-site.outputs.role-arn }}
+          bucket: s3.dev.libtmux.org
