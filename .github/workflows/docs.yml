@@ -1,13 +1,12 @@
 name: docs
 
-# Publishes this port's documentation to libtmux.org: trunk as
-# /en/go/latest/, and each `v*` release tag as its own version, which is
-# the default. A prerelease tag also publishes `next`.
+# Publishes this port's documentation to https://libtmux.org/go/, which
+# describes master. A `v*` release tag builds the same pages from master
+# again, so their install commands name the new release.
 #
 # libtmux/docs builds and publishes the tree, through two reusable workflows
-# pinned to one commit: port-docs.yml decides which versions an event builds
-# and builds each from this repository's source, and reusable-deploy.yml
-# publishes them. Bump both pins together.
+# pinned to one commit: port-docs.yml builds it from this repository's source,
+# and reusable-deploy.yml publishes it. Bump both pins together.
 
 on:
   pull_request:
@@ -16,6 +15,8 @@ on:
       - '**/README.md'
       - 'docs/**'
       - 'examples/**'
+      - '**/*.go'
+      - '!**/*_test.go'
       - '.github/workflows/docs.yml'
   push:
     branches: [master]
@@ -26,25 +27,6 @@ on:
         description: Exact source ref to build
         required: true
         default: master
-      version:
-        description: URL version slug
-        required: true
-        default: latest
-      version-kind:
-        description: Version policy
-        required: true
-        type: choice
-        options: [trunk, tag, alias]
-        default: trunk
-      is-default:
-        description: Make this version canonical
-        required: true
-        type: boolean
-        default: false
-      resolves-to:
-        description: Immutable target for an alias
-        required: false
-        default: ''
       publish:
         description: Publish after the exact build passes
         required: true
@@ -55,10 +37,10 @@ permissions:
   contents: read
 
 jobs:
-  # Pull requests have no preview role, so only docs-affecting PRs build
-  # `latest`. Build concurrency collapses superseded PR and trunk commits
-  # while keeping `v*` tags and dispatches isolated; `publish` keeps `queue:
-  # max` so a new push never interrupts an in-flight publish.
+  # Pull requests have no preview role, so docs-affecting ones build the pages
+  # and publish nothing. Build concurrency collapses superseded PR and trunk
+  # commits while keeping `v*` tags and dispatches isolated; `publish` keeps
+  # `queue: max` so a new push never interrupts an in-flight publish.
   build:
     concurrency:
       group: >-
@@ -67,20 +49,15 @@ jobs:
         || github.event_name == 'workflow_dispatch' && format('docs-build-dispatch-{0}', github.run_id)
         || format('docs-build-tag-{0}', github.ref) }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v')) }}
-    uses: libtmux/docs/.github/workflows/port-docs.yml@a96881d4b82d9fd24ebb8c6131504ef87784903a
+    uses: libtmux/docs/.github/workflows/port-docs.yml@d063993b180ef7f9fcba8d78672a58109406d4be
     with:
       port: go
       source-ref: ${{ inputs.source-ref }}
-      version: ${{ inputs.version }}
-      version-kind: ${{ inputs.version-kind }}
-      is-default: ${{ inputs.is-default == true }}
-      resolves-to: ${{ inputs.resolves-to }}
       publish: ${{ inputs.publish == true }}
 
-  # One publication to this port's prefixes at a time, a tag's two legs
-  # included: both rewrite manifest/go.json. Only publishing queues; a pull
-  # request's build never waits behind a deploy. `max`, so a queued tag is
-  # never dropped for a newer run.
+  # One publication at a time: every one writes the same folder. Only
+  # publishing queues; a pull request's build never waits behind a deploy.
+  # `max`, so a queued tag is never dropped for a newer run.
   publish:
     needs: build
     if: needs.build.outputs.should-publish == 'true'
@@ -93,20 +70,14 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: libtmux/docs/.github/workflows/reusable-deploy.yml@a96881d4b82d9fd24ebb8c6131504ef87784903a
+    uses: libtmux/docs/.github/workflows/reusable-deploy.yml@d063993b180ef7f9fcba8d78672a58109406d4be
     with:
-      # Unprefixed by locale: reusable-deploy prepends <locale>/ itself when
-      # `port` is set, so this becomes en/go/<version>.
-      path-prefix: go/${{ matrix.version }}
+      path-prefix: ${{ matrix.tree }}
       artifact: docs-go-${{ matrix.version }}
       version-kind: ${{ matrix.kind }}
       port: go
       version: ${{ matrix.version }}
-      label: ${{ matrix.version }}
-      is-default: ${{ matrix.isDefault }}
-      resolves-to: ${{ matrix.resolvesTo }}
       environment: docs
     secrets:
       role-arn: ${{ secrets.LIBTMUX_DOCS_ROLE_ARN }}
       bucket: ${{ secrets.LIBTMUX_DOCS_BUCKET }}
-      distribution: ${{ secrets.LIBTMUX_DOCS_DISTRIBUTION }}

@@ -329,7 +329,7 @@ func TestUncheckedSpansAreFound(t *testing.T) {
 }
 
 var referenceLink = regexp.MustCompile(
-	`https://libtmux\.org/en/go/latest/(?:workspace/|mcp/)?reference/([a-z0-9-]+)/`)
+	`https://libtmux\.org/go/(?:workspace/|mcp/)?reference/([a-z0-9-]+)/`)
 
 // referenceSlugs returns the page names the reference site gives this
 // module's exported API: the package, then the identifier, then a method or
