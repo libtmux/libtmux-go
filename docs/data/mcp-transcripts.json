@@ -1,0 +1,821 @@
+{
+  "generated": "scripts/gen-mcp-transcript.mjs",
+  "repo": "libtmux/libtmux-go",
+  "revision": "3d8b11604468cec07c029775e6cdc8126161bd6d",
+  "sandbox": {
+    "tmux": "tmux 3.7c",
+    "pytest": "pytest 9.2.0",
+    "project": [
+      "test_example.py",
+      "checks.log"
+    ],
+    "expected": [
+      "2 passed",
+      "checks finished"
+    ],
+    "rewritten": {
+      "projectDirectory": "/home/user/project"
+    }
+  },
+  "serverInfo": {
+    "name": "libtmux",
+    "version": "v0.2.1-0.20261217091237-3d8b11604468"
+  },
+  "contracts": {
+    "create_session": {
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "description": "initial height; supply with width",
+            "type": "integer"
+          },
+          "session_name": {
+            "description": "a literal session name",
+            "type": "string"
+          },
+          "start_directory": {
+            "description": "an absolute literal start directory",
+            "type": "string"
+          },
+          "width": {
+            "description": "initial width; supply with height",
+            "type": "integer"
+          },
+          "window_name": {
+            "description": "a literal first-window name",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "paneId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "sessionName": {
+            "type": "string"
+          },
+          "windowId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "sessionName"
+        ],
+        "type": "object"
+      }
+    },
+    "list_panes": {
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "description": "only panes in this session id, such as $1",
+            "type": "string"
+          },
+          "window_id": {
+            "description": "only panes in this window id, such as @1",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "panes": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "active": {
+                  "type": "boolean"
+                },
+                "currentCommand": {
+                  "type": "string"
+                },
+                "geometry": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "height": {
+                      "type": "integer"
+                    },
+                    "left": {
+                      "type": "integer"
+                    },
+                    "top": {
+                      "type": "integer"
+                    },
+                    "width": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "left",
+                    "top",
+                    "width",
+                    "height"
+                  ],
+                  "type": "object"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "index": {
+                  "type": "integer"
+                },
+                "isCaller": {
+                  "type": [
+                    "null",
+                    "boolean"
+                  ]
+                },
+                "session": {
+                  "type": "string"
+                },
+                "status": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "dead": {
+                      "type": "boolean"
+                    },
+                    "exitStatus": {
+                      "type": [
+                        "null",
+                        "integer"
+                      ]
+                    },
+                    "historyLines": {
+                      "type": "integer"
+                    },
+                    "inMode": {
+                      "type": "boolean"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "dead",
+                    "historyLines",
+                    "inMode"
+                  ],
+                  "type": [
+                    "null",
+                    "object"
+                  ]
+                },
+                "window": {
+                  "type": "string"
+                },
+                "windowId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "session",
+                "window",
+                "windowId",
+                "index",
+                "currentCommand",
+                "active",
+                "geometry",
+                "isCaller"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "serverNote": {
+            "type": "string"
+          },
+          "skipped": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "panes",
+          "total"
+        ],
+        "type": "object"
+      }
+    },
+    "split_window": {
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "direction": {
+            "description": "below, above, left, or right",
+            "enum": [
+              "",
+              "below",
+              "above",
+              "right",
+              "left"
+            ],
+            "type": "string"
+          },
+          "pane_id": {
+            "description": "the pane id, such as %1",
+            "type": "string"
+          },
+          "percent": {
+            "description": "share of the split occupied by the new pane",
+            "type": "integer"
+          },
+          "start_directory": {
+            "description": "an absolute literal start directory",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pane_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "paneId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "paneId"
+        ],
+        "type": "object"
+      }
+    },
+    "run_shell_command": {
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "description": "the shell command run in the pane's interactive shell",
+            "type": "string"
+          },
+          "max_lines": {
+            "description": "maximum output lines, keeping the newest",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "pane_id": {
+            "description": "the pane id, such as %1",
+            "type": "string"
+          },
+          "suppress_history": {
+            "description": "best-effort persistent history suppression",
+            "type": "boolean"
+          },
+          "timeout": {
+            "description": "seconds to wait before giving up",
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "pane_id",
+          "command"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "effectiveTimeoutSeconds": {
+            "type": "integer"
+          },
+          "exitStatus": {
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "linesMissed": {
+            "type": "boolean"
+          },
+          "output": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "outputUnavailable": {
+            "type": "string"
+          },
+          "paneId": {
+            "type": "string"
+          },
+          "resolvedPaneIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "running": {
+            "type": "string"
+          },
+          "timedOut": {
+            "type": "boolean"
+          },
+          "timeoutClamped": {
+            "type": "boolean"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "truncatedBytes": {
+            "type": "integer"
+          },
+          "truncatedLines": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paneId",
+          "resolvedPaneIds",
+          "timedOut",
+          "output"
+        ],
+        "type": "object"
+      }
+    },
+    "kill_session": {
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm_self": {
+            "description": "permit ending the pane this MCP process runs in",
+            "type": "boolean"
+          },
+          "session_id": {
+            "description": "the session id, such as $1",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "killed": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "killed"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "prompt": "Create a tmux session called checks, split its window into two panes, run pytest -q in one and show checks.log in the other, show me the results, then remove the session.",
+  "reply": "pytest printed \"2 passed\" and checks.log ends with \"checks finished\". I removed the checks session.",
+  "tmuxBefore": {
+    "sessions": [],
+    "windows": [],
+    "panes": []
+  },
+  "steps": [
+    {
+      "tool": "create_session",
+      "arguments": {
+        "session_name": "checks"
+      },
+      "isError": false,
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"paneId\":\"%0\",\"sessionId\":\"$0\",\"sessionName\":\"checks\",\"windowId\":\"@0\"}"
+        }
+      ],
+      "structuredContent": {
+        "paneId": "%0",
+        "sessionId": "$0",
+        "sessionName": "checks",
+        "windowId": "@0"
+      },
+      "tmux": {
+        "sessions": [
+          {
+            "id": "$0",
+            "name": "checks"
+          }
+        ],
+        "windows": [
+          {
+            "session": "$0",
+            "id": "@0",
+            "index": 0,
+            "name": "sh",
+            "active": true,
+            "layout": "b25d,80x24,0,0,0"
+          }
+        ],
+        "panes": [
+          {
+            "window": "@0",
+            "id": "%0",
+            "command": "sh",
+            "left": 0,
+            "top": 0,
+            "width": 80,
+            "height": 24,
+            "active": true
+          }
+        ]
+      },
+      "caption": "Create the session."
+    },
+    {
+      "tool": "list_panes",
+      "arguments": {},
+      "isError": false,
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"panes\":[{\"active\":true,\"currentCommand\":\"sh\",\"geometry\":{\"height\":24,\"left\":0,\"top\":0,\"width\":80},\"id\":\"%0\",\"index\":0,\"isCaller\":null,\"session\":\"checks\",\"window\":\"sh\",\"windowId\":\"@0\"}],\"total\":1}"
+        }
+      ],
+      "structuredContent": {
+        "panes": [
+          {
+            "active": true,
+            "currentCommand": "sh",
+            "geometry": {
+              "height": 24,
+              "left": 0,
+              "top": 0,
+              "width": 80
+            },
+            "id": "%0",
+            "index": 0,
+            "isCaller": null,
+            "session": "checks",
+            "window": "sh",
+            "windowId": "@0"
+          }
+        ],
+        "total": 1
+      },
+      "tmux": {
+        "sessions": [
+          {
+            "id": "$0",
+            "name": "checks"
+          }
+        ],
+        "windows": [
+          {
+            "session": "$0",
+            "id": "@0",
+            "index": 0,
+            "name": "sh",
+            "active": true,
+            "layout": "b25d,80x24,0,0,0"
+          }
+        ],
+        "panes": [
+          {
+            "window": "@0",
+            "id": "%0",
+            "command": "sh",
+            "left": 0,
+            "top": 0,
+            "width": 80,
+            "height": 24,
+            "active": true
+          }
+        ]
+      },
+      "caption": "List the panes, each with the session it belongs to."
+    },
+    {
+      "tool": "split_window",
+      "arguments": {
+        "pane_id": "%0",
+        "direction": "right"
+      },
+      "isError": false,
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"paneId\":\"%1\"}"
+        }
+      ],
+      "structuredContent": {
+        "paneId": "%1"
+      },
+      "tmux": {
+        "sessions": [
+          {
+            "id": "$0",
+            "name": "checks"
+          }
+        ],
+        "windows": [
+          {
+            "session": "$0",
+            "id": "@0",
+            "index": 0,
+            "name": "sh",
+            "active": true,
+            "layout": "8205,80x24,0,0{40x24,0,0,0,39x24,41,0,1}"
+          }
+        ],
+        "panes": [
+          {
+            "window": "@0",
+            "id": "%0",
+            "command": "sh",
+            "left": 0,
+            "top": 0,
+            "width": 40,
+            "height": 24,
+            "active": true
+          },
+          {
+            "window": "@0",
+            "id": "%1",
+            "command": "sh",
+            "left": 41,
+            "top": 0,
+            "width": 39,
+            "height": 24,
+            "active": false
+          }
+        ]
+      },
+      "caption": "Split the pane the list returned (%0) in two."
+    },
+    {
+      "tool": "list_panes",
+      "arguments": {},
+      "isError": false,
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"panes\":[{\"active\":true,\"currentCommand\":\"sh\",\"geometry\":{\"height\":24,\"left\":0,\"top\":0,\"width\":40},\"id\":\"%0\",\"index\":0,\"isCaller\":null,\"session\":\"checks\",\"window\":\"sh\",\"windowId\":\"@0\"},{\"active\":false,\"currentCommand\":\"sh\",\"geometry\":{\"height\":24,\"left\":41,\"top\":0,\"width\":39},\"id\":\"%1\",\"index\":1,\"isCaller\":null,\"session\":\"checks\",\"window\":\"sh\",\"windowId\":\"@0\"}],\"total\":2}"
+        }
+      ],
+      "structuredContent": {
+        "panes": [
+          {
+            "active": true,
+            "currentCommand": "sh",
+            "geometry": {
+              "height": 24,
+              "left": 0,
+              "top": 0,
+              "width": 40
+            },
+            "id": "%0",
+            "index": 0,
+            "isCaller": null,
+            "session": "checks",
+            "window": "sh",
+            "windowId": "@0"
+          },
+          {
+            "active": false,
+            "currentCommand": "sh",
+            "geometry": {
+              "height": 24,
+              "left": 41,
+              "top": 0,
+              "width": 39
+            },
+            "id": "%1",
+            "index": 1,
+            "isCaller": null,
+            "session": "checks",
+            "window": "sh",
+            "windowId": "@0"
+          }
+        ],
+        "total": 2
+      },
+      "tmux": {
+        "sessions": [
+          {
+            "id": "$0",
+            "name": "checks"
+          }
+        ],
+        "windows": [
+          {
+            "session": "$0",
+            "id": "@0",
+            "index": 0,
+            "name": "sh",
+            "active": true,
+            "layout": "8205,80x24,0,0{40x24,0,0,0,39x24,41,0,1}"
+          }
+        ],
+        "panes": [
+          {
+            "window": "@0",
+            "id": "%0",
+            "command": "sh",
+            "left": 0,
+            "top": 0,
+            "width": 40,
+            "height": 24,
+            "active": true
+          },
+          {
+            "window": "@0",
+            "id": "%1",
+            "command": "sh",
+            "left": 41,
+            "top": 0,
+            "width": 39,
+            "height": 24,
+            "active": false
+          }
+        ]
+      },
+      "caption": "List the panes again; each now carries its position and size."
+    },
+    {
+      "tool": "run_shell_command",
+      "arguments": {
+        "pane_id": "%0",
+        "command": "pytest -q"
+      },
+      "isError": false,
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"effectiveTimeoutSeconds\":120,\"exitStatus\":0,\"output\":[\"..                               [100%]\",\"2 passed in 0.00s\"],\"paneId\":\"%0\",\"resolvedPaneIds\":[\"%0\"],\"timedOut\":false}"
+        }
+      ],
+      "structuredContent": {
+        "effectiveTimeoutSeconds": 120,
+        "exitStatus": 0,
+        "output": [
+          "..                               [100%]",
+          "2 passed in 0.00s"
+        ],
+        "paneId": "%0",
+        "resolvedPaneIds": [
+          "%0"
+        ],
+        "timedOut": false
+      },
+      "tmux": {
+        "sessions": [
+          {
+            "id": "$0",
+            "name": "checks"
+          }
+        ],
+        "windows": [
+          {
+            "session": "$0",
+            "id": "@0",
+            "index": 0,
+            "name": "sh",
+            "active": true,
+            "layout": "8205,80x24,0,0{40x24,0,0,0,39x24,41,0,1}"
+          }
+        ],
+        "panes": [
+          {
+            "window": "@0",
+            "id": "%0",
+            "command": "sh",
+            "left": 0,
+            "top": 0,
+            "width": 40,
+            "height": 24,
+            "active": true
+          },
+          {
+            "window": "@0",
+            "id": "%1",
+            "command": "sh",
+            "left": 41,
+            "top": 0,
+            "width": 39,
+            "height": 24,
+            "active": false
+          }
+        ]
+      },
+      "caption": "Run the tests in the pane the list returned (%0)."
+    },
+    {
+      "tool": "run_shell_command",
+      "arguments": {
+        "pane_id": "%1",
+        "command": "cat checks.log"
+      },
+      "isError": false,
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"effectiveTimeoutSeconds\":120,\"exitStatus\":0,\"output\":[\"2026-01-01 checks started\",\"2026-01-01 checks finished\"],\"paneId\":\"%1\",\"resolvedPaneIds\":[\"%1\"],\"timedOut\":false}"
+        }
+      ],
+      "structuredContent": {
+        "effectiveTimeoutSeconds": 120,
+        "exitStatus": 0,
+        "output": [
+          "2026-01-01 checks started",
+          "2026-01-01 checks finished"
+        ],
+        "paneId": "%1",
+        "resolvedPaneIds": [
+          "%1"
+        ],
+        "timedOut": false
+      },
+      "tmux": {
+        "sessions": [
+          {
+            "id": "$0",
+            "name": "checks"
+          }
+        ],
+        "windows": [
+          {
+            "session": "$0",
+            "id": "@0",
+            "index": 0,
+            "name": "sh",
+            "active": true,
+            "layout": "8205,80x24,0,0{40x24,0,0,0,39x24,41,0,1}"
+          }
+        ],
+        "panes": [
+          {
+            "window": "@0",
+            "id": "%0",
+            "command": "sh",
+            "left": 0,
+            "top": 0,
+            "width": 40,
+            "height": 24,
+            "active": true
+          },
+          {
+            "window": "@0",
+            "id": "%1",
+            "command": "sh",
+            "left": 41,
+            "top": 0,
+            "width": 39,
+            "height": 24,
+            "active": false
+          }
+        ]
+      },
+      "caption": "Show the log in the new pane the split returned (%1)."
+    },
+    {
+      "tool": "kill_session",
+      "arguments": {
+        "session_id": "$0"
+      },
+      "isError": false,
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"killed\":\"checks\"}"
+        }
+      ],
+      "structuredContent": {
+        "killed": "checks"
+      },
+      "tmux": {
+        "sessions": [],
+        "windows": [],
+        "panes": []
+      },
+      "caption": "Remove the session by the id the create result returned ($0)."
+    }
+  ]
+}

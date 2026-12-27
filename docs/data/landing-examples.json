@@ -1,0 +1,40 @@
+{
+  "mcp": {
+    "file": "mcp/examples/agent-workflow/main.go",
+    "lang": "go",
+    "from": "func connect(",
+    "to": "=}",
+    "ci": {
+      "workflow": ".github/workflows/tests.yml",
+      "command": "scripts/test-module/run_tests.py"
+    }
+  },
+  "workspace": {
+    "file": "workspace/examples/build-workspace/main.go",
+    "lang": "go",
+    "from": "// document is a workspace file.",
+    "to": "=`",
+    "more": [
+      {
+        "from": "Parse refuses a field it does not know",
+        "to": "=\t}"
+      },
+      {
+        "from": "directory, err := os.MkdirTemp(",
+        "to": "=\t}"
+      },
+      {
+        "from": "server, err := tmux.NewServer(",
+        "to": "=\t}"
+      },
+      {
+        "from": "session, err := workspace.Build(ctx, server, parsed)",
+        "to": "=\t}"
+      }
+    ],
+    "ci": {
+      "workflow": ".github/workflows/tests.yml",
+      "command": "scripts/test-module/run_tests.py"
+    }
+  }
+}

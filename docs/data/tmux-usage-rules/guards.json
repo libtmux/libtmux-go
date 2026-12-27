@@ -1,0 +1,35 @@
+[
+  {
+    "port": "go",
+    "name": "guardCommand",
+    "purpose": "refuses a command when the tmux daemon is not the one the handle was read from",
+    "conditional": true,
+    "when": "the Server carries a daemon identity or startup version",
+    "evidence": [
+      {
+        "at": "tmux/identity.go",
+        "has": [
+          "func (s Server) guardCommand("
+        ]
+      },
+      {
+        "at": "tmux/identity.go",
+        "has": [
+          "(s.daemon == nil && s.startupVersion == nil) || s.boundToInstance()"
+        ]
+      },
+      {
+        "at": "tmux/identity.go",
+        "has": [
+          "\"if-shell\", \"-F\", condition, \"\", guard.failure"
+        ]
+      },
+      {
+        "at": "tmux/control_startup.go",
+        "has": [
+          "s.guardCommand(attach, false)"
+        ]
+      }
+    ]
+  }
+]

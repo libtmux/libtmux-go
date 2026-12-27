@@ -1,0 +1,122 @@
+{
+  "repo": "libtmux/libtmux-go",
+  "revision": "3d8b11604468cec07c029775e6cdc8126161bd6d",
+  "tools": {
+    "capture_pane": {
+      "call": "tmux.Pane.Capture",
+      "source": "mcp/capture_tools.go:67"
+    },
+    "clear_pane_scrollback": {
+      "call": "tmux.Pane.ClearHistory",
+      "source": "mcp/capability_handlers.go:867"
+    },
+    "create_window": {
+      "call": "tmux.Session.NewWindow",
+      "source": "mcp/dependencies.go:66"
+    },
+    "kill_pane": {
+      "call": "tmux.Pane.Kill",
+      "source": "mcp/lifecycle_tools.go:152"
+    },
+    "kill_session": {
+      "call": "tmux.Session.Kill",
+      "source": "mcp/lifecycle_tools.go:66"
+    },
+    "kill_window": {
+      "call": "tmux.Window.Kill",
+      "source": "mcp/lifecycle_tools.go:110"
+    },
+    "list_panes": {
+      "call": "tmux.Server.Snapshot",
+      "source": "mcp/orientation_tools.go:17"
+    },
+    "list_sessions": {
+      "call": "tmux.Server.Snapshot",
+      "source": "mcp/orientation_tools.go:17"
+    },
+    "list_windows": {
+      "call": "tmux.Server.Snapshot",
+      "source": "mcp/orientation_tools.go:17"
+    },
+    "move_window": {
+      "call": "tmux.Window.Move",
+      "source": "mcp/layout_tools.go:289"
+    },
+    "paste_text": {
+      "call": "tmux.Pane.PasteBuffer",
+      "source": "mcp/dependencies.go:98"
+    },
+    "rename_session": {
+      "call": "tmux.Session.Rename",
+      "source": "mcp/lifecycle_tools.go:215"
+    },
+    "rename_window": {
+      "call": "tmux.Window.Rename",
+      "source": "mcp/lifecycle_tools.go:246"
+    },
+    "resize_pane": {
+      "call": "tmux.Pane.Resize",
+      "source": "mcp/layout_tools.go:108"
+    },
+    "resize_window": {
+      "call": "tmux.Window.Resize",
+      "source": "mcp/layout_tools.go:256"
+    },
+    "respawn_pane": {
+      "call": "tmux.Pane.Respawn",
+      "source": "mcp/lifecycle_tools.go:190"
+    },
+    "select_layout": {
+      "call": "tmux.Window.SelectLayout",
+      "source": "mcp/layout_tools.go:153"
+    },
+    "select_pane": {
+      "call": "tmux.Pane.Select",
+      "source": "mcp/layout_tools.go:181"
+    },
+    "select_window": {
+      "call": "tmux.Window.Select",
+      "source": "mcp/orientation_tools.go:312"
+    },
+    "send_keys": {
+      "call": "tmux.Pane.SendKeySequence",
+      "source": "mcp/dependencies.go:84"
+    },
+    "set_history_limit": {
+      "call": "tmux.Session.SetOption",
+      "source": "mcp/capability_handlers.go:681"
+    },
+    "set_mouse_enabled": {
+      "call": "tmux.GlobalSessionScope.SetOption",
+      "source": "mcp/capability_handlers.go:666"
+    },
+    "set_pane_title": {
+      "call": "tmux.Pane.SetTitle",
+      "source": "mcp/lifecycle_tools.go:275"
+    },
+    "set_synchronize_panes": {
+      "call": "tmux.Window.SetOption",
+      "source": "mcp/capability_handlers.go:856"
+    },
+    "signal_channel": {
+      "call": "tmux.Server.WaitFor",
+      "source": "mcp/channel_tools.go:105"
+    },
+    "snapshot_pane": {
+      "call": "tmux.Pane.Capture",
+      "source": "mcp/inspect_tools.go:56"
+    },
+    "split_window": {
+      "call": "tmux.Pane.Split",
+      "source": "mcp/layout_tools.go:63"
+    },
+    "swap_pane": {
+      "call": "tmux.Pane.Swap",
+      "source": "mcp/layout_tools.go:219"
+    },
+    "wait_for_channel": {
+      "call": "tmux.Server.WaitFor",
+      "source": "mcp/dependencies.go:59"
+    }
+  }
+}
