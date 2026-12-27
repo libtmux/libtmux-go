@@ -393,7 +393,7 @@ The tests in `tmux/internal/generate/docs` hold a page to its source:
 - `TestEveryLinkLabelIsDefined` fails on a reference-style link label a
   README uses without defining, or defines without using.
 - `TestReferenceLinksNameExportedAPI` holds every link to
-  `libtmux.org/en/go/latest/reference/` to an identifier this module exports.
+  `libtmux.org/go/reference/` to an identifier this module exports.
   The site names a page for the package, then the identifier, then a method
   or field of it, lowercased and joined by hyphens: `tmux-panefilter-active`.
 

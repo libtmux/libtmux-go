@@ -14,7 +14,7 @@
 Run your program inside a real tmux and assert on what it drew.
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/libtmux/libtmux-go/tmux/tmuxtest.svg)](https://pkg.go.dev/github.com/libtmux/libtmux-go/tmux/tmuxtest)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/go/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/go/)
 
 </div>
 
@@ -297,25 +297,25 @@ until the suite ends, and clears `TMUX`, `TMUX_PANE` and `LIBTMUX_SOCKET*`.
 
 | | |
 | --- | --- |
-| [Reference](https://libtmux.org/en/go/latest/reference/) | Every exported identifier, method, and field, one page each |
+| [Reference](https://libtmux.org/go/reference/) | Every exported identifier, method, and field, one page each |
 | [`../`](../) | The library under test |
 | [`../../examples/testing-a-program`](../../examples/testing-a-program) | The test above, as a directory you can run |
 | [`../../examples/`](../../examples/) | Runnable programs |
 
-[tmux-server]: https://libtmux.org/en/go/latest/reference/tmux-server/
-[tmux-serveroptions-binary]: https://libtmux.org/en/go/latest/reference/tmux-serveroptions-binary/
-[tmuxtest-main]: https://libtmux.org/en/go/latest/reference/tmuxtest-main/
-[tmuxtest-newserver]: https://libtmux.org/en/go/latest/reference/tmuxtest-newserver/
-[tmuxtest-newsession]: https://libtmux.org/en/go/latest/reference/tmuxtest-newsession/
-[tmuxtest-newwindow]: https://libtmux.org/en/go/latest/reference/tmuxtest-newwindow/
-[tmuxtest-runinpane]: https://libtmux.org/en/go/latest/reference/tmuxtest-runinpane/
-[tmuxtest-screen]: https://libtmux.org/en/go/latest/reference/tmuxtest-screen/
-[tmuxtest-scriptedcommand-contains]: https://libtmux.org/en/go/latest/reference/tmuxtest-scriptedcommand-contains/
-[tmuxtest-scriptedtmux]: https://libtmux.org/en/go/latest/reference/tmuxtest-scriptedtmux/
-[tmuxtest-serveroptions-fixedshell]: https://libtmux.org/en/go/latest/reference/tmuxtest-serveroptions-fixedshell/
-[tmuxtest-type]: https://libtmux.org/en/go/latest/reference/tmuxtest-type/
-[tmuxtest-typeandwait]: https://libtmux.org/en/go/latest/reference/tmuxtest-typeandwait/
-[tmuxtest-waitforline]: https://libtmux.org/en/go/latest/reference/tmuxtest-waitforline/
-[tmuxtest-waitforscreen]: https://libtmux.org/en/go/latest/reference/tmuxtest-waitforscreen/
-[tmuxtest-waitforshellready]: https://libtmux.org/en/go/latest/reference/tmuxtest-waitforshellready/
-[tmuxtest-waitfortext]: https://libtmux.org/en/go/latest/reference/tmuxtest-waitfortext/
+[tmux-server]: https://libtmux.org/go/reference/tmux-server/
+[tmux-serveroptions-binary]: https://libtmux.org/go/reference/tmux-serveroptions-binary/
+[tmuxtest-main]: https://libtmux.org/go/reference/tmuxtest-main/
+[tmuxtest-newserver]: https://libtmux.org/go/reference/tmuxtest-newserver/
+[tmuxtest-newsession]: https://libtmux.org/go/reference/tmuxtest-newsession/
+[tmuxtest-newwindow]: https://libtmux.org/go/reference/tmuxtest-newwindow/
+[tmuxtest-runinpane]: https://libtmux.org/go/reference/tmuxtest-runinpane/
+[tmuxtest-screen]: https://libtmux.org/go/reference/tmuxtest-screen/
+[tmuxtest-scriptedcommand-contains]: https://libtmux.org/go/reference/tmuxtest-scriptedcommand-contains/
+[tmuxtest-scriptedtmux]: https://libtmux.org/go/reference/tmuxtest-scriptedtmux/
+[tmuxtest-serveroptions-fixedshell]: https://libtmux.org/go/reference/tmuxtest-serveroptions-fixedshell/
+[tmuxtest-type]: https://libtmux.org/go/reference/tmuxtest-type/
+[tmuxtest-typeandwait]: https://libtmux.org/go/reference/tmuxtest-typeandwait/
+[tmuxtest-waitforline]: https://libtmux.org/go/reference/tmuxtest-waitforline/
+[tmuxtest-waitforscreen]: https://libtmux.org/go/reference/tmuxtest-waitforscreen/
+[tmuxtest-waitforshellready]: https://libtmux.org/go/reference/tmuxtest-waitforshellready/
+[tmuxtest-waitfortext]: https://libtmux.org/go/reference/tmuxtest-waitfortext/

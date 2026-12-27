@@ -28,7 +28,7 @@ const (
 	indexCloseMarker = "<!-- toolsindex:end -->"
 
 	// toolPages is where the documentation site gives each tool its page.
-	toolPages = "https://libtmux.org/en/go/latest/mcp/tools/"
+	toolPages = "https://libtmux.org/go/mcp/tools/"
 )
 
 func main() {

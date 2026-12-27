@@ -14,7 +14,7 @@
 Load tmuxp-style YAML workspace files and build them with the [tmux module].
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/libtmux/libtmux-go/workspace.svg)](https://pkg.go.dev/github.com/libtmux/libtmux-go/workspace)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/go/latest/workspace/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/go/workspace/)
 
 </div>
 
@@ -557,7 +557,7 @@ The program above, with a page of its own, ready to run from a clone.
 
 | | |
 | --- | --- |
-| [Reference](https://libtmux.org/en/go/latest/workspace/reference/) | Every exported identifier, method, and field, one page each |
+| [Reference](https://libtmux.org/go/workspace/reference/) | Every exported identifier, method, and field, one page each |
 | [`docs/contracts.md`](docs/contracts.md) | What the library and the command promise beyond this page |
 | [`CHANGELOG.md`](CHANGELOG.md) | What each release of this module changed |
 | [`CLI.md`](CLI.md) | The `tmux-workspace` command |
@@ -566,36 +566,36 @@ The program above, with a page of its own, ready to run from a clone.
 | [`../examples/planned-build`](../examples/planned-build) | A layout built in code rather than from a file |
 | [Inspect a workspace through MCP][guide-inspect-with-mcp] | Read a loaded session from an agent |
 
-[cli-convert]: https://libtmux.org/en/go/latest/workspace/cli/convert/
-[cli-freeze]: https://libtmux.org/en/go/latest/workspace/cli/freeze/
-[cli-import]: https://libtmux.org/en/go/latest/workspace/cli/import/
-[cli-import-teamocil]: https://libtmux.org/en/go/latest/workspace/cli/import-teamocil/
-[cli-import-tmuxinator]: https://libtmux.org/en/go/latest/workspace/cli/import-tmuxinator/
-[cli-load]: https://libtmux.org/en/go/latest/workspace/cli/load/
-[cli-ls]: https://libtmux.org/en/go/latest/workspace/cli/ls/
-[cli-reference]: https://libtmux.org/en/go/latest/workspace/cli/
-[cli-search]: https://libtmux.org/en/go/latest/workspace/cli/search/
-[config-commands]: https://libtmux.org/en/go/latest/workspace/configuration/commands/
-[config-environment]: https://libtmux.org/en/go/latest/workspace/configuration/environment/
-[config-layouts]: https://libtmux.org/en/go/latest/workspace/configuration/layouts/
-[config-panes]: https://libtmux.org/en/go/latest/workspace/configuration/panes/
-[config-session]: https://libtmux.org/en/go/latest/workspace/configuration/session/
-[config-windows]: https://libtmux.org/en/go/latest/workspace/configuration/windows/
+[cli-convert]: https://libtmux.org/go/workspace/cli/convert/
+[cli-freeze]: https://libtmux.org/go/workspace/cli/freeze/
+[cli-import]: https://libtmux.org/go/workspace/cli/import/
+[cli-import-teamocil]: https://libtmux.org/go/workspace/cli/import-teamocil/
+[cli-import-tmuxinator]: https://libtmux.org/go/workspace/cli/import-tmuxinator/
+[cli-load]: https://libtmux.org/go/workspace/cli/load/
+[cli-ls]: https://libtmux.org/go/workspace/cli/ls/
+[cli-reference]: https://libtmux.org/go/workspace/cli/
+[cli-search]: https://libtmux.org/go/workspace/cli/search/
+[config-commands]: https://libtmux.org/go/workspace/configuration/commands/
+[config-environment]: https://libtmux.org/go/workspace/configuration/environment/
+[config-layouts]: https://libtmux.org/go/workspace/configuration/layouts/
+[config-panes]: https://libtmux.org/go/workspace/configuration/panes/
+[config-session]: https://libtmux.org/go/workspace/configuration/session/
+[config-windows]: https://libtmux.org/go/workspace/configuration/windows/
 [contract-building]: docs/contracts.md#building-a-workspace
 [contract-commands]: docs/contracts.md#the-commands
 [contract-directories]: docs/contracts.md#directories-that-are-not-there
 [contract-fields]: docs/contracts.md#supported-fields
 [contract-parsing]: docs/contracts.md#parsing-a-workspace
 [contract-unsupported]: docs/contracts.md#what-is-not-supported
-[guide-inspect-with-mcp]: https://libtmux.org/en/go/latest/workspace/guides/inspect-with-mcp/
-[guide-installation]: https://libtmux.org/en/go/latest/workspace/guides/installation/
+[guide-inspect-with-mcp]: https://libtmux.org/go/workspace/guides/inspect-with-mcp/
+[guide-installation]: https://libtmux.org/go/workspace/guides/installation/
 [tmux module]: ../tmux/
-[tmux-session-searchwindows]: https://libtmux.org/en/go/latest/reference/tmux-session-searchwindows/
-[workspace-bool]: https://libtmux.org/en/go/latest/workspace/reference/workspace-bool/
-[workspace-build]: https://libtmux.org/en/go/latest/workspace/reference/workspace-build/
-[workspace-buildinto]: https://libtmux.org/en/go/latest/workspace/reference/workspace-buildinto/
-[workspace-errinvalidworkspace]: https://libtmux.org/en/go/latest/workspace/reference/workspace-errinvalidworkspace/
-[workspace-parse]: https://libtmux.org/en/go/latest/workspace/reference/workspace-parse/
-[workspace-reference]: https://libtmux.org/en/go/latest/workspace/reference/
-[workspace-workspace-initialsessionrequest]: https://libtmux.org/en/go/latest/workspace/reference/workspace-workspace-initialsessionrequest/
-[workspace-workspace-missingdirectories]: https://libtmux.org/en/go/latest/workspace/reference/workspace-workspace-missingdirectories/
+[tmux-session-searchwindows]: https://libtmux.org/go/reference/tmux-session-searchwindows/
+[workspace-bool]: https://libtmux.org/go/workspace/reference/workspace-bool/
+[workspace-build]: https://libtmux.org/go/workspace/reference/workspace-build/
+[workspace-buildinto]: https://libtmux.org/go/workspace/reference/workspace-buildinto/
+[workspace-errinvalidworkspace]: https://libtmux.org/go/workspace/reference/workspace-errinvalidworkspace/
+[workspace-parse]: https://libtmux.org/go/workspace/reference/workspace-parse/
+[workspace-reference]: https://libtmux.org/go/workspace/reference/
+[workspace-workspace-initialsessionrequest]: https://libtmux.org/go/workspace/reference/workspace-workspace-initialsessionrequest/
+[workspace-workspace-missingdirectories]: https://libtmux.org/go/workspace/reference/workspace-workspace-missingdirectories/

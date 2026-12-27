@@ -155,20 +155,20 @@ and refuses what a native workspace cannot express.
 [`import teamocil`][cli-import-teamocil] takes the same arguments as
 [`import tmuxinator`][cli-import-tmuxinator].
 
-[cli-convert]: https://libtmux.org/en/go/latest/workspace/cli/convert/
-[cli-freeze]: https://libtmux.org/en/go/latest/workspace/cli/freeze/
-[cli-import]: https://libtmux.org/en/go/latest/workspace/cli/import/
-[cli-import-teamocil]: https://libtmux.org/en/go/latest/workspace/cli/import-teamocil/
-[cli-import-tmuxinator]: https://libtmux.org/en/go/latest/workspace/cli/import-tmuxinator/
-[cli-load]: https://libtmux.org/en/go/latest/workspace/cli/load/
-[cli-ls]: https://libtmux.org/en/go/latest/workspace/cli/ls/
-[cli-search]: https://libtmux.org/en/go/latest/workspace/cli/search/
-[tmux-server-snapshot]: https://libtmux.org/en/go/latest/reference/tmux-server-snapshot/
-[tmux-session-searchwindows]: https://libtmux.org/en/go/latest/reference/tmux-session-searchwindows/
-[tmux-session-windows]: https://libtmux.org/en/go/latest/reference/tmux-session-windows/
-[workspace-bool]: https://libtmux.org/en/go/latest/workspace/reference/workspace-bool/
-[workspace-build]: https://libtmux.org/en/go/latest/workspace/reference/workspace-build/
-[workspace-buildinto]: https://libtmux.org/en/go/latest/workspace/reference/workspace-buildinto/
-[workspace-errinvalidworkspace]: https://libtmux.org/en/go/latest/workspace/reference/workspace-errinvalidworkspace/
-[workspace-parse]: https://libtmux.org/en/go/latest/workspace/reference/workspace-parse/
-[workspace-workspace-missingdirectories]: https://libtmux.org/en/go/latest/workspace/reference/workspace-workspace-missingdirectories/
+[cli-convert]: https://libtmux.org/go/workspace/cli/convert/
+[cli-freeze]: https://libtmux.org/go/workspace/cli/freeze/
+[cli-import]: https://libtmux.org/go/workspace/cli/import/
+[cli-import-teamocil]: https://libtmux.org/go/workspace/cli/import-teamocil/
+[cli-import-tmuxinator]: https://libtmux.org/go/workspace/cli/import-tmuxinator/
+[cli-load]: https://libtmux.org/go/workspace/cli/load/
+[cli-ls]: https://libtmux.org/go/workspace/cli/ls/
+[cli-search]: https://libtmux.org/go/workspace/cli/search/
+[tmux-server-snapshot]: https://libtmux.org/go/reference/tmux-server-snapshot/
+[tmux-session-searchwindows]: https://libtmux.org/go/reference/tmux-session-searchwindows/
+[tmux-session-windows]: https://libtmux.org/go/reference/tmux-session-windows/
+[workspace-bool]: https://libtmux.org/go/workspace/reference/workspace-bool/
+[workspace-build]: https://libtmux.org/go/workspace/reference/workspace-build/
+[workspace-buildinto]: https://libtmux.org/go/workspace/reference/workspace-buildinto/
+[workspace-errinvalidworkspace]: https://libtmux.org/go/workspace/reference/workspace-errinvalidworkspace/
+[workspace-parse]: https://libtmux.org/go/workspace/reference/workspace-parse/
+[workspace-workspace-missingdirectories]: https://libtmux.org/go/workspace/reference/workspace-workspace-missingdirectories/

@@ -335,7 +335,7 @@ Standard input and output are known to.
 Any other transport must be wrapped in
 [`AssumeResponseCommit`][mcp-assumeresponsecommit] to say so, as the block does
 for the in-memory one. The
-[reference](https://libtmux.org/en/go/latest/mcp/reference/) has the rest of
+[reference](https://libtmux.org/go/mcp/reference/) has the rest of
 what an embedder is held to.
 
 ## Running the command
@@ -352,27 +352,27 @@ curated environment, which differs from your shell's. Running it from an
 inherited shell environment hides the bugs that only appear under a curated
 one.
 
-[call_read_tools_batch]: https://libtmux.org/en/go/latest/mcp/tools/call_read_tools_batch/
-[clear_pane_scrollback]: https://libtmux.org/en/go/latest/mcp/tools/clear_pane_scrollback/
-[get_pane_info]: https://libtmux.org/en/go/latest/mcp/tools/get_pane_info/
-[get_server_info]: https://libtmux.org/en/go/latest/mcp/tools/get_server_info/
-[list_sessions]: https://libtmux.org/en/go/latest/mcp/tools/list_sessions/
-[mcp-allowattendedinputenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-allowattendedinputenvironmentvariable/
-[mcp-assumeresponsecommit]: https://libtmux.org/en/go/latest/mcp/reference/mcp-assumeresponsecommit/
-[mcp-binaryenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-binaryenvironmentvariable/
-[mcp-capabilitiesresourceuri]: https://libtmux.org/en/go/latest/mcp/reference/mcp-capabilitiesresourceuri/
-[mcp-excludetoolsenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-excludetoolsenvironmentvariable/
-[mcp-instance-close]: https://libtmux.org/en/go/latest/mcp/reference/mcp-instance-close/
-[mcp-socketenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-socketenvironmentvariable/
-[mcp-socketpathenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-socketpathenvironmentvariable/
-[mcp-tmuxconfigenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-tmuxconfigenvironmentvariable/
-[mcp-toolsenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-toolsenvironmentvariable/
-[mcp-toolsetsenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-toolsetsenvironmentvariable/
-[mcp-waitceilingenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-waitceilingenvironmentvariable/
-[paste_text]: https://libtmux.org/en/go/latest/mcp/tools/paste_text/
-[run_shell_command]: https://libtmux.org/en/go/latest/mcp/tools/run_shell_command/
-[send_keys]: https://libtmux.org/en/go/latest/mcp/tools/send_keys/
-[show_environment]: https://libtmux.org/en/go/latest/mcp/tools/show_environment/
-[snapshot_pane]: https://libtmux.org/en/go/latest/mcp/tools/snapshot_pane/
-[split_window]: https://libtmux.org/en/go/latest/mcp/tools/split_window/
-[tmux-capabilities]: https://libtmux.org/en/go/latest/mcp/resources/tmux-capabilities/
+[call_read_tools_batch]: https://libtmux.org/go/mcp/tools/call_read_tools_batch/
+[clear_pane_scrollback]: https://libtmux.org/go/mcp/tools/clear_pane_scrollback/
+[get_pane_info]: https://libtmux.org/go/mcp/tools/get_pane_info/
+[get_server_info]: https://libtmux.org/go/mcp/tools/get_server_info/
+[list_sessions]: https://libtmux.org/go/mcp/tools/list_sessions/
+[mcp-allowattendedinputenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-allowattendedinputenvironmentvariable/
+[mcp-assumeresponsecommit]: https://libtmux.org/go/mcp/reference/mcp-assumeresponsecommit/
+[mcp-binaryenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-binaryenvironmentvariable/
+[mcp-capabilitiesresourceuri]: https://libtmux.org/go/mcp/reference/mcp-capabilitiesresourceuri/
+[mcp-excludetoolsenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-excludetoolsenvironmentvariable/
+[mcp-instance-close]: https://libtmux.org/go/mcp/reference/mcp-instance-close/
+[mcp-socketenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-socketenvironmentvariable/
+[mcp-socketpathenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-socketpathenvironmentvariable/
+[mcp-tmuxconfigenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-tmuxconfigenvironmentvariable/
+[mcp-toolsenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-toolsenvironmentvariable/
+[mcp-toolsetsenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-toolsetsenvironmentvariable/
+[mcp-waitceilingenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-waitceilingenvironmentvariable/
+[paste_text]: https://libtmux.org/go/mcp/tools/paste_text/
+[run_shell_command]: https://libtmux.org/go/mcp/tools/run_shell_command/
+[send_keys]: https://libtmux.org/go/mcp/tools/send_keys/
+[show_environment]: https://libtmux.org/go/mcp/tools/show_environment/
+[snapshot_pane]: https://libtmux.org/go/mcp/tools/snapshot_pane/
+[split_window]: https://libtmux.org/go/mcp/tools/split_window/
+[tmux-capabilities]: https://libtmux.org/go/mcp/resources/tmux-capabilities/

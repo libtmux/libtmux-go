@@ -17,7 +17,7 @@ Serve one tmux server to Model Context Protocol clients, built on the
 [tmux module] and the [Go MCP SDK].
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/libtmux/libtmux-go/mcp.svg)](https://pkg.go.dev/github.com/libtmux/libtmux-go/mcp)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/go/latest/mcp/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/go/mcp/)
 
 </div>
 
@@ -291,10 +291,10 @@ of tools, and it is what an operator grants or withholds:
 
 | Toolset | Tools |
 | --- | --- |
-| `inspect` | [`call_read_tools_batch`](https://libtmux.org/en/go/latest/mcp/tools/call_read_tools_batch/), [`capture_pane`](https://libtmux.org/en/go/latest/mcp/tools/capture_pane/), [`capture_since`](https://libtmux.org/en/go/latest/mcp/tools/capture_since/), [`find_pane_by_position`](https://libtmux.org/en/go/latest/mcp/tools/find_pane_by_position/), [`get_pane_info`](https://libtmux.org/en/go/latest/mcp/tools/get_pane_info/), [`get_server_info`](https://libtmux.org/en/go/latest/mcp/tools/get_server_info/), [`get_session_info`](https://libtmux.org/en/go/latest/mcp/tools/get_session_info/), [`get_tmux_variables`](https://libtmux.org/en/go/latest/mcp/tools/get_tmux_variables/), [`get_window_info`](https://libtmux.org/en/go/latest/mcp/tools/get_window_info/), [`list_panes`](https://libtmux.org/en/go/latest/mcp/tools/list_panes/), [`list_sessions`](https://libtmux.org/en/go/latest/mcp/tools/list_sessions/), [`list_windows`](https://libtmux.org/en/go/latest/mcp/tools/list_windows/), [`search_panes`](https://libtmux.org/en/go/latest/mcp/tools/search_panes/), [`show_environment`](https://libtmux.org/en/go/latest/mcp/tools/show_environment/), [`show_hooks`](https://libtmux.org/en/go/latest/mcp/tools/show_hooks/), [`show_option`](https://libtmux.org/en/go/latest/mcp/tools/show_option/), [`snapshot_pane`](https://libtmux.org/en/go/latest/mcp/tools/snapshot_pane/), [`wait_for_text`](https://libtmux.org/en/go/latest/mcp/tools/wait_for_text/) |
-| `manage` | [`break_pane`](https://libtmux.org/en/go/latest/mcp/tools/break_pane/), [`move_pane`](https://libtmux.org/en/go/latest/mcp/tools/move_pane/), [`move_window`](https://libtmux.org/en/go/latest/mcp/tools/move_window/), [`rename_session`](https://libtmux.org/en/go/latest/mcp/tools/rename_session/), [`rename_window`](https://libtmux.org/en/go/latest/mcp/tools/rename_window/), [`resize_pane`](https://libtmux.org/en/go/latest/mcp/tools/resize_pane/), [`resize_window`](https://libtmux.org/en/go/latest/mcp/tools/resize_window/), [`select_layout`](https://libtmux.org/en/go/latest/mcp/tools/select_layout/), [`select_pane`](https://libtmux.org/en/go/latest/mcp/tools/select_pane/), [`select_window`](https://libtmux.org/en/go/latest/mcp/tools/select_window/), [`set_history_limit`](https://libtmux.org/en/go/latest/mcp/tools/set_history_limit/), [`set_mouse_enabled`](https://libtmux.org/en/go/latest/mcp/tools/set_mouse_enabled/), [`set_pane_title`](https://libtmux.org/en/go/latest/mcp/tools/set_pane_title/), [`signal_channel`](https://libtmux.org/en/go/latest/mcp/tools/signal_channel/), [`swap_pane`](https://libtmux.org/en/go/latest/mcp/tools/swap_pane/), [`wait_for_channel`](https://libtmux.org/en/go/latest/mcp/tools/wait_for_channel/) |
-| `execute` | [`create_session`](https://libtmux.org/en/go/latest/mcp/tools/create_session/), [`create_window`](https://libtmux.org/en/go/latest/mcp/tools/create_window/), [`paste_text`](https://libtmux.org/en/go/latest/mcp/tools/paste_text/), [`respawn_pane`](https://libtmux.org/en/go/latest/mcp/tools/respawn_pane/), [`run_shell_command`](https://libtmux.org/en/go/latest/mcp/tools/run_shell_command/), [`send_keys_batch`](https://libtmux.org/en/go/latest/mcp/tools/send_keys_batch/), [`send_keys`](https://libtmux.org/en/go/latest/mcp/tools/send_keys/), [`set_synchronize_panes`](https://libtmux.org/en/go/latest/mcp/tools/set_synchronize_panes/), [`split_window`](https://libtmux.org/en/go/latest/mcp/tools/split_window/) |
-| `teardown` | [`clear_pane_scrollback`](https://libtmux.org/en/go/latest/mcp/tools/clear_pane_scrollback/), [`kill_pane`](https://libtmux.org/en/go/latest/mcp/tools/kill_pane/), [`kill_session`](https://libtmux.org/en/go/latest/mcp/tools/kill_session/), [`kill_window`](https://libtmux.org/en/go/latest/mcp/tools/kill_window/) |
+| `inspect` | [`call_read_tools_batch`](https://libtmux.org/go/mcp/tools/call_read_tools_batch/), [`capture_pane`](https://libtmux.org/go/mcp/tools/capture_pane/), [`capture_since`](https://libtmux.org/go/mcp/tools/capture_since/), [`find_pane_by_position`](https://libtmux.org/go/mcp/tools/find_pane_by_position/), [`get_pane_info`](https://libtmux.org/go/mcp/tools/get_pane_info/), [`get_server_info`](https://libtmux.org/go/mcp/tools/get_server_info/), [`get_session_info`](https://libtmux.org/go/mcp/tools/get_session_info/), [`get_tmux_variables`](https://libtmux.org/go/mcp/tools/get_tmux_variables/), [`get_window_info`](https://libtmux.org/go/mcp/tools/get_window_info/), [`list_panes`](https://libtmux.org/go/mcp/tools/list_panes/), [`list_sessions`](https://libtmux.org/go/mcp/tools/list_sessions/), [`list_windows`](https://libtmux.org/go/mcp/tools/list_windows/), [`search_panes`](https://libtmux.org/go/mcp/tools/search_panes/), [`show_environment`](https://libtmux.org/go/mcp/tools/show_environment/), [`show_hooks`](https://libtmux.org/go/mcp/tools/show_hooks/), [`show_option`](https://libtmux.org/go/mcp/tools/show_option/), [`snapshot_pane`](https://libtmux.org/go/mcp/tools/snapshot_pane/), [`wait_for_text`](https://libtmux.org/go/mcp/tools/wait_for_text/) |
+| `manage` | [`break_pane`](https://libtmux.org/go/mcp/tools/break_pane/), [`move_pane`](https://libtmux.org/go/mcp/tools/move_pane/), [`move_window`](https://libtmux.org/go/mcp/tools/move_window/), [`rename_session`](https://libtmux.org/go/mcp/tools/rename_session/), [`rename_window`](https://libtmux.org/go/mcp/tools/rename_window/), [`resize_pane`](https://libtmux.org/go/mcp/tools/resize_pane/), [`resize_window`](https://libtmux.org/go/mcp/tools/resize_window/), [`select_layout`](https://libtmux.org/go/mcp/tools/select_layout/), [`select_pane`](https://libtmux.org/go/mcp/tools/select_pane/), [`select_window`](https://libtmux.org/go/mcp/tools/select_window/), [`set_history_limit`](https://libtmux.org/go/mcp/tools/set_history_limit/), [`set_mouse_enabled`](https://libtmux.org/go/mcp/tools/set_mouse_enabled/), [`set_pane_title`](https://libtmux.org/go/mcp/tools/set_pane_title/), [`signal_channel`](https://libtmux.org/go/mcp/tools/signal_channel/), [`swap_pane`](https://libtmux.org/go/mcp/tools/swap_pane/), [`wait_for_channel`](https://libtmux.org/go/mcp/tools/wait_for_channel/) |
+| `execute` | [`create_session`](https://libtmux.org/go/mcp/tools/create_session/), [`create_window`](https://libtmux.org/go/mcp/tools/create_window/), [`paste_text`](https://libtmux.org/go/mcp/tools/paste_text/), [`respawn_pane`](https://libtmux.org/go/mcp/tools/respawn_pane/), [`run_shell_command`](https://libtmux.org/go/mcp/tools/run_shell_command/), [`send_keys_batch`](https://libtmux.org/go/mcp/tools/send_keys_batch/), [`send_keys`](https://libtmux.org/go/mcp/tools/send_keys/), [`set_synchronize_panes`](https://libtmux.org/go/mcp/tools/set_synchronize_panes/), [`split_window`](https://libtmux.org/go/mcp/tools/split_window/) |
+| `teardown` | [`clear_pane_scrollback`](https://libtmux.org/go/mcp/tools/clear_pane_scrollback/), [`kill_pane`](https://libtmux.org/go/mcp/tools/kill_pane/), [`kill_session`](https://libtmux.org/go/mcp/tools/kill_session/), [`kill_window`](https://libtmux.org/go/mcp/tools/kill_window/) |
 
 <!-- toolsindex:end -->
 
@@ -645,7 +645,7 @@ It serves one tmux server over stdin and stdout. Reference:
 
 | | |
 | --- | --- |
-| [Reference](https://libtmux.org/en/go/latest/mcp/reference/) | Every exported identifier, method, and field, one page each |
+| [Reference](https://libtmux.org/go/mcp/reference/) | Every exported identifier, method, and field, one page each |
 | [`docs/contracts.md`](docs/contracts.md) | What the server promises beyond this page |
 | [`CHANGELOG.md`](CHANGELOG.md) | What each release of this module changed |
 | [`TOOLS.md`](TOOLS.md) | Every tool's arguments and results |
@@ -656,9 +656,9 @@ It serves one tmux server over stdin and stdout. Reference:
 | [`../tmux/`](../tmux/) | The library this serves |
 | [libtmux-mcp in Python](https://github.com/tmux-python/libtmux-mcp) | A server for the same tmux and the same clients |
 
-[call_read_tools_batch]: https://libtmux.org/en/go/latest/mcp/tools/call_read_tools_batch/
-[capture_since]: https://libtmux.org/en/go/latest/mcp/tools/capture_since/
-[clear_pane_scrollback]: https://libtmux.org/en/go/latest/mcp/tools/clear_pane_scrollback/
+[call_read_tools_batch]: https://libtmux.org/go/mcp/tools/call_read_tools_batch/
+[capture_since]: https://libtmux.org/go/mcp/tools/capture_since/
+[clear_pane_scrollback]: https://libtmux.org/go/mcp/tools/clear_pane_scrollback/
 [contract-bounded-reads]: docs/contracts.md#bounded-reads-and-batches
 [contract-capability-disclosure]: docs/contracts.md#capability-disclosure
 [contract-caller-pane]: docs/contracts.md#the-pane-the-server-runs-in
@@ -670,40 +670,40 @@ It serves one tmux server over stdin and stdout. Reference:
 [contract-troubleshooting]: docs/contracts.md#troubleshooting
 [contract-wait-ends]: docs/contracts.md#how-a-wait-ends
 [contract-which-tmux]: docs/contracts.md#which-tmux-it-serves
-[get_pane_info]: https://libtmux.org/en/go/latest/mcp/tools/get_pane_info/
-[get_server_info]: https://libtmux.org/en/go/latest/mcp/tools/get_server_info/
+[get_pane_info]: https://libtmux.org/go/mcp/tools/get_pane_info/
+[get_server_info]: https://libtmux.org/go/mcp/tools/get_server_info/
 [Go MCP SDK]: https://github.com/modelcontextprotocol/go-sdk
-[guide-choose-a-server]: https://libtmux.org/en/go/latest/mcp/guides/connect-client/#choose-a-server
-[guide-connect-client]: https://libtmux.org/en/go/latest/mcp/guides/connect-client/
-[guide-diagnose-startup]: https://libtmux.org/en/go/latest/mcp/guides/connect-client/#diagnose-startup
-[guide-inspect-the-selection]: https://libtmux.org/en/go/latest/mcp/guides/connect-client/#inspect-the-selection
+[guide-choose-a-server]: https://libtmux.org/go/mcp/guides/connect-client/#choose-a-server
+[guide-connect-client]: https://libtmux.org/go/mcp/guides/connect-client/
+[guide-diagnose-startup]: https://libtmux.org/go/mcp/guides/connect-client/#diagnose-startup
+[guide-inspect-the-selection]: https://libtmux.org/go/mcp/guides/connect-client/#inspect-the-selection
 [libtmux-mcp-command]: https://pkg.go.dev/github.com/libtmux/libtmux-go/mcp/cmd/libtmux-mcp
-[list_sessions]: https://libtmux.org/en/go/latest/mcp/tools/list_sessions/
-[mcp-allowattendedinputenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-allowattendedinputenvironmentvariable/
-[mcp-assumeresponsecommit]: https://libtmux.org/en/go/latest/mcp/reference/mcp-assumeresponsecommit/
-[mcp-auditenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-auditenvironmentvariable/
-[mcp-binaryenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-binaryenvironmentvariable/
-[mcp-capabilitiesresourceuri]: https://libtmux.org/en/go/latest/mcp/reference/mcp-capabilitiesresourceuri/
-[mcp-excludetoolsenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-excludetoolsenvironmentvariable/
-[mcp-instance-close]: https://libtmux.org/en/go/latest/mcp/reference/mcp-instance-close/
-[mcp-instance]: https://libtmux.org/en/go/latest/mcp/reference/mcp-instance/
-[mcp-newserver]: https://libtmux.org/en/go/latest/mcp/reference/mcp-newserver/
-[mcp-reference]: https://libtmux.org/en/go/latest/mcp/reference/
-[mcp-run]: https://libtmux.org/en/go/latest/mcp/reference/mcp-run/
-[mcp-socketenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-socketenvironmentvariable/
-[mcp-socketpathenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-socketpathenvironmentvariable/
-[mcp-tmuxconfigenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-tmuxconfigenvironmentvariable/
-[mcp-toolsenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-toolsenvironmentvariable/
-[mcp-toolsetsenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-toolsetsenvironmentvariable/
-[mcp-waitceilingenvironmentvariable]: https://libtmux.org/en/go/latest/mcp/reference/mcp-waitceilingenvironmentvariable/
-[paste_text]: https://libtmux.org/en/go/latest/mcp/tools/paste_text/
-[run_shell_command]: https://libtmux.org/en/go/latest/mcp/tools/run_shell_command/
-[send_keys]: https://libtmux.org/en/go/latest/mcp/tools/send_keys/
-[send_keys_batch]: https://libtmux.org/en/go/latest/mcp/tools/send_keys_batch/
-[show_environment]: https://libtmux.org/en/go/latest/mcp/tools/show_environment/
-[snapshot_pane]: https://libtmux.org/en/go/latest/mcp/tools/snapshot_pane/
-[split_window]: https://libtmux.org/en/go/latest/mcp/tools/split_window/
+[list_sessions]: https://libtmux.org/go/mcp/tools/list_sessions/
+[mcp-allowattendedinputenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-allowattendedinputenvironmentvariable/
+[mcp-assumeresponsecommit]: https://libtmux.org/go/mcp/reference/mcp-assumeresponsecommit/
+[mcp-auditenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-auditenvironmentvariable/
+[mcp-binaryenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-binaryenvironmentvariable/
+[mcp-capabilitiesresourceuri]: https://libtmux.org/go/mcp/reference/mcp-capabilitiesresourceuri/
+[mcp-excludetoolsenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-excludetoolsenvironmentvariable/
+[mcp-instance-close]: https://libtmux.org/go/mcp/reference/mcp-instance-close/
+[mcp-instance]: https://libtmux.org/go/mcp/reference/mcp-instance/
+[mcp-newserver]: https://libtmux.org/go/mcp/reference/mcp-newserver/
+[mcp-reference]: https://libtmux.org/go/mcp/reference/
+[mcp-run]: https://libtmux.org/go/mcp/reference/mcp-run/
+[mcp-socketenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-socketenvironmentvariable/
+[mcp-socketpathenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-socketpathenvironmentvariable/
+[mcp-tmuxconfigenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-tmuxconfigenvironmentvariable/
+[mcp-toolsenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-toolsenvironmentvariable/
+[mcp-toolsetsenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-toolsetsenvironmentvariable/
+[mcp-waitceilingenvironmentvariable]: https://libtmux.org/go/mcp/reference/mcp-waitceilingenvironmentvariable/
+[paste_text]: https://libtmux.org/go/mcp/tools/paste_text/
+[run_shell_command]: https://libtmux.org/go/mcp/tools/run_shell_command/
+[send_keys]: https://libtmux.org/go/mcp/tools/send_keys/
+[send_keys_batch]: https://libtmux.org/go/mcp/tools/send_keys_batch/
+[show_environment]: https://libtmux.org/go/mcp/tools/show_environment/
+[snapshot_pane]: https://libtmux.org/go/mcp/tools/snapshot_pane/
+[split_window]: https://libtmux.org/go/mcp/tools/split_window/
 [tmux module]: ../tmux/
-[topic-tool-selection]: https://libtmux.org/en/go/latest/mcp/topics/tool-selection/
-[wait_for_text]: https://libtmux.org/en/go/latest/mcp/tools/wait_for_text/
-[workspace-cli-load]: https://libtmux.org/en/go/latest/workspace/cli/load/
+[topic-tool-selection]: https://libtmux.org/go/mcp/topics/tool-selection/
+[wait_for_text]: https://libtmux.org/go/mcp/tools/wait_for_text/
+[workspace-cli-load]: https://libtmux.org/go/workspace/cli/load/

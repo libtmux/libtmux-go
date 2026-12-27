@@ -73,15 +73,15 @@ needing graph traversal, call `WithoutSnapshot()` to drop the snapshot reference
 zero-cost while keeping the record's own fields, `Formats()`, and daemon
 provenance intact.
 
-[tmux-connection]: https://libtmux.org/en/go/latest/reference/tmux-connection/
-[tmux-formatfilter]: https://libtmux.org/en/go/latest/reference/tmux-formatfilter/
-[tmux-pane-withoutsnapshot]: https://libtmux.org/en/go/latest/reference/tmux-pane-withoutsnapshot/
-[tmux-server]: https://libtmux.org/en/go/latest/reference/tmux-server/
-[tmux-server-clients]: https://libtmux.org/en/go/latest/reference/tmux-server-clients/
-[tmux-server-panes]: https://libtmux.org/en/go/latest/reference/tmux-server-panes/
-[tmux-server-searchsessions]: https://libtmux.org/en/go/latest/reference/tmux-server-searchsessions/
-[tmux-server-sessions]: https://libtmux.org/en/go/latest/reference/tmux-server-sessions/
-[tmux-server-snapshot]: https://libtmux.org/en/go/latest/reference/tmux-server-snapshot/
-[tmux-server-windows]: https://libtmux.org/en/go/latest/reference/tmux-server-windows/
-[tmux-session-opencontrol]: https://libtmux.org/en/go/latest/reference/tmux-session-opencontrol/
-[tmux-session-searchwindows]: https://libtmux.org/en/go/latest/reference/tmux-session-searchwindows/
+[tmux-connection]: https://libtmux.org/go/reference/tmux-connection/
+[tmux-formatfilter]: https://libtmux.org/go/reference/tmux-formatfilter/
+[tmux-pane-withoutsnapshot]: https://libtmux.org/go/reference/tmux-pane-withoutsnapshot/
+[tmux-server]: https://libtmux.org/go/reference/tmux-server/
+[tmux-server-clients]: https://libtmux.org/go/reference/tmux-server-clients/
+[tmux-server-panes]: https://libtmux.org/go/reference/tmux-server-panes/
+[tmux-server-searchsessions]: https://libtmux.org/go/reference/tmux-server-searchsessions/
+[tmux-server-sessions]: https://libtmux.org/go/reference/tmux-server-sessions/
+[tmux-server-snapshot]: https://libtmux.org/go/reference/tmux-server-snapshot/
+[tmux-server-windows]: https://libtmux.org/go/reference/tmux-server-windows/
+[tmux-session-opencontrol]: https://libtmux.org/go/reference/tmux-session-opencontrol/
+[tmux-session-searchwindows]: https://libtmux.org/go/reference/tmux-session-searchwindows/

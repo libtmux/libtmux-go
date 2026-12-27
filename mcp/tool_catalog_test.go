@@ -32,7 +32,7 @@ func TestAdvertisedToolsHasNoTmuxOrRuntimeSideEffects(t *testing.T) {
 }
 
 var toolPageLink = regexp.MustCompile(
-	`https://libtmux\.org/en/go/latest/mcp/tools/([a-z0-9_]+)/`)
+	`https://libtmux\.org/go/mcp/tools/([a-z0-9_]+)/`)
 
 // TestREADMEToolLinksNameAdvertisedTools holds every tool page the README
 // links to a tool the server advertises, and the README to linking every
