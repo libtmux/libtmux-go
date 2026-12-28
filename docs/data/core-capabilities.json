@@ -2,7 +2,6 @@
   "watch": {
     "file": "examples/control-mode-subscribe/main.go",
     "lang": "go",
-    "revision": "3d8b11604468cec07c029775e6cdc8126161bd6d",
     "requires": "control-mode",
     "ci": {
       "workflow": ".github/workflows/tests.yml",
@@ -48,7 +47,6 @@
   "run-applications": {
     "file": "examples/run-to-completion/main.go",
     "lang": "go",
-    "revision": "3d8b11604468cec07c029775e6cdc8126161bd6d",
     "requires": "program-lifetime",
     "ci": {
       "workflow": ".github/workflows/tests.yml",

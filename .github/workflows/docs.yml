@@ -17,6 +17,9 @@ on:
       - 'examples/**'
       - '**/*.go'
       - '!**/*_test.go'
+      # The docs show an example only while CI plans a job that runs its tests.
+      - 'scripts/ci-plan/**'
+      - '.github/workflows/tests.yml'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
     inputs:
@@ -53,7 +56,7 @@ jobs:
         with:
           go-version-file: mcp/go.mod
           cache: false
-      - uses: libtmux/docs@7ee32071364d87e55d5c09785398fb12f4ad831f
+      - uses: libtmux/docs@0823b0fcc9ff396f3eae6122577af058f2b835f5
         with:
           port: go
           publish: ${{ github.event_name == 'push' || inputs.publish == true }}
