@@ -1,0 +1,2888 @@
+[
+  {
+    "port": "go",
+    "name": "literalCmd",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/scoped_command.go",
+        "has": [
+          "Session) literalCmd(ctx"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/scoped_command.go",
+            "has": [
+              "return literalScopedCommand(ctx, s.server,"
+            ],
+            "calls": "literalScopedCommand"
+          },
+          {
+            "at": "tmux/scoped_command.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd",
+            "within": "literalScopedCommand"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ]
+      },
+      {
+        "at": "tmux/server.go",
+        "has": [
+          "Server) literalCmd(ctx"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "Cmd",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/control_request.go",
+        "has": [
+          "Cmd"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/control_request.go",
+            "has": [
+              "Call(ctx,"
+            ],
+            "calls": "Call"
+          },
+          {
+            "at": "tmux/control_request.go",
+            "has": [
+              "cmd"
+            ],
+            "calls": "cmd",
+            "within": "Call"
+          },
+          {
+            "at": "tmux/control_request.go",
+            "has": [
+              "cmdUnobserved"
+            ],
+            "calls": "cmdUnobserved",
+            "within": "cmd"
+          },
+          {
+            "at": "tmux/control_request.go",
+            "has": [
+              "cmdWith"
+            ],
+            "calls": "cmdWith",
+            "within": "cmdUnobserved"
+          },
+          {
+            "at": "tmux/control_request.go",
+            "has": [
+              "submitControlRequest"
+            ],
+            "calls": "submitControlRequest",
+            "within": "cmdWith"
+          },
+          {
+            "at": "tmux/control_request.go",
+            "has": [
+              "c.requests <- request"
+            ],
+            "leads": "runRequests",
+            "why": "the request is sent on a channel that runRequests receives from, and it writes the command to the control client"
+          },
+          {
+            "at": "tmux/control_request.go",
+            "has": [
+              "executeControlRequest("
+            ],
+            "calls": "executeControlRequest",
+            "within": "runRequests"
+          },
+          {
+            "at": "tmux/control_request.go",
+            "has": [
+              "io.WriteString(c.stdin"
+            ],
+            "within": "executeControlRequest"
+          }
+        ],
+        "within": "Cmd"
+      },
+      {
+        "at": "tmux/scoped_command.go",
+        "has": [
+          "Session) Cmd(ctx"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/scoped_command.go",
+            "has": [
+              "return scopedCommand(ctx, s.server,"
+            ],
+            "calls": "scopedCommand"
+          },
+          {
+            "at": "tmux/scoped_command.go",
+            "has": [
+              "Cmd"
+            ],
+            "calls": "Cmd",
+            "within": "scopedCommand"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "Cmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "cmd",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/control_request.go",
+        "has": [
+          "*ControlClient) cmd("
+        ],
+        "reaches": [
+          {
+            "at": "tmux/control_request.go",
+            "has": [
+              "cmdUnobserved"
+            ],
+            "calls": "cmdUnobserved",
+            "within": "cmd"
+          },
+          {
+            "at": "tmux/control_request.go",
+            "has": [
+              "cmdWith"
+            ],
+            "calls": "cmdWith",
+            "within": "cmdUnobserved"
+          },
+          {
+            "at": "tmux/control_request.go",
+            "has": [
+              "submitControlRequest"
+            ],
+            "calls": "submitControlRequest",
+            "within": "cmdWith"
+          },
+          {
+            "at": "tmux/control_request.go",
+            "has": [
+              "c.requests <- request"
+            ],
+            "leads": "runRequests",
+            "why": "the request is sent on a channel that runRequests receives from, and it writes the command to the control client"
+          },
+          {
+            "at": "tmux/control_request.go",
+            "has": [
+              "executeControlRequest("
+            ],
+            "calls": "executeControlRequest",
+            "within": "runRequests"
+          },
+          {
+            "at": "tmux/control_request.go",
+            "has": [
+              "io.WriteString(c.stdin"
+            ],
+            "within": "executeControlRequest"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "runExactArgv",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/transport.go",
+        "has": [
+          "runExactArgv"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runExactArgv"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "runExactArgv"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "runClientCommand",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/server_clients.go",
+        "has": [
+          "runClientCommand"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/server_clients.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "runClientCommand"
+      }
+    ],
+    "labels": [
+      {
+        "at": 2,
+        "name": "subcommand"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "runWindowLayoutCommand",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/window_layout.go",
+        "has": [
+          "runWindowLayoutCommand"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/window_layout.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "runWindowLayoutCommand"
+      }
+    ],
+    "labels": [
+      {
+        "at": 2,
+        "name": "subcommand"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "runRedactedPaneModeCommand",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/pane_modes.go",
+        "has": [
+          "runRedactedPaneModeCommand"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/pane_modes.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd",
+            "within": "runRedactedPaneModeCommand"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "runRedactedPaneModeCommand"
+      }
+    ],
+    "labels": [
+      {
+        "at": 2,
+        "name": "subcommand"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "runServerKeyCommand",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/server_keys.go",
+        "has": [
+          "runServerKeyCommand"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/server_keys.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "runServerKeyCommand"
+      }
+    ],
+    "labels": [
+      {
+        "at": 2,
+        "name": "subcommand"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "runServerListCommand",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/server_buffers.go",
+        "has": [
+          "runServerListCommand("
+        ],
+        "reaches": [
+          {
+            "at": "tmux/server_buffers.go",
+            "has": [
+              "runServerListCommandWithError"
+            ],
+            "calls": "runServerListCommandWithError",
+            "within": "runServerListCommand"
+          },
+          {
+            "at": "tmux/server_buffers.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd",
+            "within": "runServerListCommandWithError"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "runSimplePaneMode",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/pane_modes.go",
+        "has": [
+          "runSimplePaneMode"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/pane_modes.go",
+            "has": [
+              "runRedactedPaneModeCommand"
+            ],
+            "calls": "runRedactedPaneModeCommand",
+            "within": "runSimplePaneMode"
+          },
+          {
+            "at": "tmux/pane_modes.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd",
+            "within": "runRedactedPaneModeCommand"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "runSimplePaneMode"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "navigateWindow",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/session_navigation.go",
+        "has": [
+          "navigateWindow"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/session_navigation.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "navigateWindow"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "relocate",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/pane_relocate.go",
+        "has": [
+          "relocate"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/pane_relocate.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd",
+            "within": "relocate"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "relocate"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "searchSnapshot",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/search.go",
+        "has": [
+          "Server) searchSnapshot("
+        ],
+        "reaches": [
+          {
+            "at": "tmux/search.go",
+            "has": [
+              "s.searchSnapshotProjected("
+            ],
+            "calls": "searchSnapshotProjected",
+            "within": "searchSnapshot"
+          },
+          {
+            "at": "tmux/search.go",
+            "has": [
+              "s.snapshotListing("
+            ],
+            "calls": "snapshotListing"
+          },
+          {
+            "at": "tmux/snapshot_capture.go",
+            "has": [
+              "s.literalCmdWithRaw("
+            ],
+            "calls": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "searchSnapshotProjected",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/search.go",
+        "has": [
+          "searchSnapshotProjected"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/search.go",
+            "has": [
+              "s.snapshotListing("
+            ],
+            "calls": "snapshotListing"
+          },
+          {
+            "at": "tmux/snapshot_capture.go",
+            "has": [
+              "s.literalCmdWithRaw("
+            ],
+            "calls": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "searchSnapshotProjected"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "livePoint",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/lookup.go",
+        "has": [
+          "Server) livePoint("
+        ],
+        "reaches": [
+          {
+            "at": "tmux/lookup.go",
+            "has": [
+              "s.livePointWithTargetValidation("
+            ],
+            "calls": "livePointWithTargetValidation",
+            "within": "livePoint"
+          },
+          {
+            "at": "tmux/lookup.go",
+            "has": [
+              "s.snapshotListing("
+            ],
+            "calls": "snapshotListing"
+          },
+          {
+            "at": "tmux/snapshot_capture.go",
+            "has": [
+              "s.literalCmdWithRaw("
+            ],
+            "calls": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "livePointWithTargetValidation",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/lookup.go",
+        "has": [
+          "livePointWithTargetValidation"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/lookup.go",
+            "has": [
+              "s.snapshotListing("
+            ],
+            "calls": "snapshotListing"
+          },
+          {
+            "at": "tmux/snapshot_capture.go",
+            "has": [
+              "s.literalCmdWithRaw("
+            ],
+            "calls": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "livePointWithTargetValidation"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "literalCmdWithRaw",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/server.go",
+        "has": [
+          "literalCmdWithRaw"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "literalCmdWithRaw"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "literalCmdAs",
+    "why": "Sends the tmux arguments to the server on the lane its command kind names.",
+    "evidence": [
+      {
+        "at": "tmux/server.go",
+        "has": [
+          "literalCmdAs"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "literalCmdAs"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "literalCmdAs"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "runEnvironmentMutation",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/environment.go",
+        "has": [
+          "runEnvironmentMutation"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/environment.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd",
+            "within": "runEnvironmentMutation"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "runEnvironmentMutation"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "runOptionMutation",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/option_mutation.go",
+        "has": [
+          "runOptionMutation"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/option_mutation.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "runOptionMutation"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "literalPaneCommand",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/exact_target.go",
+        "has": [
+          "literalPaneCommand"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/exact_target.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "literalScopedCommand",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/scoped_command.go",
+        "has": [
+          "literalScopedCommand"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/scoped_command.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd",
+            "within": "literalScopedCommand"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "literalScopedCommand"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "runServerListCommandWithError",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/server_buffers.go",
+        "has": [
+          "runServerListCommandWithError"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/server_buffers.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd",
+            "within": "runServerListCommandWithError"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "runServerListCommandWithError"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "runRedactedServerListCommand",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/server_buffers.go",
+        "has": [
+          "runRedactedServerListCommand"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/server_buffers.go",
+            "has": [
+              "runServerListCommandWithError"
+            ],
+            "calls": "runServerListCommandWithError",
+            "within": "runRedactedServerListCommand"
+          },
+          {
+            "at": "tmux/server_buffers.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd",
+            "within": "runServerListCommandWithError"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "runRedactedServerListCommand"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "newPane",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/pane_create.go",
+        "has": [
+          "func newPane("
+        ],
+        "reaches": [
+          {
+            "at": "tmux/pane_create.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd",
+            "within": "newPane"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "splitPane",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/pane_create.go",
+        "has": [
+          "func splitPane("
+        ],
+        "reaches": [
+          {
+            "at": "tmux/pane_create.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd",
+            "within": "splitPane"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "newWindow",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/window_lifecycle.go",
+        "has": [
+          "func newWindow("
+        ],
+        "reaches": [
+          {
+            "at": "tmux/window_lifecycle.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd",
+            "within": "newWindow"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "capturePane",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/pane_capture.go",
+        "has": [
+          "capturePane"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/pane_capture.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd"
+          },
+          {
+            "at": "tmux/scoped_command.go",
+            "has": [
+              "literalPaneCommand(ctx, p, args)"
+            ],
+            "calls": "literalPaneCommand"
+          },
+          {
+            "at": "tmux/exact_target.go",
+            "has": [
+              "pane.server.literalCmd("
+            ],
+            "calls": "literalCmd",
+            "on": "Server"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "capturePane"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "showBuffer",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/server_buffers.go",
+        "has": [
+          "showBuffer"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/server_buffers.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd",
+            "on": "Server",
+            "within": "showBuffer"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "showBuffer"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "snapshotListing",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/snapshot_capture.go",
+        "has": [
+          "snapshotListing"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/snapshot_capture.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "snapshotListing"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "runDisplayMessage",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/display_message.go",
+        "has": [
+          "runDisplayMessage"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/display_message.go",
+            "has": [
+              "literalCmd"
+            ],
+            "calls": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "literalCmdWithRaw"
+            ],
+            "calls": "literalCmdWithRaw",
+            "within": "literalCmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "literalCmdWithRaw"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "runDisplayMessage"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "runCommand",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/tmuxtest/harness.go",
+        "has": [
+          "runCommand"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/tmuxtest/harness.go",
+            "has": [
+              "Cmd"
+            ],
+            "calls": "Cmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatch"
+            ],
+            "calls": "dispatch",
+            "within": "Cmd"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "dispatchAs"
+            ],
+            "calls": "dispatchAs",
+            "within": "dispatch"
+          },
+          {
+            "at": "tmux/server.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "runCommand"
+      },
+      {
+        "at": "tmux/transport.go",
+        "has": [
+          "runCommand"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "runCommand"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "streamingLiteralCmd",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/server_attach.go",
+        "has": [
+          "streamingLiteralCmd"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/server_attach.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "streamingLiteralCmd"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "streamOut",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/pipe_stream.go",
+        "has": [
+          "Server) streamOut("
+        ],
+        "reaches": [
+          {
+            "at": "tmux/pipe_stream.go",
+            "has": [
+              "runPipeStreamCommand"
+            ],
+            "calls": "runPipeStreamCommand",
+            "within": "streamOut"
+          },
+          {
+            "at": "tmux/pipe_stream.go",
+            "has": [
+              "streamingLiteralCmd"
+            ],
+            "calls": "streamingLiteralCmd"
+          },
+          {
+            "at": "tmux/server_attach.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "streamIn",
+    "why": "Sends the tmux arguments or the command it is given to the server.",
+    "evidence": [
+      {
+        "at": "tmux/pipe_stream.go",
+        "has": [
+          "streamIn"
+        ],
+        "reaches": [
+          {
+            "at": "tmux/pipe_stream.go",
+            "has": [
+              "runPipeStreamCommand"
+            ],
+            "calls": "runPipeStreamCommand",
+            "within": "streamIn"
+          },
+          {
+            "at": "tmux/pipe_stream.go",
+            "has": [
+              "streamingLiteralCmd"
+            ],
+            "calls": "streamingLiteralCmd"
+          },
+          {
+            "at": "tmux/server_attach.go",
+            "has": [
+              "runCommand"
+            ],
+            "calls": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "runCheckedCommand"
+            ],
+            "calls": "runCheckedCommand",
+            "within": "runCommand"
+          },
+          {
+            "at": "tmux/transport.go",
+            "has": [
+              "Run"
+            ],
+            "calls": "Run",
+            "on": "Runner",
+            "within": "runCheckedCommand"
+          },
+          {
+            "at": "tmux/internal/tmuxcmd/runner.go",
+            "has": [
+              "exec.CommandContext("
+            ]
+          }
+        ],
+        "within": "streamIn"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "targetedArguments",
+    "kind": "builder",
+    "why": "Builds the argument list of a command from the command it is given.",
+    "evidence": [
+      {
+        "at": "tmux/plan.go",
+        "has": [
+          "targetedArguments"
+        ],
+        "within": "targetedArguments"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "untargetedArguments",
+    "kind": "builder",
+    "why": "Builds the argument list of a command from the command it is given.",
+    "evidence": [
+      {
+        "at": "tmux/plan.go",
+        "has": [
+          "untargetedArguments"
+        ],
+        "within": "untargetedArguments"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "respawnArguments",
+    "kind": "builder",
+    "why": "Builds the argument list of a command from the command it is given.",
+    "evidence": [
+      {
+        "at": "tmux/pane_process.go",
+        "has": [
+          "respawnArguments"
+        ],
+        "within": "respawnArguments"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "joinPaneArguments",
+    "kind": "builder",
+    "why": "Builds the argument list of a command from the command it is given.",
+    "evidence": [
+      {
+        "at": "tmux/plan_pane.go",
+        "has": [
+          "joinPaneArguments"
+        ],
+        "within": "joinPaneArguments"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "exactPaneCommandArguments",
+    "kind": "builder",
+    "why": "Builds the argument list of a command from the command it is given.",
+    "evidence": [
+      {
+        "at": "tmux/pane_modes.go",
+        "has": [
+          "exactPaneCommandArguments"
+        ],
+        "within": "exactPaneCommandArguments"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "respawnRequestArguments",
+    "kind": "builder",
+    "why": "Builds the argument list of a command from the command it is given.",
+    "evidence": [
+      {
+        "at": "tmux/window_respawn.go",
+        "has": [
+          "respawnRequestArguments"
+        ],
+        "within": "respawnRequestArguments"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "appendPopupStyleArguments",
+    "kind": "builder",
+    "why": "Appends the style, border and environment flags to the display-popup argument list it is given and returns the list.",
+    "evidence": [
+      {
+        "at": "tmux/pane_popup.go",
+        "has": [
+          "func appendPopupStyleArguments("
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "name": "appendPopupVersion36Arguments",
+    "kind": "builder",
+    "why": "Appends the flags a newer tmux accepts to the display-popup argument list it is given and returns the list.",
+    "evidence": [
+      {
+        "at": "tmux/pane_popup.go",
+        "has": [
+          "func appendPopupVersion36Arguments("
+        ]
+      }
+    ]
+  }
+]

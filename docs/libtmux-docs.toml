@@ -1,0 +1,81 @@
+schema = 1
+
+[ports.go]
+projectName = "libtmux-go"
+logoLanguage = "go"
+shortName = "Go"
+workspaceCli = "tmux-workspace load"
+workspaceCliAvailability = "published"
+name = "Go"
+language = "Go"
+packageName = "github.com/libtmux/libtmux-go/tmux"
+repo = "libtmux/libtmux-go"
+checkout = "~/work/libtmux/libtmux-go"
+worktree = "~/work/libtmux/libtmux-go-docs"
+tagGrammar = "semver"
+renderer = "astro"
+generator = ""
+
+[[ports.go.packages]]
+id = "mcp"
+name = "github.com/libtmux/libtmux-go/mcp"
+registry = "https://pkg.go.dev/github.com/libtmux/libtmux-go/mcp"
+reference = "https://pkg.go.dev/github.com/libtmux/libtmux-go/mcp"
+
+[ports.go.packages.source]
+path = "mcp/cmd/libtmux-mcp"
+ref = "master"
+
+[[ports.go.packages]]
+id = "workspace"
+name = "github.com/libtmux/libtmux-go/workspace"
+registry = "https://pkg.go.dev/github.com/libtmux/libtmux-go/workspace"
+reference = "https://pkg.go.dev/github.com/libtmux/libtmux-go/workspace"
+require = "github.com/libtmux/libtmux-go/workspace"
+executable = "tmux-workspace"
+
+[ports.go.packages.source]
+path = "workspace/cmd/tmux-workspace"
+ref = "master"
+
+[[ports.go.packages.installs]]
+label = "go install"
+target = "Terminal"
+lang = "console"
+code = "go install github.com/libtmux/libtmux-go/workspace/cmd/tmux-workspace@latest"
+note = "Needs Go 1.26 or newer. Puts tmux-workspace in $(go env GOBIN), or in $(go env GOPATH)/bin when GOBIN is unset; rerunning it upgrades."
+
+[ports.go.docsDispatch]
+workflow = "docs.yml"
+
+[ports.go.ecosystemHost]
+name = "pkg.go.dev"
+url = "https://pkg.go.dev/github.com/libtmux/libtmux-go/tmux"
+rationale = "Go API documentation for published module versions on pkg.go.dev."
+
+[[ports.go.installs]]
+label = "go get"
+target = "Terminal"
+lang = "console"
+code = "go get github.com/libtmux/libtmux-go/tmux@latest"
+
+[ports.go.registry]
+name = "pkg.go.dev"
+url = "https://pkg.go.dev/github.com/libtmux/libtmux-go/tmux"
+icon = "go"
+
+[ports.go.initProject]
+code = "go mod init example.com/tmuxdemo"
+lang = "console"
+
+[ports.go.installForms.release]
+code = "go get github.com/libtmux/libtmux-go"
+lang = "console"
+
+[ports.go.installForms.prerelease]
+code = "go get github.com/libtmux/libtmux-go@{version}"
+lang = "console"
+
+[ports.go.installForms.git]
+code = "go get github.com/libtmux/libtmux-go@{tag}"
+lang = "console"
