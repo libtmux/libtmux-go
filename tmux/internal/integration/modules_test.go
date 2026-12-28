@@ -552,6 +552,10 @@ func TestNoDocumentationPinsAModuleVersion(t *testing.T) {
 				(strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")) {
 				return filepath.SkipDir
 			}
+			if path == filepath.Join(root, "docs", "pages") {
+				// The pages of libtmux.org, which that site builds and checks.
+				return filepath.SkipDir
+			}
 			return nil
 		}
 		if filepath.Ext(path) != ".md" || entry.Name() == "CHANGELOG.md" {

@@ -12,6 +12,10 @@ sources = [
 doc_comments = ["**/*.go"]
 
 [[exclude]]
+glob = "docs/pages/**/*.md"
+reason = "Pages of libtmux.org, which that site builds and checks."
+
+[[exclude]]
 glob = "examples/*/example_test.go"
 reason = "Private tests of the standalone example programs."
 
