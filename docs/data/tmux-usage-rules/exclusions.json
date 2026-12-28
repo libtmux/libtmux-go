@@ -1,0 +1,53 @@
+[
+  {
+    "port": "go",
+    "owner": "Pane",
+    "names": [
+      "BreakPane"
+    ],
+    "commands": [
+      "rename-window"
+    ],
+    "why": "BreakPane renames the window afterwards only on the tmux release that ignores the name and when the request names one.",
+    "evidence": [
+      {
+        "at": "tmux/pane_relocate.go",
+        "has": [
+          "isBroken37 && request.Name != \"\""
+        ]
+      },
+      {
+        "at": "tmux/pane_relocate.go",
+        "has": [
+          "ctx, \"rename-window\","
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "Server",
+    "names": [
+      "OpenNotifications"
+    ],
+    "commands": [
+      "refresh-client"
+    ],
+    "why": "OpenNotifications arms the pause hold with refresh-client only when PauseAfter is positive.",
+    "evidence": [
+      {
+        "at": "tmux/notification_stream.go",
+        "has": [
+          "options.PauseAfter > 0"
+        ]
+      },
+      {
+        "at": "tmux/notification_stream.go",
+        "has": [
+          "armPause("
+        ],
+        "within": "OpenNotifications"
+      }
+    ]
+  }
+]

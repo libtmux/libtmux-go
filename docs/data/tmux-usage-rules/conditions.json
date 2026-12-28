@@ -1,0 +1,29 @@
+[
+  {
+    "port": "go",
+    "symbol": "tmux.Server.HasSession",
+    "command": "list-sessions",
+    "scope": null,
+    "when": "the request does not set Pattern",
+    "evidence": [
+      {
+        "at": "tmux/session_lifecycle.go",
+        "has": [
+          "!request.Pattern"
+        ]
+      },
+      {
+        "at": "tmux/session_lifecycle.go",
+        "has": [
+          "s.sessionNamed(ctx, request.Target)"
+        ]
+      },
+      {
+        "at": "tmux/session_lifecycle.go",
+        "has": [
+          "s.literalCmd(ctx, \"list-sessions\","
+        ]
+      }
+    ]
+  }
+]

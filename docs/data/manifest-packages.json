@@ -1,0 +1,54 @@
+{
+  "repo": "libtmux/libtmux-go",
+  "revision": "3d8b11604468cec07c029775e6cdc8126161bd6d",
+  "distributions": [
+    {
+      "name": "github.com/libtmux/libtmux-go",
+      "version": "0.2.0",
+      "manifest": "go.mod",
+      "repo": "libtmux/libtmux-go",
+      "revision": "3d8b11604468cec07c029775e6cdc8126161bd6d"
+    },
+    {
+      "name": "github.com/libtmux/libtmux-go/mcp",
+      "version": "0.2.0",
+      "manifest": "mcp/go.mod",
+      "repo": "libtmux/libtmux-go",
+      "revision": "3d8b11604468cec07c029775e6cdc8126161bd6d"
+    },
+    {
+      "name": "github.com/libtmux/libtmux-go/workspace",
+      "version": "0.2.0",
+      "manifest": "workspace/go.mod",
+      "repo": "libtmux/libtmux-go",
+      "revision": "3d8b11604468cec07c029775e6cdc8126161bd6d"
+    }
+  ],
+  "units": [
+    {
+      "unit": "command",
+      "name": "libtmux-mcp",
+      "path": "mcp/cmd/libtmux-mcp"
+    },
+    {
+      "unit": "command",
+      "name": "tmux-workspace",
+      "path": "workspace/cmd/tmux-workspace"
+    },
+    {
+      "unit": "package",
+      "name": "tmux",
+      "path": "tmux"
+    },
+    {
+      "unit": "package",
+      "name": "tmux/tmuxtest",
+      "path": "tmux/tmuxtest"
+    },
+    {
+      "unit": "package",
+      "name": "tmuxq",
+      "path": "tmuxq"
+    }
+  ]
+}

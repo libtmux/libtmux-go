@@ -1,0 +1,65 @@
+{
+  "workspace": {
+    "repo": "libtmux/libtmux-go",
+    "revision": "3d8b11604468cec07c029775e6cdc8126161bd6d",
+    "verbs": [
+      "load",
+      "freeze",
+      "convert"
+    ],
+    "formats": [
+      "YAML",
+      "JSON"
+    ],
+    "checks": [
+      {
+        "path": "workspace/internal/cli/cli.go",
+        "find": [
+          {
+            "text": "add(\"load\"",
+            "line": 387
+          },
+          {
+            "text": "add(\"freeze\"",
+            "line": 415
+          },
+          {
+            "text": "add(\"convert\"",
+            "line": 420
+          }
+        ],
+        "absent": []
+      },
+      {
+        "path": "workspace/internal/cli/files.go",
+        "find": [
+          {
+            "text": "var extensions = []string{\".yaml\", \".yml\", \".json\"}",
+            "line": 20
+          }
+        ],
+        "absent": []
+      }
+    ]
+  },
+  "mcp": {
+    "repo": "libtmux/libtmux-go",
+    "revision": "3d8b11604468cec07c029775e6cdc8126161bd6d",
+    "sdk": {
+      "name": "MCP Go SDK",
+      "href": "https://github.com/modelcontextprotocol/go-sdk"
+    },
+    "checks": [
+      {
+        "path": "mcp/go.mod",
+        "find": [
+          {
+            "text": "github.com/modelcontextprotocol/go-sdk",
+            "line": 7
+          }
+        ],
+        "absent": []
+      }
+    ]
+  }
+}

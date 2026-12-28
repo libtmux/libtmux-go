@@ -1,0 +1,90 @@
+{
+  "watch": {
+    "file": "examples/control-mode-subscribe/main.go",
+    "lang": "go",
+    "revision": "3d8b11604468cec07c029775e6cdc8126161bd6d",
+    "requires": "control-mode",
+    "ci": {
+      "workflow": ".github/workflows/tests.yml",
+      "job": "test",
+      "step": "Vet and test ${{ matrix.group.name }}",
+      "command": "python3 \"$GITHUB_WORKSPACE/scripts/test-module/run_tests.py\" \"$mod\" -race -count=1 -coverpkg=./... -coverprofile=\"$GITHUB_WORKSPACE/coverage/coverage-$slug.out\"",
+      "where": "examples",
+      "planOutput": "test-groups",
+      "events": [
+        "push"
+      ],
+      "matrix": {
+        "output": "test-groups",
+        "axis": "group",
+        "cell": {
+          "modules": "examples"
+        }
+      }
+    },
+    "checkedBy": [
+      {
+        "file": "examples/control-mode-subscribe/output.txt",
+        "contains": "heard the rename"
+      },
+      {
+        "file": "examples/control-mode-subscribe/example_test.go",
+        "contains": "exampletest.Server(t, runChecked)"
+      },
+      {
+        "file": "scripts/ci-plan/ci_plan.py",
+        "contains": "ALL_MODULES = (\".\", \"examples\", \"workspace\", \"mcp\", \"benchmarks\", \"internal/tools\")"
+      },
+      {
+        "file": "examples/internal/exampletest/exampletest.go",
+        "contains": "t.Fatalf(\"run() error = %v; printed so far:\\n%s\", err, printed)"
+      },
+      {
+        "file": "examples/internal/exampletest/exampletest.go",
+        "contains": "MatchesFile(t, printed, \"output.txt\")"
+      }
+    ]
+  },
+  "run-applications": {
+    "file": "examples/run-to-completion/main.go",
+    "lang": "go",
+    "revision": "3d8b11604468cec07c029775e6cdc8126161bd6d",
+    "requires": "program-lifetime",
+    "ci": {
+      "workflow": ".github/workflows/tests.yml",
+      "job": "test",
+      "step": "Vet and test ${{ matrix.group.name }}",
+      "command": "python3 \"$GITHUB_WORKSPACE/scripts/test-module/run_tests.py\" \"$mod\" -race -count=1 -coverpkg=./... -coverprofile=\"$GITHUB_WORKSPACE/coverage/coverage-$slug.out\"",
+      "where": "examples",
+      "planOutput": "test-groups",
+      "events": [
+        "push"
+      ],
+      "matrix": {
+        "output": "test-groups",
+        "axis": "group",
+        "cell": {
+          "modules": "examples"
+        }
+      }
+    },
+    "checkedBy": [
+      {
+        "file": "examples/run-to-completion/output.txt",
+        "contains": "exited 3"
+      },
+      {
+        "file": "examples/run-to-completion/example_test.go",
+        "contains": "printed != want"
+      },
+      {
+        "file": "scripts/ci-plan/ci_plan.py",
+        "contains": "ALL_MODULES = (\".\", \"examples\", \"workspace\", \"mcp\", \"benchmarks\", \"internal/tools\")"
+      },
+      {
+        "file": "examples/internal/exampletest/exampletest.go",
+        "contains": "t.Fatalf(\"run() error = %v; printed so far:\\n%s\", err, printed)"
+      }
+    ]
+  }
+}

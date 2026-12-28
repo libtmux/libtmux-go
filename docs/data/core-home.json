@@ -1,0 +1,23 @@
+{
+  "objects": {
+    "server": "tmux.Server",
+    "session": "tmux.Session",
+    "window": "tmux.Window",
+    "pane": "tmux.Pane"
+  },
+  "capabilities": {
+    "objects": "tmux.Pane",
+    "ids": "tmux.PaneID",
+    "queries": "tmux.PaneFilter",
+    "errors": "tmux.CommandError",
+    "traversal": "tmux.Server.Panes",
+    "version-gate": "tmux.VersionTooLowError",
+    "current-pane": "tmux.PaneFromEnv",
+    "test-fixtures": "tmuxtest.NewServer",
+    "argv": "tmux.Server.Cmd",
+    "servers": "tmux.Server.Start",
+    "send-keys": "tmux.Pane.SendKeys",
+    "control-mode": "tmux.ControlClient",
+    "capture": "tmux.Pane.Capture"
+  }
+}

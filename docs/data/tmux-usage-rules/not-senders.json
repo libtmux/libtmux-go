@@ -1,0 +1,563 @@
+[
+  {
+    "port": "go",
+    "owner": "Client",
+    "names": [
+      "Refresh"
+    ],
+    "commands": [
+      "refresh-client"
+    ],
+    "kind": "other-command",
+    "why": "Refresh reads the client again with Server.Client; it does not send refresh-client.",
+    "evidence": [
+      {
+        "at": "tmux/lookup.go",
+        "has": [
+          "c.server.Client(ctx, c.clientName)"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "PaneOptionEditor",
+    "names": [
+      "SetCopyModePositionFormat",
+      "SetScrollOnClear"
+    ],
+    "commands": [
+      "clear-history",
+      "copy-mode"
+    ],
+    "kind": "other-command",
+    "why": "The typed setters of PaneOptionEditor write one option with set-option through setTypedOption and changeOption; they send no command that shares a word of the option's name.",
+    "evidence": [
+      {
+        "at": "tmux/option_generated.go",
+        "has": [
+          "func (e PaneOptionEditor) SetCopyModePositionFormat(ctx context.Context, value string) error {"
+        ]
+      },
+      {
+        "at": "tmux/option_generated.go",
+        "has": [
+          "return setTypedOption(ctx, server, scope, generatedOptionScopePane, \"copy-mode-position-format\""
+        ]
+      },
+      {
+        "at": "tmux/option_runtime.go",
+        "has": [
+          "return changeOption("
+        ]
+      },
+      {
+        "at": "tmux/option_mutation.go",
+        "has": [
+          "append(arguments, \"set-option\")"
+        ],
+        "within": "changeOption"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "ServerOptionEditor",
+    "names": [
+      "SetBufferLimit",
+      "SetGetClipboard",
+      "SetInputBufferSize"
+    ],
+    "commands": [
+      "set-buffer",
+      "show-options"
+    ],
+    "kind": "other-command",
+    "why": "The typed setters of ServerOptionEditor write one option with set-option through setTypedOption and changeOption; they send no command that shares a word of the option's name.",
+    "evidence": [
+      {
+        "at": "tmux/option_generated.go",
+        "has": [
+          "func (e ServerOptionEditor) SetBufferLimit(ctx context.Context, value int64) error {"
+        ]
+      },
+      {
+        "at": "tmux/option_generated.go",
+        "has": [
+          "return setTypedOption(ctx, server, scope, generatedOptionScopeServer, \"buffer-limit\""
+        ]
+      },
+      {
+        "at": "tmux/option_runtime.go",
+        "has": [
+          "return changeOption("
+        ]
+      },
+      {
+        "at": "tmux/option_mutation.go",
+        "has": [
+          "append(arguments, \"set-option\")"
+        ],
+        "within": "changeOption"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "SessionOptionEditor",
+    "names": [
+      "SetDestroyUnattached",
+      "SetDetachOnDestroy",
+      "SetDisplayPanesActiveColour",
+      "SetDisplayPanesColour",
+      "SetDisplayPanesTime",
+      "SetLockAfterTime",
+      "SetLockCommand",
+      "SetPromptCommandCursorColour",
+      "SetPromptCommandCursorStyle",
+      "SetUpdateEnvironment"
+    ],
+    "commands": [
+      "command-prompt",
+      "display-panes",
+      "kill-session",
+      "lock-session",
+      "set-environment"
+    ],
+    "kind": "other-command",
+    "why": "The typed setters of SessionOptionEditor write one option with set-option through setTypedOption and changeOption; they send no command that shares a word of the option's name.",
+    "evidence": [
+      {
+        "at": "tmux/option_generated.go",
+        "has": [
+          "func (e SessionOptionEditor) SetDestroyUnattached(ctx context.Context, value DestroyUnattached) error {"
+        ]
+      },
+      {
+        "at": "tmux/option_generated.go",
+        "has": [
+          "return setTypedOption(ctx, server, scope, generatedOptionScopeSession, \"destroy-unattached\""
+        ]
+      },
+      {
+        "at": "tmux/option_runtime.go",
+        "has": [
+          "return changeOption("
+        ]
+      },
+      {
+        "at": "tmux/option_mutation.go",
+        "has": [
+          "append(arguments, \"set-option\")"
+        ],
+        "within": "changeOption"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "WindowOptionEditor",
+    "names": [
+      "SetAggressiveResize",
+      "SetAllowRename",
+      "SetAutomaticRename",
+      "SetAutomaticRenameFormat",
+      "SetClockModeColour",
+      "SetClockModeStyle",
+      "SetCopyModeCurrentLineNumberStyle",
+      "SetCopyModeCurrentLineStyle",
+      "SetCopyModeCurrentMatchStyle",
+      "SetCopyModeLineNumberStyle",
+      "SetCopyModeLineNumbers",
+      "SetCopyModeMarkStyle",
+      "SetCopyModeMatchStyle",
+      "SetCopyModePositionFormat",
+      "SetCopyModePositionStyle",
+      "SetCopyModeSelectionStyle",
+      "SetDisplayPanesActiveColour",
+      "SetDisplayPanesBorderStyle",
+      "SetDisplayPanesColour",
+      "SetDisplayPanesFormat",
+      "SetDisplayPanesTime",
+      "SetWindowStatusLastStyle",
+      "SetWrapSearch"
+    ],
+    "commands": [
+      "clock-mode",
+      "copy-mode",
+      "display-panes",
+      "last-window",
+      "list-windows",
+      "rename-window",
+      "resize-window"
+    ],
+    "kind": "other-command",
+    "why": "The typed setters of WindowOptionEditor write one option with set-option through setTypedOption and changeOption; they send no command that shares a word of the option's name.",
+    "evidence": [
+      {
+        "at": "tmux/option_generated.go",
+        "has": [
+          "func (e WindowOptionEditor) SetAggressiveResize(ctx context.Context, value bool) error {"
+        ]
+      },
+      {
+        "at": "tmux/option_generated.go",
+        "has": [
+          "return setTypedOption(ctx, server, scope, generatedOptionScopeWindow, \"aggressive-resize\""
+        ]
+      },
+      {
+        "at": "tmux/option_runtime.go",
+        "has": [
+          "return changeOption("
+        ]
+      },
+      {
+        "at": "tmux/option_mutation.go",
+        "has": [
+          "append(arguments, \"set-option\")"
+        ],
+        "within": "changeOption"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "OptionValue",
+    "names": [
+      "Get"
+    ],
+    "commands": [
+      "show-options"
+    ],
+    "kind": "values",
+    "why": "OptionValue holds one option the way a reply reported it; Get returns it.",
+    "evidence": [
+      {
+        "at": "tmux/option_value.go",
+        "has": [
+          "type OptionValue[T any] struct"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "Pane",
+    "names": [
+      "Clear"
+    ],
+    "commands": [
+      "clear-history"
+    ],
+    "kind": "other-command",
+    "why": "Clear types reset into the pane through SendKeys; it sends no clear-history.",
+    "evidence": [
+      {
+        "at": "tmux/pane_input.go",
+        "has": [
+          "command := \"reset\""
+        ]
+      },
+      {
+        "at": "tmux/pane_input.go",
+        "has": [
+          "p.SendKeys(ctx, SendKeysRequest{Command: &command})"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "Pane",
+    "names": [
+      "ClearHistory"
+    ],
+    "commands": [
+      "clear-prompt-history"
+    ],
+    "kind": "other-command",
+    "why": "ClearHistory sends clear-history; clear-prompt-history is a different command.",
+    "evidence": [
+      {
+        "at": "tmux/pane_input.go",
+        "has": [
+          "targetedArguments(\"clear-history\","
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "Pane",
+    "names": [
+      "FindWindow"
+    ],
+    "commands": [
+      "list-panes",
+      "list-windows"
+    ],
+    "kind": "other-command",
+    "why": "FindWindow sends find-window, which has its own entry; it lists no panes or windows.",
+    "evidence": [
+      {
+        "at": "tmux/pane_modes.go",
+        "has": [
+          "find-window\")"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "PaneObservation",
+    "names": [
+      "Close",
+      "CloseContext"
+    ],
+    "commands": [
+      "kill-pane"
+    ],
+    "kind": "no-send",
+    "why": "Close and CloseContext close the control client the observation reads from; neither sends kill-pane.",
+    "evidence": [
+      {
+        "at": "tmux/control_observation.go",
+        "has": [
+          "o.client.Close()"
+        ]
+      },
+      {
+        "at": "tmux/control_observation.go",
+        "has": [
+          "o.client.CloseContext(ctx)"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "PaneObservation",
+    "names": [
+      "WaitFor"
+    ],
+    "commands": [
+      "wait-for"
+    ],
+    "kind": "no-send",
+    "why": "WaitFor reads pane output notifications from the control client until match is satisfied; it does not send tmux's wait-for.",
+    "evidence": [
+      {
+        "at": "tmux/pane_wait.go",
+        "has": [
+          "o.state.acquireReadToken(ctx)"
+        ]
+      },
+      {
+        "at": "tmux/pane_wait.go",
+        "has": [
+          "o.read(ctx, block)"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "Server",
+    "names": [
+      "ClearPromptHistory"
+    ],
+    "commands": [
+      "clear-history"
+    ],
+    "kind": "other-command",
+    "why": "ClearPromptHistory sends clear-prompt-history, and not clear-history.",
+    "evidence": [
+      {
+        "at": "tmux/prompt_history.go",
+        "has": [
+          "promptHistoryType(\"clear-prompt-history\","
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "Server",
+    "names": [
+      "DeleteBuffer"
+    ],
+    "commands": [
+      "kill-server"
+    ],
+    "kind": "other-command",
+    "why": "DeleteBuffer sends delete-buffer, and not kill-server.",
+    "evidence": [
+      {
+        "at": "tmux/server_buffers.go",
+        "has": [
+          "delete-buffer\"}"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "Server",
+    "names": [
+      "RemoveEnvironment"
+    ],
+    "commands": [
+      "kill-server"
+    ],
+    "kind": "other-command",
+    "why": "RemoveEnvironment unsets a variable with set-environment, and sends no kill-server.",
+    "evidence": [
+      {
+        "at": "tmux/environment.go",
+        "has": [
+          "set-environment"
+        ],
+        "within": "changeEnvironmentState"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "Server",
+    "names": [
+      "ShowMessages"
+    ],
+    "commands": [
+      "display-message"
+    ],
+    "kind": "other-command",
+    "why": "ShowMessages sends show-messages; display-message is a different command.",
+    "evidence": [
+      {
+        "at": "tmux/server_keys.go",
+        "has": [
+          "show-messages\"}"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "Session",
+    "names": [
+      "GetEnvironment"
+    ],
+    "commands": [
+      "list-sessions"
+    ],
+    "kind": "other-command",
+    "why": "GetEnvironment reads a variable with show-environment; it lists no sessions.",
+    "evidence": [
+      {
+        "at": "tmux/environment.go",
+        "has": [
+          "show-environment"
+        ],
+        "within": "getEnvironment"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "Session",
+    "names": [
+      "RemoveEnvironment"
+    ],
+    "commands": [
+      "kill-session"
+    ],
+    "kind": "other-command",
+    "why": "RemoveEnvironment unsets a variable with set-environment, and sends no kill-session.",
+    "evidence": [
+      {
+        "at": "tmux/environment.go",
+        "has": [
+          "set-environment"
+        ],
+        "within": "changeEnvironmentState"
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "ownerSuffix": "Values",
+    "kind": "values",
+    "why": "A Values type is the struct one show-options or format reply decodes into; its members are fields, not commands.",
+    "evidence": [
+      {
+        "at": "tmux/option_generated.go",
+        "has": [
+          "type ServerOptionValues struct"
+        ]
+      },
+      {
+        "at": "tmux/option_generated.go",
+        "has": [
+          "type ServerHookValues struct"
+        ]
+      },
+      {
+        "at": "tmux/format.go",
+        "has": [
+          "type FormatValues struct"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "owner": "Plan",
+    "in": "tmux/plan_",
+    "kind": "builds",
+    "why": "A Plan records each step; Plan.Run is what sends them.",
+    "evidence": [
+      {
+        "at": "tmux/plan.go",
+        "has": [
+          "func (p *Plan) add(op Op) Ref"
+        ]
+      },
+      {
+        "at": "tmux/plan.go",
+        "has": [
+          "p.ops = append(p.ops, op)"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "go",
+    "except": [
+      "2de249b600d65218ee8b8fdc07c6b2b919242151"
+    ],
+    "owner": "Pane",
+    "names": [
+      "WaitForText"
+    ],
+    "commands": [
+      "wait-for"
+    ],
+    "kind": "other-command",
+    "why": "WaitForText polls the screen with capture-pane and a run-shell liveness report; it does not send tmux's wait-for.",
+    "evidence": [
+      {
+        "at": "tmux/pane_text_wait.go",
+        "has": [
+          "\"capture-pane\", \"-p\", \"-J\", \"-t\", target,"
+        ]
+      },
+      {
+        "at": "tmux/pane_text_wait.go",
+        "has": [
+          "\"run-shell\", \"-C\", \"-t\", target, marker+"
+        ]
+      }
+    ]
+  }
+]
