@@ -24,9 +24,8 @@ Add it to your module:
 $ go get github.com/libtmux/libtmux-go/workspace@latest
 ```
 
-Releases are numbered `0.1.N`. The API is not settled: any release may change
-or remove exported identifiers, and the [changelog](CHANGELOG.md) marks each
-break. Pin an exact version to avoid one.
+Any `0.x.y` release may change or remove exported identifiers. Pin an exact
+version and check the [changelog](CHANGELOG.md) before upgrading.
 
 **Contents** — [Quick start](#quick-start) ·
 [A workspace file](#a-workspace-file) · [Using it](#using-it) ·
@@ -551,7 +550,7 @@ The program above, with a page of its own, ready to run from a clone.
 - **A module of its own.** `go get` on the tmux library never pulls in its YAML
   parser.
 - **Unsettled API.** Any release may change exported identifiers. Pin an exact
-  version, tagged as `workspace/v0.1.N`.
+  version, tagged as `workspace/vX.Y.Z`.
 
 ## See also
 

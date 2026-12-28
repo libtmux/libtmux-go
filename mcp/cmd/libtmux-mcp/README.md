@@ -184,8 +184,8 @@ curated environment, not your shell's, and some bugs appear only under it.
   [`LIBTMUX_TMUX_BIN`][mcp-binaryenvironmentvariable] at one.
 - **Linux, including WSL, and macOS.** macOS is best-effort, with little CI
   coverage.
-- **Unsettled API.** Releases are numbered `0.1.N`, and any release may change
-  exported identifiers. Pin an exact version.
+- **Unsettled API.** Any `0.x.y` release may change exported identifiers.
+  Pin an exact version.
 
 ## See also
 

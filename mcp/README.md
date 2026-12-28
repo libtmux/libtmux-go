@@ -25,9 +25,8 @@ Serve one tmux server to Model Context Protocol clients, built on the
 $ go install github.com/libtmux/libtmux-go/mcp/cmd/libtmux-mcp@latest
 ```
 
-Releases are numbered `0.1.N`. The API is not settled: any release may change
-or remove exported identifiers, and the [changelog](CHANGELOG.md) marks each
-break. Pin an exact version to avoid one.
+Any `0.x.y` release may change or remove exported identifiers. Pin an exact
+version and check the [changelog](CHANGELOG.md) before upgrading.
 
 **Contents** — [Quick start](#quick-start) ·
 [Connect another client](#connect-another-client) ·

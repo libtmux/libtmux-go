@@ -261,8 +261,8 @@ jobs:
   # An exported identifier can change or vanish without anything saying so: the
   # changelog is written by hand, and nothing compares what a release exports
   # against what the last one did. This reports that difference into the run
-  # summary rather than failing on it, because a `0.1.N` module breaks its API
-  # on purpose and a gate that forbids it would be turned off.
+  # summary. Pre-1.0 releases may change the API, so these differences do not
+  # fail the job.
   api-diff:
     needs: plan
     if: ${{ needs.plan.outputs.run-api-diff == 'true' }}

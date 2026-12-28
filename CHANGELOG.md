@@ -18,6 +18,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ## Unreleased
 
+### Documentation
+
+- Fix the release numbering in the package READMEs and release guide to cover
+  all `0.x.y` versions. The workspace module uses `workspace/vX.Y.Z` tags.
+
 ## v0.2.0, workspace/v0.2.0, mcp/v0.2.0 (2026-12-16)
 
 ### tmux
