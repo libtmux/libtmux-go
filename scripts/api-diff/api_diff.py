@@ -9,8 +9,8 @@
 
 Runs gorelease in the root, workspace and mcp modules against the newest tag each
 carries, and writes one Markdown section per module to $GITHUB_STEP_SUMMARY, or
-to standard output without it. It exits 0 whatever gorelease reports: a 0.1.N
-module breaks its API on purpose, and a gate that forbids it would be turned off.
+to standard output without it. It exits 0 whatever gorelease reports because
+pre-1.0 releases may change or remove exported identifiers.
 """
 
 import os

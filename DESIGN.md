@@ -895,13 +895,12 @@ environment, cancellation, cleanup, and control-client teardown.
 
 ## Releasing
 
-Releases are numbered `0.1.N`: `v0.1.0`, then `v0.1.1`, `v0.1.2` and so on, and
-each release increments `N`. No release carries an `-alpha` or other prerelease
-tag unless the maintainer asks for one. The API is not settled, and any release
-may change or remove exported identifiers; the changelog marks each break.
-`v0.0.0-` is the namespace the go command generates pseudo-versions in, so no
-real tag uses it. Any `0.1.N` release may break the API, so record the explicit
-version you tested in your `go.mod`.
+Before `1.0.0`, releases are numbered `0.Y.Z`. No release carries an `-alpha` or
+other prerelease tag unless the maintainer asks for one. Any release may
+change or remove exported identifiers. The changelog marks each break, so
+record the exact version you tested in your `go.mod`.
+
+The go command uses `v0.0.0-` for pseudo-versions. No release tag uses it.
 
 Each module is tagged in its own directory, which is how the go command finds a
 module that does not sit at the repository root:
