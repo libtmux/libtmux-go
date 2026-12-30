@@ -56,7 +56,7 @@ jobs:
         with:
           go-version-file: mcp/go.mod
           cache: false
-      - uses: libtmux/docs@82a59ce3cd974ab4b0bfe59a738a7f282603fbe7
+      - uses: libtmux/docs@e84fec135f8452698a15d36249595518ae503fe4
         with:
           port: go
           publish: ${{ github.event_name == 'push' || inputs.publish == true }}
