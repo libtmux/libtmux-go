@@ -265,15 +265,15 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 		t.Fatalf("sessions: %v %v", sessions, err)
 	}
 	session := sessions[0]
-	lifetime, err := server.Capability(ctx, "program-owned")
+	owned, err := server.Capability(ctx, "program-owned")
 	if err != nil {
 		t.Fatal(err)
 	}
 	// program-argv lists the two APIs program-owned gates, so it reads
 	// supported only where they take an argv.
 	capability, err := server.Capability(ctx, "program-argv")
-	if err != nil || capability.Since.String() != "3.8" || capability.Supported != lifetime.Supported {
-		t.Fatalf("program-argv = %#v, %v; program-owned supported = %t", capability, err, lifetime.Supported)
+	if err != nil || capability.Since.String() != "3.8" || capability.Supported != owned.Supported {
+		t.Fatalf("program-argv = %#v, %v; program-owned supported = %t", capability, err, owned.Supported)
 	}
 	before := serverPaneIDs(ctx, t, server)
 	for _, invalid := range []struct {
@@ -284,15 +284,15 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 			t.Fatal("StartProgram accepted invalid argv")
 		}
 	}
-	if !lifetime.Supported {
+	if !owned.Supported {
 		if _, err := session.StartProgram(ctx, "cat", nil, tmux.RunOptions{}); !errors.Is(err, tmux.ErrVersionTooLow) {
-			t.Fatalf("StartProgram below lifetime floor = %v", err)
+			t.Fatalf("StartProgram below the program-owned release = %v", err)
 		}
 	}
 	if after := serverPaneIDs(ctx, t, server); !slices.Equal(after, before) {
 		t.Fatalf("refused requests changed panes: %v, want %v", after, before)
 	}
-	if !lifetime.Supported {
+	if !owned.Supported {
 		legacy, err := session.Run(ctx, "printf legacy", tmux.RunOptions{})
 		if err != nil || !slices.Equal(legacy.Lines, []string{"legacy"}) {
 			t.Fatalf("legacy Run at core floor = %#v, %v", legacy, err)
