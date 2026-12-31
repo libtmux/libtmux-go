@@ -427,7 +427,7 @@ func TestManagedProgramReportsItsEndAndRemovesOnlyItsPane(t *testing.T) {
 		t.Fatalf("sessions: %v %v", sessions, err)
 	}
 	argvFile := filepath.Join(t.TempDir(), "argv")
-	argv := []string{"a b", "", "$HOME", "tail;", ";"}
+	argv := []string{"a b", "", "$HOME", "tail;", ";", "line\nbreak", "雪", "a\xffb", "a\x1bb", "a\rb", "tab\there"}
 	// Every program exits at once, the case a late first read could miss.
 	programs := []struct {
 		name       string

@@ -220,8 +220,9 @@ is the push-based wait and needs 3.7.
 ## Literal managed programs
 
 `Session.StartProgram` and `RunProgram` take an executable and argument slice.
-Arguments are copied before I/O. Empty arguments, whitespace and shell syntax
-remain data; NUL and an empty executable fail before window creation. The
+Arguments are copied before I/O. Empty arguments, whitespace, shell syntax,
+an escape byte and bytes that are not valid UTF-8 remain data; NUL and an
+empty executable fail before window creation. The
 executable resolves on the `PATH` of the environment tmux gives the pane,
 which `RunOptions.Environment` can set, and receives the requested
 working directory/environment. A singleton uses a fixed exec bootstrap run by
