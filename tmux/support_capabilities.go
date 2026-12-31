@@ -160,8 +160,8 @@ var capabilityRegistry = []capabilityRecord{
 		Commands: []capabilityCommand{{Command: "new-window"}, {Command: "respawn-pane"}},
 	},
 	{
-		ID: "program-lifetime", Name: "Owned program lifetime",
-		Summary: "Run a literal program and refuse owned input or destruction after its pane is respawned.",
+		ID: "program-owned", Name: "Owned programs",
+		Summary: "Run a literal program in a pane the call owns until it exits, and report its status or signal and final screen; a wait-for -E witness refuses owned input or destruction after the pane is respawned.",
 		Since:   "3.8", Handling: handlingRefuse, Error: versionTooLowAPI,
 		APIs:     []string{"tmux.Session.RunProgram", "tmux.Session.StartProgram"},
 		Commands: []capabilityCommand{{Command: "wait-for", Flags: []string{"-E", "-F", "-l", "-w"}}},

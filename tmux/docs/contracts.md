@@ -96,7 +96,7 @@ Optional features have their own requirements:
 | Window and session names holding `:` or `.` on exact 3.7 | 3.7a |
 | Native raw `select-layout` with an unparseable layout, or `-o`, on 3.3a | 3.4 |
 | `Window.SelectLayout` with a layout in the JSON shape of `window_layout` | 3.8 |
-| Owned literal programs through `Session.RunProgram` and `StartProgram` (`program-lifetime`) | 3.8 |
+| Owned literal programs through `Session.RunProgram` and `StartProgram` (`program-owned`) | 3.8 |
 
 [`capabilities.json`](../../capabilities.json) is the full list: each entry names the
 releases affected, the commands and APIs it covers, and whether the library
@@ -234,7 +234,7 @@ creation receipt pins the original pane and live placeholder PID before hooks
 run. Setup, launch and failed-start cleanup check that receipt in the daemon
 queue, so a hook selecting or adding another pane does not transfer ownership.
 
-These methods require `program-lifetime`, qualified on tmux 3.8. Retention and
+These methods require `program-owned`, qualified on tmux 3.8. Retention and
 exit signaling are armed before launch. Launch and a pending `pane-created`
 event waiter share one daemon command group. A later respawn consumes that
 waiter. Pane removal, termination and keyboard input consume the still-pending

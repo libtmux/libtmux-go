@@ -2906,7 +2906,7 @@ func ExampleServer_Capability() {
 		fmt.Println(err)
 		return
 	}
-	feature, err := server.Capability(ctx, "program-lifetime")
+	feature, err := server.Capability(ctx, "program-owned")
 	if err != nil {
 		fmt.Println(err)
 		return
@@ -2921,7 +2921,7 @@ func ExampleServer_Capability() {
 		return
 	}
 	fmt.Println(feature.ID, "requires", feature.Since)
-	// Output: program-lifetime requires 3.8
+	// Output: program-owned requires 3.8
 }
 
 func ExampleServer_LoadBufferFrom() {

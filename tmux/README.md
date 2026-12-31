@@ -690,7 +690,7 @@ Reference: [pkg.go.dev](https://pkg.go.dev/github.com/libtmux/libtmux-go/tmux),
 
 [`Session.RunProgram`][tmux-session-runprogram] runs an executable and literal
 arguments in a terminal window on tmux 3.8. Query
-[`Server.Capability`][tmux-server-capability] for `program-lifetime` first.
+[`Server.Capability`][tmux-server-capability] for `program-owned` first.
 [`Session.Run`][tmux-session-run] takes shell commands on tmux 3.3a or newer.
 A nonzero program exit status arrives in the result:
 

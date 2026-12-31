@@ -81,7 +81,7 @@ func run(ctx context.Context, server tmux.Server) (err error) {
 	}()
 
 	// docs:run-capability given:ctx context.Context; server tmux.Server
-	capability, err := server.Capability(ctx, "program-lifetime")
+	capability, err := server.Capability(ctx, "program-owned")
 	if err != nil {
 		return err
 	}

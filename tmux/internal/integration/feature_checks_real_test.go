@@ -59,7 +59,7 @@ func TestOptionalManagedProgramRefusesOldDaemonBeforeCreation(t *testing.T) {
 	if err != nil || len(sessions) != 1 {
 		t.Fatalf("sessions = %v, %v", sessions, err)
 	}
-	status, err := server.Capability(t.Context(), "program-lifetime")
+	status, err := server.Capability(t.Context(), "program-owned")
 	if err != nil || status.Supported || status.Current.String() != "3.3a" {
 		t.Fatalf("old daemon capability = %#v, %v", status, err)
 	}
@@ -89,12 +89,12 @@ func TestOptionalManagedProgramRefusesReplacementDaemonBeforeCreation(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	capability, err := base.Capability(t.Context(), "program-lifetime")
+	capability, err := base.Capability(t.Context(), "program-owned")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !capability.Supported {
-		t.Skip("requires a client/initial daemon supporting program-lifetime")
+		t.Skip("requires a client/initial daemon supporting program-owned")
 	}
 	done := filepath.Join(directory, "replaced")
 	effect := filepath.Join(directory, "created")

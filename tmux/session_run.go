@@ -173,7 +173,7 @@ func waitForRun(ctx context.Context, running *Running, err error) (RunResult, er
 }
 
 // RunProgram runs an executable with literal arguments in a new terminal window.
-// It requires the program-lifetime capability (tmux 3.8). Nonzero exits are
+// It requires the program-owned capability (tmux 3.8). Nonzero exits are
 // results; terminal stdout and stderr are merged. Capture and stream limits
 // are those of [RunResult] and [Running.StreamTo].
 //
@@ -196,7 +196,7 @@ func (s Session) RunProgram(ctx context.Context, executable string, arguments []
 // absent) with a fixed positional exec script. Argument values never become
 // shell source.
 //
-// The program-lifetime capability requires tmux 3.8, a filesystem that can
+// The program-owned capability requires tmux 3.8, a filesystem that can
 // hard-link the tmux socket, and capture files readable by this process and
 // writable by the daemon. One control client stays open until Wait
 // finishes or ownership is lost; Kill alone does not release that observation.
@@ -214,7 +214,7 @@ func (s Session) StartProgram(ctx context.Context, executable string, arguments 
 	if err != nil {
 		return nil, err
 	}
-	capability, err := s.server.Capability(ctx, "program-lifetime")
+	capability, err := s.server.Capability(ctx, "program-owned")
 	if err != nil {
 		return nil, err
 	}

@@ -38,10 +38,10 @@
       ],
       "error": "tmux.VersionTooLowError",
       "handling": "refuse",
-      "id": "program-lifetime",
-      "name": "Owned program lifetime",
+      "id": "program-owned",
+      "name": "Owned programs",
       "since": "3.8",
-      "summary": "Run a literal program and refuse owned input or destruction after its pane is respawned."
+      "summary": "Run a literal program in a pane the call owns until it exits, and report its status or signal and final screen; a wait-for -E witness refuses owned input or destruction after the pane is respawned."
     },
     {
       "apis": [

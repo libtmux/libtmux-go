@@ -268,7 +268,7 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 	if err != nil || !capability.Supported || capability.Since.String() != tmux.MinimumSupportedVersion {
 		t.Fatalf("program capability = %#v, %v", capability, err)
 	}
-	lifetime, err := server.Capability(ctx, "program-lifetime")
+	lifetime, err := server.Capability(ctx, "program-owned")
 	if err != nil {
 		t.Fatal(err)
 	}

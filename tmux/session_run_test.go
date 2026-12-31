@@ -743,7 +743,7 @@ func TestManagedProgramReportsUnadoptedWitnessCloseFailure(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	capability, err := server.Capability(ctx, "program-lifetime")
+	capability, err := server.Capability(ctx, "program-owned")
 	if err != nil {
 		t.Fatal(err)
 	}

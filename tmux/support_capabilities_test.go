@@ -302,10 +302,10 @@ func TestCapabilityStatusUsesReleaseBoundaries(t *testing.T) {
 	}{
 		{"3.3a", "program-argv", true},
 		{"3.3", "program-argv", false},
-		{"3.7c", "program-lifetime", false},
-		{"3.8-rc3", "program-lifetime", false},
-		{"3.8", "program-lifetime", true},
-		{"3.8a", "program-lifetime", true},
+		{"3.7c", "program-owned", false},
+		{"3.8-rc3", "program-owned", false},
+		{"3.8", "program-owned", true},
+		{"3.8a", "program-owned", true},
 		{"3.8-rc3", "layout-json", false},
 		{"3.8", "layout-json", true},
 		{"3.8a", "layout-json", true},
@@ -340,7 +340,7 @@ func TestCapabilitiesUseDaemonWithoutCreation(t *testing.T) {
 	if _, err := server.Capability(t.Context(), "unknown"); !errors.Is(err, ErrInvalidServerCommandRequest) || runner.requests != 0 {
 		t.Fatalf("unknown capability = %v, requests %d", err, runner.requests)
 	}
-	status, err := server.Capability(t.Context(), "program-lifetime")
+	status, err := server.Capability(t.Context(), "program-owned")
 	if err != nil || status.Supported || status.Current.String() != "3.3a" {
 		t.Fatalf("daemon capability = %#v, %v", status, err)
 	}

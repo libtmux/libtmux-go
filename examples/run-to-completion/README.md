@@ -138,7 +138,7 @@ fail cleanly before window creation:
 
 ```go
 // Given: ctx context.Context; server tmux.Server
-capability, err := server.Capability(ctx, "program-lifetime")
+capability, err := server.Capability(ctx, "program-owned")
 if err != nil {
 	return err
 }
