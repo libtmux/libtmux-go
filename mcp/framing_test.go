@@ -199,7 +199,8 @@ func TestStdioRejectsAnOversizedRequestIDBeforeDispatch(t *testing.T) {
 
 	_ = clientPipe.Close()
 	select {
-	case <-serverDone:
+	case err := <-serverDone:
+		t.Logf("stdio server stopped: %v", err)
 	case <-time.After(10 * time.Second):
 		t.Fatal("stdio server did not stop after the client closed")
 	}

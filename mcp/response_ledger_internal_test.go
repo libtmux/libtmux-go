@@ -497,7 +497,8 @@ func TestSDKRequestAdmissionClosesOnlyTheOffendingSession(t *testing.T) {
 			releaseOnce.Do(func() { close(release) })
 			for range 3 {
 				select {
-				case <-callDone:
+				case err := <-callDone:
+					t.Logf("call retired: %v", err)
 				case <-time.After(hangguard.Wait):
 					t.Fatal("call did not retire")
 				}

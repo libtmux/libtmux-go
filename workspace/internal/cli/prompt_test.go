@@ -40,8 +40,10 @@ func TestPromptCancellationPreservesInput(t *testing.T) {
 		}
 	case <-time.After(hangguard.Wait):
 		_ = writer.Close()
-		<-done
-		t.Fatal("prompt ignored cancellation while input remained open")
+		t.Fatalf(
+			"prompt ignored cancellation while input remained open; closing it gave %v",
+			<-done,
+		)
 	}
 	if _, err := reader.Stat(); err != nil {
 		t.Fatalf("prompt closed caller input: %v", err)

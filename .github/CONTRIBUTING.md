@@ -50,7 +50,7 @@ no analyzer for. Run the pinned release before believing a clean local one:
 
 ```console
 $ go run \
-    github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0 \
+    github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 \
     run ./...
 ```
 

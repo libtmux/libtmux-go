@@ -123,12 +123,16 @@ func preflightContext(ctx context.Context, spec processSpec) (reason string) {
 	if err := process.Start(); err != nil {
 		return fmt.Sprintf("could not launch %s: %v", spec.command, err)
 	}
-	wait := make(chan error, 1)
-	go func() { wait <- process.Wait() }()
+	exited := make(chan struct{})
+	go func() {
+		// A stopped server's exit status says nothing about the preflight.
+		_ = process.Wait()
+		close(exited)
+	}()
 	monitor := newPreflightMonitor(stdout, stderr)
 	succeeded := false
 	defer func() {
-		cleanupErr := finishPreflight(stdin, wait, cleanupProcess, succeeded)
+		cleanupErr := finishPreflight(stdin, exited, cleanupProcess, succeeded)
 		monitor.stop()
 		if cleanupErr == nil {
 			return
@@ -359,7 +363,7 @@ func jsonObject(value json.RawMessage) bool {
 
 func finishPreflight(
 	stdin io.Closer,
-	wait <-chan error,
+	exited <-chan struct{},
 	kill func() error,
 	graceful bool,
 ) error {
@@ -372,7 +376,7 @@ func finishPreflight(
 	waited := false
 	if graceful {
 		select {
-		case <-wait:
+		case <-exited:
 			waited = true
 		case <-time.After(preflightWaitDelay):
 		}
@@ -383,7 +387,7 @@ func finishPreflight(
 	}
 	if !waited {
 		select {
-		case <-wait:
+		case <-exited:
 		case <-time.After(preflightTerminateDuration):
 			killErr = errors.Join(killErr, errors.New("MCP process did not reap"))
 		}

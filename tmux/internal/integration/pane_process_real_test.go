@@ -911,7 +911,7 @@ exec "$LT_REAL_TMUX" "$@"
 	case <-time.After(3 * time.Second):
 		t.Error("completion did not cancel in-flight input")
 		stopInput()
-		<-sent
+		t.Logf("in-flight input after it was stopped: %v", <-sent)
 	}
 	after, err := base.Clients(ctx)
 	if err != nil || len(after) != len(before) {
