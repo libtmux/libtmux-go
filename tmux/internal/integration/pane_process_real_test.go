@@ -1056,6 +1056,52 @@ func TestManagedProgramWithoutArgumentsHasNoShell(t *testing.T) {
 	}
 }
 
+//libtmux:real-tmux
+func TestStartProgramNamesAFailedHook(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	for _, subcommand := range []string{"new-window", "set-option", "set-hook"} {
+		for _, trial := range []struct {
+			name, hook string
+			fails      bool
+		}{
+			{"prints", `run-shell "echo printed"`, false},
+			{"fails", `run-shell "echo printed; exit 1"`, true},
+		} {
+			t.Run(subcommand+" "+trial.name, func(t *testing.T) {
+				session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "hook-" + subcommand + "-" + trial.name})
+				if err != nil {
+					t.Fatal(err)
+				}
+				// after-set-hook runs for this command too, so its own exit
+				// status says nothing about whether the hook was set.
+				hook := "after-" + subcommand
+				if _, err := server.Cmd(ctx, "set-hook", "-t", session.ID().String(), hook, trial.hook); err != nil {
+					t.Fatal(err)
+				}
+				if set, err := server.Cmd(ctx, "show-hooks", "-t", session.ID().String(), hook); err != nil ||
+					!strings.Contains(strings.Join(set.Stdout, "\n"), "run-shell") {
+					t.Fatalf("hook = %q, %v", set.Stdout, err)
+				}
+				before := serverPaneIDs(ctx, t, server)
+				result, err := session.RunProgram(ctx, "sh", []string{"-c", "exit 7"}, tmux.RunOptions{})
+				if trial.fails {
+					want := "a hook that ran after " + subcommand + " failed"
+					if !errors.Is(err, tmux.ErrCommand) || !strings.Contains(err.Error(), want) {
+						t.Errorf("error = %v, want one that says %q", err, want)
+					}
+				} else if err != nil || result.Status != 7 || len(result.Lines) != 0 {
+					t.Errorf("result = %#v, %v; want status 7 and no lines", result, err)
+				}
+				if after := serverPaneIDs(ctx, t, server); !slices.Equal(after, before) {
+					t.Errorf("panes = %v, want %v", after, before)
+				}
+			})
+		}
+	}
+}
+
 func TestManagedProgramCaptureFailureKeepsItsCause(t *testing.T) {
 	for _, trial := range []struct {
 		name string

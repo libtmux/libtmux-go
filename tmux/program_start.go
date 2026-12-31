@@ -57,6 +57,11 @@ func (s Session) startManagedProgram(ctx context.Context, operands []string, opt
 		}
 	}()
 	if createErr != nil {
+		// The receipt proves that new-window made the pane, so what tmux
+		// reports as failed ran after it.
+		if _, ok := errors.AsType[*CommandError](createErr); ok {
+			return running, startHookError("new-window", createErr)
+		}
 		return running, createErr
 	}
 	target, err := exactPaneTarget(pane)
@@ -68,7 +73,13 @@ func (s Session) startManagedProgram(ctx context.Context, operands []string, opt
 		{"set-option", "-t", target, "-p", "--", "remain-on-exit-format", ""},
 		{"set-hook", "-t", target, "-p", "--", "pane-died", "wait-for -S " + channel},
 	} {
-		if _, err = guardedProgramCommand(ctx, pane, lifetime.birthCondition(), command); err != nil {
+		var result CommandResult
+		if result, err = guardedProgramCommand(ctx, pane, lifetime.birthCondition(), command); err != nil {
+			// tmux prints a reason for a command it refuses, and none for a
+			// hook whose run-shell exits nonzero.
+			if _, ok := errors.AsType[*CommandError](err); ok && len(result.Stderr) == 0 {
+				err = startHookError(command[0], err)
+			}
 			return running, err
 		}
 	}
@@ -80,6 +91,10 @@ func (s Session) startManagedProgram(ctx context.Context, operands []string, opt
 		return running, fmt.Errorf("start command: %w", err)
 	}
 	return running, nil
+}
+
+func startHookError(subcommand string, err error) error {
+	return fmt.Errorf("start window: a hook that ran after %s failed: %w", subcommand, err)
 }
 
 // new-window prints this receipt before its after-hook can change the active

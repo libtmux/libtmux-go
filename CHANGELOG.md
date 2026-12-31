@@ -35,6 +35,10 @@ span modules, such as documentation, CI and release tooling, are listed here.
   locale warning or trace no longer reaches the program's screen, and an
   environment name such as `my.key` is no longer dropped. A name that begins
   with `-` or contains `=` still starts through `sh`. (#352)
+- `Session.StartProgram` and `Session.RunProgram` report a user's hook that
+  failed and stopped the start, with the tmux command it ran after, on a
+  `Server` that is not bound to a `Connection`. The error said only
+  `new-window exited 1`. (#352)
 
 ### Documentation
 

@@ -258,8 +258,13 @@ be pending. If dispatch leaves continuity uncertain, later operations return
 `ErrProgramReplaced`.
 Like other control clients, it needs a filesystem that can hard-link the tmux
 socket. Final capture stages through a private file that the daemon can write
-and this process can read; hook messages cannot become application output. A connection-bound owner uses exclusive clients rather than shared
-lanes, so waiting cannot occupy the lane needed for input or `Kill`.
+and this process can read; hook messages cannot become application output. On
+a subprocess `Server`, a user's hook that fails after `new-window`, `set-option`
+or `set-hook` fails the start, and the error names the command it ran after. On
+a `Connection`, a hook that prints or fails through `run-shell` closes the
+connection, and the program's window can stay behind. A connection-bound owner
+uses exclusive clients rather than shared lanes, so waiting cannot occupy the
+lane needed for input or `Kill`.
 Closing the connection ends observation; it does not prove application exit.
 
 A canceled `Wait` leaves the owner available for another wait. `RunProgram`
