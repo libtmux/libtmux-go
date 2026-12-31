@@ -18,6 +18,14 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ## Unreleased
 
+### tmux
+
+- `program-owned` replaces `program-lifetime` as the capability ID of
+  `Session.RunProgram` and `Session.StartProgram`, the ID the libtmux ports
+  share. `Server.Capability` no longer knows `program-lifetime`: callers must
+  pass `"program-owned"`, which `Server.Capabilities`, `capabilities.json` and
+  `VersionTooLowError.Feature` now report. It still requires tmux 3.8. (#352)
+
 ### Documentation
 
 - Fix the release numbering in the package READMEs and release guide to cover
