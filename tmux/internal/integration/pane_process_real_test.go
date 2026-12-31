@@ -244,11 +244,14 @@ func TestPipeTreatsLeadingDashCommandAsPositionalAgainstRealTmux(t *testing.T) {
 func TestManagedProgramPreservesArguments(t *testing.T) {
 	ctx := t.Context()
 	base := tmuxtest.NewServer(ctx, t)
-	var launches atomic.Int32
+	var creations, launches atomic.Int32
 	var badTrace atomic.Bool
 	server, err := tmux.NewServer(tmux.ServerOptions{
 		SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(), ProcessEnvironment: base.ProcessEnvironment(),
 		CommandObserver: func(trace tmux.CommandTrace) {
+			if trace.Subcommand == "new-window" {
+				creations.Add(1)
+			}
 			if trace.Subcommand == "respawn-pane" {
 				launches.Add(1)
 				if trace.ExitCode != 0 || trace.Err != nil {
@@ -285,12 +288,14 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 		}
 	}
 	if !owned.Supported {
-		if _, err := session.StartProgram(ctx, "cat", nil, tmux.RunOptions{}); !errors.Is(err, tmux.ErrVersionTooLow) {
-			t.Fatalf("StartProgram below the program-owned release = %v", err)
+		_, err := session.StartProgram(ctx, "cat", nil, tmux.RunOptions{})
+		if refused, ok := errors.AsType[*tmux.VersionTooLowError](err); !ok || refused.Feature != "program-owned" {
+			t.Fatalf("StartProgram below the program-owned release = %v, want a refusal that names program-owned", err)
 		}
 	}
-	if after := serverPaneIDs(ctx, t, server); !slices.Equal(after, before) {
-		t.Fatalf("refused requests changed panes: %v, want %v", after, before)
+	// A window made and then removed would leave the same panes.
+	if after := serverPaneIDs(ctx, t, server); !slices.Equal(after, before) || creations.Load() != 0 {
+		t.Fatalf("refused requests made %d windows; panes %v, want %v", creations.Load(), after, before)
 	}
 	if !owned.Supported {
 		legacy, err := session.Run(ctx, "printf legacy", tmux.RunOptions{})
