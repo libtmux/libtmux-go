@@ -364,10 +364,10 @@ func TestCommandKillStopsIt(t *testing.T) {
 }
 
 func TestCommandKillOnFinishedCommandIsANoOp(t *testing.T) {
-	// Kill resolves its target through the pane, at the moment tmux runs the
-	// signal, rather than trusting a process id read earlier: a pane already
-	// removed makes that id resolve empty and the wrapped kill a harmless,
-	// reported-as-successful no-op instead of a stale-pid guess.
+	// Kill has tmux compare the pane it resolved with the command's own, at
+	// the moment tmux runs the signal: a pane already removed fails that
+	// comparison and makes the wrapped kill a harmless, reported-as-successful
+	// no-op instead of a signal to whichever pane tmux resolved in its place.
 	server := tmuxtest.NewServer(context.Background(), t)
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()

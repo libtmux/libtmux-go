@@ -284,6 +284,9 @@ followed by `Wait`. Shutting down a disposable tmux server also closes PTYs;
 it does not guarantee that HUP-ignoring applications have exited.
 
 `Kill` dispatches SIGKILL to the group ID tmux expands in the protected queue.
+That command compares the pane tmux resolved with the owned pane's ID and
+recorded process ID and signals nothing when either differs: tmux resolves a
+removed target pane to an attached client's active pane.
 The signal job runs asynchronously. Kernel PID reuse during placeholder
 replacement, group reuse before signal delivery, descendants that leave the
 group, and deliberate witness/receipt forgery by another tmux controller are

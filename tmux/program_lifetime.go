@@ -258,7 +258,9 @@ func (l *programLifetime) operation(ctx context.Context, rollover bool, argument
 		l.replaceWitness(old, nil)
 		err = errors.Join(err, old.close())
 	}()
-	condition := "#{==:#{window_id}," + l.pane.windowID.String() + "}"
+	// if-shell accepts a pane that no longer exists and tests the target
+	// client's active pane instead, which may be a sibling in the owned window.
+	condition := "#{&&:#{==:#{pane_id}," + l.pane.ID().String() + "},#{==:#{window_id}," + l.pane.windowID.String() + "}}"
 	consume := []string{"wait-for", "-E", "-w", old.client.clientName.String(), "pane-created"}
 	if next == nil {
 		return guardedProgramCommand(ctx, l.pane, condition, consume, arguments)

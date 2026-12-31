@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -916,38 +917,54 @@ func awaitWriterStop(stopped <-chan struct{}) {
 // command. It does not wait for the process to stop; call Wait to observe the
 // resulting status or signal.
 //
-// Kill runs through [Server.RunShell] with the pane as its target, so tmux
-// resolves the process group id itself, at the moment it runs, on whatever
-// host the server is on, rather than trusting a process id this program read
-// earlier. A pane that no longer exists makes that id resolve empty and Kill
-// a no-op; Kill reports only whether tmux could dispatch the request, not
-// whether a process still existed to receive it.
+// Kill signals only the process its own pane was given when the command
+// started. tmux accepts a target pane that no longer exists and, with a
+// client attached, resolves that client's active pane in its place.
+// So the tmux command that sends the signal first compares the pane it
+// resolved with this pane's ID, and with the process ID read at the start,
+// and sends nothing when either differs.
+// tmux runs the comparison when it runs the command, on whatever host the
+// server is on, and expands the process-group ID before it dispatches the
+// background signal job. Kernel PID reuse and descendants that leave the
+// group remain outside this guarantee.
+//
+// For a [Session.Start] command, a pane that is gone, or that a respawn gave
+// another process, makes Kill a no-op that returns nil. Kill reports only
+// whether tmux could dispatch the request, not whether a process still
+// existed to receive it.
 //
 // A StartProgram owner first consumes its pending generation witness in the
-// same daemon command group. Respawn or lost observation returns ErrProgramReplaced.
-// tmux expands the process-group ID before dispatching the background signal
-// job; kernel PID reuse and descendants that leave the group remain outside
-// this guarantee. Once Wait has cached completion, Kill has no effect.
+// same daemon command group. A respawned, moved or removed pane, or lost
+// observation, returns ErrProgramReplaced and signals nothing.
+// Once Wait has cached completion, Kill has no effect.
 func (r *Running) Kill(ctx context.Context) error {
 	if r.lifetime != nil {
 		if r.exited.Load() {
 			return nil
 		}
-		_, err := r.lifetime.operation(ctx, true, "run-shell", "-b", "-t", r.pane.ID().String(), "--", `[ -n "#{pane_pid}" ] && kill -s KILL -- -#{pane_pid} 2>/dev/null; true`)
+		_, err := r.lifetime.operation(ctx, true, "run-shell", "-b", "-t", r.pane.ID().String(), "--", killCommand(r.pane))
 		return err
 	}
 	if _, err := r.session.server.RunShell(ctx, RunShellRequest{
 		TargetPane: r.pane.ID(),
 		Background: true,
-		// Nothing to kill is not a failure. Background never reports this
-		// command's exit to the caller, but tmux still posts a nonzero one as
-		// a message once the job finishes, so a pane that has gone must leave
-		// this exiting zero rather than surfacing kill's own failure.
-		Command: "[ -n \"#{pane_pid}\" ] && kill -s KILL -- -#{pane_pid} 2>/dev/null; true",
+		Command:    killCommand(r.pane),
 	}); err != nil {
 		return fmt.Errorf("kill command: %w", err)
 	}
 	return nil
+}
+
+// run-shell expands formats for the target client's active pane when its
+// target is gone, so the format yields a kill only for this pane and the
+// process ID its record holds. The final true keeps tmux from posting a
+// failed kill's exit status as a message.
+func killCommand(pane Pane) string {
+	owned := "#{==:#{pane_id}," + pane.ID().String() + "}"
+	if pid, ok := pane.ProcessPID(); ok {
+		owned = "#{&&:" + owned + ",#{==:#{pane_pid}," + strconv.Itoa(pid) + "}}"
+	}
+	return "#{?" + owned + ",kill -s KILL -- -#{pane_pid} 2>/dev/null,true}; true"
 }
 
 func (r *Running) checkProgram(ctx context.Context) error {

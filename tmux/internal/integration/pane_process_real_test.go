@@ -413,6 +413,60 @@ func TestManagedProgramRefusesRespawnedProcess(t *testing.T) {
 }
 
 //libtmux:real-tmux
+func TestManagedProgramKillSparesASiblingOnceItsPaneIsGone(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions: %v %v", sessions, err)
+	}
+	gone, err := sessions[0].StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	live, err := sessions[0].StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Once the owned pane is removed, tmux resolves it to the active pane of
+	// the attached client's current window: this sibling, in the owned window.
+	sibling, err := gone.Pane().Split(ctx, tmux.SplitPaneRequest{Command: "sleep 300"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sibling.EditOptions().SetRemainOnExit(ctx, tmux.RemainOnExitOn); err != nil {
+		t.Fatal(err)
+	}
+	window, err := server.Window(ctx, sibling.WindowID())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := window.Select(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := gone.Pane().Kill(ctx); err != nil {
+		t.Fatal(err)
+	}
+	attachControlClient(ctx, t, server, sessions[0])
+	requireActiveInCurrentWindow(ctx, t, sibling)
+
+	if err := gone.Kill(ctx); !errors.Is(err, tmux.ErrProgramReplaced) {
+		t.Errorf("Kill() with its pane gone = %v, want ErrProgramReplaced", err)
+	}
+	// tmux starts the signal jobs in order, so one sent above has run by the
+	// time Wait reports this one.
+	if err := live.Kill(ctx); err != nil {
+		t.Fatalf("Kill() of a running program = %v", err)
+	}
+	if result, err := live.Wait(ctx); err != nil || result.Signal != os.Kill {
+		t.Fatalf("Wait() after Kill() = (%+v, %v), want a killed program", result, err)
+	}
+	requireRunningPane(ctx, t, sibling)
+}
+
+//libtmux:real-tmux
 func TestManagedProgramKeepReleasesWitnessAfterConcurrentWaits(t *testing.T) {
 	ctx := t.Context()
 	server := tmuxtest.NewServer(ctx, t)

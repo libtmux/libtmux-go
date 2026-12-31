@@ -18,6 +18,16 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ## Unreleased
 
+### tmux
+
+- `Running.Kill` no longer signals another pane's process once its own pane is
+  gone and a client is attached. A `Session.Start` handle returns nil and a
+  `Session.StartProgram` handle returns `ErrProgramReplaced`, as documented;
+  before, tmux resolved the missing pane to the client's active one. (#354)
+- `Running.Kill` on a `Session.Start` handle now signals nothing and returns
+  nil after a respawn gave its pane another process. It signalled that process
+  before. (#354)
+
 ### Documentation
 
 - Fix the release numbering in the package READMEs and release guide to cover

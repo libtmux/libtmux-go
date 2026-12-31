@@ -806,6 +806,83 @@ func TestProgramCaptureCleansPrivateDirectoryOnFailure(t *testing.T) {
 	}
 }
 
+// A run-shell job writes down the command tmux expanded for it, which shows
+// what the signal job would run for each pane tmux could resolve.
+func TestKillCommandYieldsAKillOnlyForItsOwnPaneAndProcess(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+	defer cancel()
+	binary, explicit := configuredLiveTestTmux()
+	if !explicit {
+		binary = "tmux"
+	}
+	if _, err := exec.LookPath(binary); err != nil {
+		if explicit {
+			t.Fatal(err)
+		}
+		t.Skip("tmux is not installed")
+	}
+	server, err := NewServer(ServerOptions{
+		Binary: binary, SocketPath: filepath.Join(t.TempDir(), "s"), ConfigFile: os.DevNull,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := server.NewSession(ctx, NewSessionRequest{Name: "kill", Command: "cat"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := server.Kill(cleanup); err != nil && !errors.Is(err, ErrNoServer) {
+			t.Error(err)
+		}
+	})
+	owned, err := session.ResolveActivePane(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := owned.Split(ctx, SplitPaneRequest{Command: "cat"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	respawned, err := other.Respawn(ctx, RespawnRequest{Command: new("cat"), Kill: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid, ok := owned.ProcessPID()
+	if !ok {
+		t.Fatal("the pane record holds no process ID")
+	}
+	kill := fmt.Sprintf("kill -s KILL -- -%d 2>/dev/null; true", pid)
+	const nothing = "true; true"
+	for _, test := range []struct {
+		name     string
+		record   Pane
+		resolved Pane
+		want     string
+	}{
+		{"its own pane", owned, owned, kill},
+		{"another pane", owned, other, nothing},
+		{"its own pane without a process ID", Pane{paneID: owned.ID()}, owned, kill},
+		{"another pane without a process ID", Pane{paneID: owned.ID()}, other, nothing},
+		{"its own pane after a respawn", other, respawned, nothing},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			expanded := filepath.Join(t.TempDir(), "job")
+			write := "printf %s '" + killCommand(test.record) + "' > '" + expanded + "'"
+			if _, err := server.literalCmd(ctx, "run-shell", "-t", test.resolved.ID().String(), "--", write); err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(expanded)
+			if err != nil || string(got) != test.want {
+				t.Errorf("signal job for pane %s when tmux resolves pane %s = (%q, %v), want %q",
+					test.record.ID(), test.resolved.ID(), got, err, test.want)
+			}
+		})
+	}
+}
+
 func TestResolveShellExecutableFallsBackToPath(t *testing.T) {
 	binDir := t.TempDir()
 	customShell := filepath.Join(binDir, "sh")
