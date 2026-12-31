@@ -25,6 +25,10 @@ span modules, such as documentation, CI and release tooling, are listed here.
   share. `Server.Capability` no longer knows `program-lifetime`: callers must
   pass `"program-owned"`, which `Server.Capabilities`, `capabilities.json` and
   `VersionTooLowError.Feature` now report. It still requires tmux 3.8. (#352)
+- `Server.Capability(ctx, "program-argv")` now reads unsupported below tmux
+  3.8, and `capabilities.json` gives 3.8 as its `since` where it gave 3.3a.
+  `Session.RunProgram` and `Session.StartProgram`, the two APIs the entry
+  lists, already refused there, so only the report changes. (#352)
 
 ### Documentation
 
