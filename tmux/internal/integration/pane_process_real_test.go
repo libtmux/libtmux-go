@@ -426,10 +426,10 @@ func TestManagedProgramReportsItsEndAndRemovesOnlyItsPane(t *testing.T) {
 	if err != nil || len(sessions) != 1 {
 		t.Fatalf("sessions: %v %v", sessions, err)
 	}
-	session := sessions[0]
-	before := serverPaneIDs(ctx, t, server)
+	argvFile := filepath.Join(t.TempDir(), "argv")
+	argv := []string{"a b", "", "$HOME", "tail;", ";"}
 	// Every program exits at once, the case a late first read could miss.
-	for _, program := range []struct {
+	programs := []struct {
 		name       string
 		executable string
 		arguments  []string
@@ -439,22 +439,58 @@ func TestManagedProgramReportsItsEndAndRemovesOnlyItsPane(t *testing.T) {
 		{"exit status", "sh", []string{"-c", "exit 7"}, 7, nil},
 		{"signal", "sh", []string{"-c", "kill -TERM $$"}, -1, syscall.SIGTERM},
 		{"singleton", "true", nil, 0, nil},
-	} {
-		t.Run(program.name, func(t *testing.T) {
-			result, err := session.RunProgram(ctx, program.executable, program.arguments, tmux.RunOptions{})
-			if err != nil || result.Status != program.status || result.Signal != program.signal {
-				t.Fatalf("RunProgram = %#v, %v; want status %d and signal %v",
-					result, err, program.status, program.signal)
+		{"argv", "sh", append([]string{"-c", `printf '%s\0' "$@" > "$ARGV_FILE"; exit 9`, "argv"}, argv...), 9, nil},
+	}
+	// A session bound to a Connection starts and reads its programs through
+	// control clients, so each case runs on both.
+	for _, transport := range []string{"process", "connection"} {
+		t.Run(transport, func(t *testing.T) {
+			session := sessions[0]
+			if transport == "connection" {
+				_, connection, err := server.NewSessionConnection(ctx,
+					tmux.NewSessionRequest{Name: "end-bound"}, tmux.ConnectionOptions{Lanes: 1})
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer func() { _ = connection.Close() }()
+				session = connection.Session()
 			}
-			if result.Pane == "" || slices.Contains(before, result.Pane) {
-				t.Fatalf("program pane = %q; panes before the call = %v", result.Pane, before)
+			before := serverPaneIDs(ctx, t, server)
+			sessionsBefore, err := server.Sessions(ctx)
+			if err != nil {
+				t.Fatal(err)
 			}
-			if after := serverPaneIDs(ctx, t, server); !slices.Equal(after, before) {
-				t.Fatalf("panes after cleanup = %v, want %v", after, before)
-			}
-			remaining, err := server.Sessions(ctx)
-			if err != nil || len(remaining) != 1 || remaining[0].ID() != session.ID() {
-				t.Fatalf("sessions after cleanup = %v, %v; want %s", remaining, err, session.ID())
+			for _, program := range programs {
+				t.Run(program.name, func(t *testing.T) {
+					result, err := session.RunProgram(ctx, program.executable, program.arguments, tmux.RunOptions{
+						Environment: map[string]string{"ARGV_FILE": argvFile},
+					})
+					if err != nil || result.Status != program.status || result.Signal != program.signal {
+						t.Fatalf("RunProgram = %#v, %v; want status %d and signal %v",
+							result, err, program.status, program.signal)
+					}
+					if program.name == "argv" {
+						written, err := os.ReadFile(argvFile)
+						if got := strings.Split(strings.TrimSuffix(string(written), "\x00"), "\x00"); err != nil || !slices.Equal(got, argv) {
+							t.Fatalf("argv = %q, %v; want %q", got, err, argv)
+						}
+						if err := os.Remove(argvFile); err != nil {
+							t.Fatal(err)
+						}
+					}
+					if result.Pane == "" || slices.Contains(before, result.Pane) {
+						t.Fatalf("program pane = %q; panes before the call = %v", result.Pane, before)
+					}
+					if after := serverPaneIDs(ctx, t, server); !slices.Equal(after, before) {
+						t.Fatalf("panes after cleanup = %v, want %v", after, before)
+					}
+					remaining, err := server.Sessions(ctx)
+					if err != nil || !slices.EqualFunc(remaining, sessionsBefore, func(left, right tmux.Session) bool {
+						return left.ID() == right.ID()
+					}) {
+						t.Fatalf("sessions after cleanup = %v, %v; want %v", remaining, err, sessionsBefore)
+					}
+				})
 			}
 		})
 	}
