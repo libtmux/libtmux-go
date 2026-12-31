@@ -153,9 +153,10 @@ const versionTooLowAPI = "tmux.VersionTooLowError"
 // manifest field; a feature may be available from that minimum.
 var capabilityRegistry = []capabilityRecord{
 	{
+		// Its release is program-owned's: no other API takes a literal argv.
 		ID: "program-argv", Name: "Literal program arguments",
-		Summary: "Pass an executable and literal arguments to a terminal process.",
-		Since:   MinimumSupportedVersion, Handling: handlingRefuse, Error: versionTooLowAPI,
+		Summary: "Pass an executable and literal arguments to a terminal process, with no shell reading them; the two APIs that take them start an owned program, so they need its release.",
+		Since:   "3.8", Handling: handlingRefuse, Error: versionTooLowAPI,
 		APIs:     []string{"tmux.Session.RunProgram", "tmux.Session.StartProgram"},
 		Commands: []capabilityCommand{{Command: "new-window"}, {Command: "respawn-pane"}},
 	},

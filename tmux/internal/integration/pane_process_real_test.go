@@ -265,13 +265,15 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 		t.Fatalf("sessions: %v %v", sessions, err)
 	}
 	session := sessions[0]
-	capability, err := server.Capability(ctx, "program-argv")
-	if err != nil || !capability.Supported || capability.Since.String() != tmux.MinimumSupportedVersion {
-		t.Fatalf("program capability = %#v, %v", capability, err)
-	}
 	lifetime, err := server.Capability(ctx, "program-owned")
 	if err != nil {
 		t.Fatal(err)
+	}
+	// program-argv lists the two APIs program-owned gates, so it reads
+	// supported only where they take an argv.
+	capability, err := server.Capability(ctx, "program-argv")
+	if err != nil || capability.Since.String() != "3.8" || capability.Supported != lifetime.Supported {
+		t.Fatalf("program-argv = %#v, %v; program-owned supported = %t", capability, err, lifetime.Supported)
 	}
 	before := serverPaneIDs(ctx, t, server)
 	for _, invalid := range []struct {

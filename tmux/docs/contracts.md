@@ -86,7 +86,6 @@ Optional features have their own requirements:
 | Operation | Required tmux |
 | --- | --- |
 | Ordinary subprocess operations, polling, workspace builds, MCP startup | 3.3a |
-| Literal argv primitives (`program-argv`) | 3.3a |
 | Named buffer deletion or rename; `CaptureToFile`; MCP `paste_text` staging | 3.4 |
 | Foreground `RunShell` captured client output without `TargetPane` | 3.5 |
 | Native raw `refresh-client -l`, the clipboard query | 3.6a |
@@ -96,7 +95,7 @@ Optional features have their own requirements:
 | Window and session names holding `:` or `.` on exact 3.7 | 3.7a |
 | Native raw `select-layout` with an unparseable layout, or `-o`, on 3.3a | 3.4 |
 | `Window.SelectLayout` with a layout in the JSON shape of `window_layout` | 3.8 |
-| Owned literal programs through `Session.RunProgram` and `StartProgram` (`program-owned`) | 3.8 |
+| Owned literal programs through `Session.RunProgram` and `StartProgram` (`program-owned`, `program-argv`) | 3.8 |
 
 [`capabilities.json`](../../capabilities.json) is the full list: each entry names the
 releases affected, the commands and APIs it covers, and whether the library
@@ -239,10 +238,10 @@ exit signaling are armed before launch. Launch and a pending `pane-created`
 event waiter share one daemon command group. A later respawn consumes that
 waiter. Pane removal, termination and keyboard input consume the still-pending
 waiter in the same command group as the operation, so a client-side check does
-not authorize a later effect. `program-argv` records the independently
-available literal-argument primitive at the supported core floor; it alone
-does not enable these owned entry points. Existing `Run` and `Start` keep
-their shell-string behavior and requirements.
+not authorize a later effect. `program-argv` lists the same two methods and
+reads supported from the same release, because no other method takes a literal
+argv. Existing `Run` and `Start` keep their shell-string behavior and
+requirements.
 
 The owner holds a control client until `Wait` finishes or ownership is lost.
 Input and termination open a second witness before consuming the first.

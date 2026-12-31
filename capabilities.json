@@ -17,8 +17,8 @@
       "handling": "refuse",
       "id": "program-argv",
       "name": "Literal program arguments",
-      "since": "3.3a",
-      "summary": "Pass an executable and literal arguments to a terminal process."
+      "since": "3.8",
+      "summary": "Pass an executable and literal arguments to a terminal process, with no shell reading them; the two APIs that take them start an owned program, so they need its release."
     },
     {
       "apis": [

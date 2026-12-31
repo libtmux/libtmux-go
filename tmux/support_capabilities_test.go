@@ -300,8 +300,11 @@ func TestCapabilityStatusUsesReleaseBoundaries(t *testing.T) {
 		version, id string
 		supported   bool
 	}{
-		{"3.3a", "program-argv", true},
 		{"3.3", "program-argv", false},
+		{"3.3a", "program-argv", false},
+		{"3.7c", "program-argv", false},
+		{"3.8-rc3", "program-argv", false},
+		{"3.8", "program-argv", true},
 		{"3.7c", "program-owned", false},
 		{"3.8-rc3", "program-owned", false},
 		{"3.8", "program-owned", true},
