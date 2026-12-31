@@ -339,5 +339,11 @@ func (l *programLifetime) launch(ctx context.Context, arguments []string) (Pane,
 	if err != nil {
 		return l.pane, fmt.Errorf("observe program launch: %w", err)
 	}
-	return l.pane.Refresh(ctx)
+	// Cleanup targets the returned pane, and tmux reads an empty target as
+	// the current pane, so a failed refresh keeps the owned pane's record.
+	refreshed, err := l.pane.Refresh(ctx)
+	if err != nil {
+		return l.pane, err
+	}
+	return refreshed, nil
 }

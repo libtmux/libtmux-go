@@ -467,6 +467,56 @@ func TestManagedProgramKillSparesASiblingOnceItsPaneIsGone(t *testing.T) {
 }
 
 //libtmux:real-tmux
+func TestManagedProgramCanceledStartRemovesOnlyItsOwnPane(t *testing.T) {
+	parent, stop := context.WithTimeout(t.Context(), time.Minute)
+	defer stop()
+	base := tmuxtest.NewServer(parent, t)
+	tmuxtest.RequireVersion(parent, t, base, "3.8")
+	ctx, cancel := context.WithCancel(parent)
+	defer cancel()
+	// The first wait-for to succeed confirms the launch. Ending ctx there
+	// fails the read of the pane that follows, and the start cleans up.
+	var armed atomic.Bool
+	server, err := tmux.NewServer(tmux.ServerOptions{
+		SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(),
+		ProcessEnvironment: base.ProcessEnvironment(),
+		CommandObserver: func(trace tmux.CommandTrace) {
+			if armed.Load() && trace.Subcommand == "wait-for" && trace.Err == nil && trace.ExitCode == 0 {
+				cancel()
+			}
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sessions, err := server.Sessions(parent)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions: %v %v", sessions, err)
+	}
+	paneIDs := func() []tmux.PaneID {
+		var ids []tmux.PaneID
+		for _, pane := range mustRealSnapshot(t, base).Panes() {
+			ids = append(ids, pane.ID())
+		}
+		return ids
+	}
+	before := paneIDs()
+
+	armed.Store(true)
+	running, err := sessions[0].StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
+	armed.Store(false)
+	if running == nil || !errors.Is(err, context.Canceled) {
+		t.Fatalf("StartProgram() = (%v, %v), want a handle and context.Canceled", running, err)
+	}
+	if running.Pane().ID() == "" {
+		t.Error("the failed start names no pane to inspect")
+	}
+	if after := paneIDs(); !slices.Equal(after, before) {
+		t.Errorf("panes after the canceled start = %v, want %v, the panes from before it", after, before)
+	}
+}
+
+//libtmux:real-tmux
 func TestManagedProgramKeepReleasesWitnessAfterConcurrentWaits(t *testing.T) {
 	ctx := t.Context()
 	server := tmuxtest.NewServer(ctx, t)

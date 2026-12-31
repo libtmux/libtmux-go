@@ -27,6 +27,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - `Running.Kill` on a `Session.Start` handle now signals nothing and returns
   nil after a respawn gave its pane another process. It signalled that process
   before. (#354)
+- `Session.StartProgram` no longer removes the session's active pane when its
+  context ends as the program starts. It removes the pane it created, and the
+  `Running` returned with the error names that pane. (#355)
 
 ### Documentation
 
