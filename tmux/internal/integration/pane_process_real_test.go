@@ -5,9 +5,11 @@ package integration
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strconv"
@@ -1099,6 +1101,89 @@ func TestStartProgramNamesAFailedHook(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// tmux logs each command it runs, so its log says what the entry must list.
+//
+//libtmux:real-tmux
+func TestProgramOwnedListsTheCommandsAProgramUses(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions: %v %v", sessions, err)
+	}
+	_, connection, err := server.NewSessionConnection(ctx,
+		tmux.NewSessionRequest{Name: "log-bound"}, tmux.ConnectionOptions{Lanes: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = connection.Close() }()
+	log := func() []string {
+		t.Helper()
+		shown, err := server.Cmd(ctx, "show-messages")
+		if err != nil || shown.ExitCode != 0 {
+			t.Fatalf("show-messages = %#v, %v", shown, err)
+		}
+		return shown.Stdout
+	}
+	before := len(log())
+	for _, session := range []tmux.Session{sessions[0], connection.Session()} {
+		running, err := session.StartProgram(ctx, "cat", nil, tmux.RunOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := running.Kill(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if result, err := running.Wait(ctx); err != nil || result.Signal != syscall.SIGKILL {
+			t.Fatalf("Wait() = %#v, %v", result, err)
+		}
+	}
+	entries := log()
+	// The newest entry is first.
+	entries = entries[:len(entries)-before]
+	logged := regexp.MustCompile(`^\S+ (?:\S+ )?command: (\S.*)`)
+	quoted := regexp.MustCompile(`"(\\.|[^"\\])*"|'[^']*'`)
+	flags := regexp.MustCompile(`^-[A-Za-z]+$`)
+	sent := map[string]bool{}
+	for _, entry := range entries {
+		// A client's command names the client; a hook's does not.
+		command := logged.FindStringSubmatch(entry)
+		if command == nil {
+			continue
+		}
+		words := strings.Fields(quoted.ReplaceAllString(command[1], "quoted"))
+		// Every gated call sends the version probe, run-shell -C, and this
+		// test reads the log.
+		if words[0] == "show-messages" || words[0] == "run-shell" && slices.Contains(words, "-C") {
+			continue
+		}
+		sent[words[0]] = true
+		for _, word := range words[1:] {
+			if flags.MatchString(word) && word != "-t" {
+				for _, letter := range word[1:] {
+					sent[words[0]+" -"+string(letter)] = true
+				}
+			}
+		}
+	}
+	owned, err := server.Capability(ctx, "program-owned")
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := map[string]bool{}
+	for _, command := range owned.Commands {
+		listed[command.Command] = true
+		for _, name := range command.Flags {
+			listed[command.Command+" "+name] = true
+		}
+	}
+	if !maps.Equal(listed, sent) {
+		t.Fatalf("program-owned lists %q; the programs used %q",
+			slices.Sorted(maps.Keys(listed)), slices.Sorted(maps.Keys(sent)))
 	}
 }
 

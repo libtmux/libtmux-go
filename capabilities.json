@@ -27,10 +27,111 @@
       ],
       "commands": [
         {
+          "command": "attach-session",
+          "flags": [
+            "-f"
+          ]
+        },
+        {
+          "command": "capture-pane",
+          "flags": [
+            "-E",
+            "-J",
+            "-S",
+            "-b"
+          ]
+        },
+        {
+          "command": "delete-buffer",
+          "flags": [
+            "-b"
+          ]
+        },
+        {
+          "command": "display-message",
+          "flags": [
+            "-p"
+          ]
+        },
+        {
+          "command": "if-shell",
+          "flags": [
+            "-F"
+          ]
+        },
+        {
+          "command": "kill-pane"
+        },
+        {
+          "command": "list-clients",
+          "flags": [
+            "-F"
+          ]
+        },
+        {
+          "command": "list-panes",
+          "flags": [
+            "-F",
+            "-a"
+          ]
+        },
+        {
+          "command": "list-sessions",
+          "flags": [
+            "-F"
+          ]
+        },
+        {
+          "command": "list-windows",
+          "flags": [
+            "-F",
+            "-a"
+          ]
+        },
+        {
+          "command": "new-window",
+          "flags": [
+            "-F",
+            "-P",
+            "-d"
+          ]
+        },
+        {
+          "command": "respawn-pane",
+          "flags": [
+            "-k"
+          ]
+        },
+        {
+          "command": "run-shell",
+          "flags": [
+            "-b"
+          ]
+        },
+        {
+          "command": "save-buffer",
+          "flags": [
+            "-b"
+          ]
+        },
+        {
+          "command": "set-hook",
+          "flags": [
+            "-p"
+          ]
+        },
+        {
+          "command": "set-option",
+          "flags": [
+            "-p"
+          ]
+        },
+        {
           "command": "wait-for",
           "flags": [
             "-E",
             "-F",
+            "-S",
             "-l",
             "-w"
           ]
