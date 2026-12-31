@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -982,6 +983,76 @@ func TestManagedProgramBirthPreservesHookPanes(t *testing.T) {
 				t.Error("startup or cleanup replaced an externally created pane")
 			}
 		})
+	}
+}
+
+// A shell between tmux and the program could print on its screen and drop an
+// environment name that is not an identifier.
+//
+//libtmux:real-tmux
+func TestManagedProgramWithoutArgumentsHasNoShell(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions: %v %v", sessions, err)
+	}
+	running, err := sessions[0].StartProgram(ctx, "cat", nil, tmux.RunOptions{Environment: map[string]string{
+		"my.key": "kept", "LC_ALL": "xx_XX.UTF-8", "SHELLOPTS": "xtrace",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := running.SendKeys(ctx, tmux.SendKeysRequest{Command: new("typed"), Literal: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := running.Enter(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// The terminal echoes the line and cat prints it.
+	if seen, err := running.Pane().WaitForText(ctx, tmux.WaitForTextRequest{Text: "typed\ntyped"}); err != nil {
+		t.Fatalf("screen %q: %v", seen.Text, err)
+	}
+	if runtime.GOOS == "linux" {
+		shown, err := server.Cmd(ctx, "display-message", "-p", "-t", running.Pane().ID().String(), "#{pane_pid}")
+		if err != nil || len(shown.Stdout) != 1 {
+			t.Fatalf("pane process = %#v, %v", shown, err)
+		}
+		process := filepath.Join("/proc", shown.Stdout[0])
+		argv, err := os.ReadFile(filepath.Join(process, "cmdline"))
+		if err != nil || string(argv) != "cat\x00" {
+			t.Errorf("pane process argv = %q, %v; want the program itself", argv, err)
+		}
+		environment, err := os.ReadFile(filepath.Join(process, "environ"))
+		if err != nil || !slices.Contains(strings.Split(string(environment), "\x00"), "my.key=kept") {
+			// The environment can hold secrets, so it is not printed.
+			t.Errorf("program environment lacks my.key=kept, %v", err)
+		}
+	}
+	if err := running.SendKeySequence(ctx, tmux.SendKeySequenceRequest{Keys: []string{"C-d"}}); err != nil {
+		t.Fatal(err)
+	}
+	result, err := running.Wait(ctx)
+	if err != nil || result.Status != 0 || !slices.Equal(result.Lines, []string{"typed", "typed"}) {
+		t.Fatalf("result = %#v, %v; want only what cat showed", result, err)
+	}
+
+	// env reads these names as an option and as an assignment.
+	directory := t.TempDir()
+	for _, name := range []string{"-dash", "a=b"} {
+		if err := os.WriteFile(filepath.Join(directory, name), []byte("#!/bin/sh\nexit 9\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		result, err := sessions[0].RunProgram(ctx, name, nil, tmux.RunOptions{
+			Environment: map[string]string{"PATH": directory + string(os.PathListSeparator) + os.Getenv("PATH")},
+		})
+		if err != nil || result.Status != 9 {
+			t.Fatalf("RunProgram(%q) = status %d, %v; want 9", name, result.Status, err)
+		}
+	}
+	if result, err := sessions[0].RunProgram(ctx, "libtmux-no-such-program", nil, tmux.RunOptions{}); err != nil || result.Status != 127 {
+		t.Fatalf("missing program = %#v, %v; want status 127", result, err)
 	}
 }
 

@@ -225,10 +225,15 @@ an escape byte and bytes that are not valid UTF-8 remain data; NUL and an
 empty executable fail before window creation. The
 executable resolves on the `PATH` of the environment tmux gives the pane,
 which `RunOptions.Environment` can set, and receives the requested
-working directory/environment. A singleton uses a fixed exec bootstrap run by
-`/bin/sh`, or by the `sh` this process's `PATH` resolves when it has no
-`/bin/sh`; the executable remains a positional argument and becomes the pane
-process. Resolving a leading-dash singleton may give it a resolved path as
+working directory/environment. An executable without arguments starts through
+`env`, which becomes it and adds nothing to its screen or environment. One
+whose name begins with `-` or contains `=`, which `env` would misread, starts
+through a fixed `sh` script. What that `sh` prints, such as bash's warning
+about a locale that is not installed, reaches the program's screen, and an
+environment name that is not a shell identifier can be dropped. The two are
+`/usr/bin/env` and `/bin/sh`, or where one is absent the `env` or `sh` on the
+`PATH` of the `Server`'s environment, which `ServerOptions.ProcessEnvironment`
+replaces. Resolving a name with a leading dash may give it a resolved path as
 argv[0]; a custom argv[0] is not supported. Application argv never becomes
 shell source. Setup still uses the
 existing placeholder command and tmux's inherited window geometry. A native
@@ -310,5 +315,5 @@ connection-route restriction. For interactive feedback, open `Pane.OpenObservati
 before triggering output, keep its byte stream separate from the final screen,
 and close it independently of the program owner. A missing executable reads
 as a nonzero application result, status 1 for an argv of two or more elements
-and the shell's 127 for a singleton; the API has no separate exec-error
+and 127 for an executable without arguments; the API has no separate exec-error
 channel.

@@ -203,9 +203,14 @@ func (s Session) RunProgram(ctx context.Context, executable string, arguments []
 // The executable resolves on the PATH of the environment tmux gives the pane,
 // which [RunOptions.Environment] can set, in the requested directory.
 // Arguments are copied before I/O; NUL and an empty executable fail before
-// creation. A singleton uses /bin/sh, or the sh this process's PATH resolves
-// when it has no /bin/sh, with a fixed positional exec script. Argument values
-// never become shell source.
+// creation. Argument values never become shell source.
+//
+// An executable without arguments starts through /usr/bin/env, which becomes
+// it. One whose name begins with - or contains =, which env would misread,
+// starts through a fixed /bin/sh script, and that shell's own messages, such
+// as bash's about a locale that is not installed, reach the program's screen.
+// Where one of the two is absent, the env or sh on the PATH of the [Server]'s
+// environment serves; [ServerOptions.ProcessEnvironment] replaces that.
 //
 // The program-owned capability requires tmux 3.8, a filesystem that can
 // hard-link the tmux socket, and capture files readable by this process and
@@ -221,7 +226,7 @@ func (s Session) RunProgram(ctx context.Context, executable string, arguments []
 // Final capture uses an owned private directory, removed even after a failed
 // write. Cleanup failures report their path through [os.PathError].
 func (s Session) StartProgram(ctx context.Context, executable string, arguments []string, options RunOptions) (*Running, error) {
-	operands, err := programArguments(executable, arguments, tmuxcmd.ResolveShell(s.server.effectiveProcessEnvironment(), nil))
+	operands, err := programArguments(executable, arguments, s.server.effectiveProcessEnvironment(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -248,7 +253,9 @@ const singletonProgramExec = `case "$1" in
 *) exec "$@";;
 esac`
 
-func programArguments(executable string, arguments []string, singletonShell string) ([]string, error) {
+func programArguments(
+	executable string, arguments, environment []string, stat func(string) (os.FileInfo, error),
+) ([]string, error) {
 	if executable == "" {
 		return nil, invalidServerCommandRequest("respawn-pane", "Executable", "", "is required")
 	}
@@ -258,13 +265,19 @@ func programArguments(executable string, arguments []string, singletonShell stri
 			return nil, err
 		}
 	}
-	if len(operands) == 1 {
-		if singletonShell == "" {
-			singletonShell = "/bin/sh"
-		}
-		return []string{singletonShell, "-c", singletonProgramExec, "libtmux-program", executable}, nil
+	if len(operands) > 1 {
+		return operands, nil
 	}
-	return operands, nil
+	// tmux gives a single operand to the default shell as a command line. env
+	// becomes the program and adds nothing. A shell can print on the program's
+	// screen and drops environment names that are not identifiers, so it takes
+	// only the names env reads as an option or an assignment.
+	if !strings.HasPrefix(executable, "-") && !strings.Contains(executable, "=") {
+		if env := tmuxcmd.ResolveEnv(environment, stat); env != "" {
+			return []string{env, executable}, nil
+		}
+	}
+	return []string{tmuxcmd.ResolveShell(environment, stat), "-c", singletonProgramExec, "libtmux-program", executable}, nil
 }
 
 // Start runs command in a new window of this session and returns once it is

@@ -30,6 +30,11 @@ span modules, such as documentation, CI and release tooling, are listed here.
   3.8, and `capabilities.json` gives 3.8 as its `since` where it gave 3.3a.
   `Session.RunProgram` and `Session.StartProgram`, the two APIs the entry
   lists, already refused there, so only the report changes. (#352)
+- `Session.StartProgram` and `Session.RunProgram` start an executable without
+  arguments through `env` instead of `/bin/sh`. Where that shell is bash, its
+  locale warning or trace no longer reaches the program's screen, and an
+  environment name such as `my.key` is no longer dropped. A name that begins
+  with `-` or contains `=` still starts through `sh`. (#352)
 
 ### Documentation
 

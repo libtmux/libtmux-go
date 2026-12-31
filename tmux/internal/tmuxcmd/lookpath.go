@@ -24,16 +24,30 @@ func ResolveExecutable(name string, environment []string, cwd string) (string, e
 
 // ResolveShell returns /bin/sh when present or resolves sh from environment.
 func ResolveShell(environment []string, stat func(string) (os.FileInfo, error)) string {
-	if stat == nil {
-		stat = os.Stat
-	}
-	if info, err := stat("/bin/sh"); err == nil && !info.IsDir() {
-		return "/bin/sh"
-	}
-	if path, err := ResolveExecutable("sh", environment, "/"); err == nil {
+	if path := resolveTool("/bin/sh", environment, stat); path != "" {
 		return path
 	}
 	return "/bin/sh"
+}
+
+// ResolveEnv returns /usr/bin/env when present or resolves env from
+// environment. It is empty when there is neither.
+func ResolveEnv(environment []string, stat func(string) (os.FileInfo, error)) string {
+	return resolveTool("/usr/bin/env", environment, stat)
+}
+
+func resolveTool(usual string, environment []string, stat func(string) (os.FileInfo, error)) string {
+	if stat == nil {
+		stat = os.Stat
+	}
+	if info, err := stat(usual); err == nil && !info.IsDir() {
+		return usual
+	}
+	path, err := ResolveExecutable(filepath.Base(usual), environment, "/")
+	if err != nil {
+		return ""
+	}
+	return path
 }
 
 func executableError(name string, err error) error {

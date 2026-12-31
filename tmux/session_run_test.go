@@ -806,6 +806,33 @@ func TestProgramCaptureCleansPrivateDirectoryOnFailure(t *testing.T) {
 	}
 }
 
+func TestProgramArgumentsUsesAShellOnlyForNamesEnvMisreads(t *testing.T) {
+	binDir := t.TempDir()
+	env := filepath.Join(binDir, "env")
+	if err := os.WriteFile(env, nil, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	present := func(string) (os.FileInfo, error) { return os.Stat(env) }
+	missing := func(string) (os.FileInfo, error) { return nil, os.ErrNotExist }
+	for _, trial := range []struct {
+		executable string
+		arguments  []string
+		stat       func(string) (os.FileInfo, error)
+		want       []string
+	}{
+		{"cat", nil, present, []string{"/usr/bin/env", "cat"}},
+		{"cat", nil, missing, []string{env, "cat"}},
+		{"-dash", nil, present, []string{"/bin/sh", "-c", singletonProgramExec, "libtmux-program", "-dash"}},
+		{"./a=b/cat", nil, present, []string{"/bin/sh", "-c", singletonProgramExec, "libtmux-program", "./a=b/cat"}},
+		{"-dash", []string{"a=b"}, present, []string{"-dash", "a=b"}},
+	} {
+		got, err := programArguments(trial.executable, trial.arguments, []string{"PATH=" + binDir}, trial.stat)
+		if err != nil || !slices.Equal(got, trial.want) {
+			t.Errorf("programArguments(%q, %q) = %q, %v; want %q", trial.executable, trial.arguments, got, err, trial.want)
+		}
+	}
+}
+
 func TestResolveShellExecutableFallsBackToPath(t *testing.T) {
 	binDir := t.TempDir()
 	customShell := filepath.Join(binDir, "sh")
@@ -836,7 +863,7 @@ func TestResolveShellExecutableFallsBackToPath(t *testing.T) {
 		t.Fatalf("inherited server ResolveShell() = %q, want %q", inherited, customShell)
 	}
 
-	operands, err := programArguments("echo", nil, got)
+	operands, err := programArguments("echo", nil, []string{"PATH=" + binDir}, missingBinSh)
 	if err != nil {
 		t.Fatalf("programArguments() error = %v", err)
 	}
