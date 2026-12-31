@@ -303,13 +303,10 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 	output := filepath.Join(directory, "argv")
 	cwdOutput := filepath.Join(directory, "cwd")
 	values := []string{"a b", "", "$HOME", "$(exit 99)", "-n", ";", "tail;", "\\;", "line\nbreak", "雪"}
-	arguments := append([]string{"-c", `printf '%s\0' "$@" > "$ARGV_FILE"; pwd > "$CWD_FILE"; printf 'last-line'; exit 7`, "argv"}, values...)
-	result, err := session.RunProgram(ctx, "sh", arguments, tmux.RunOptions{
+	arguments := append([]string{"-c", `printf '%s\0' "$@" > "$ARGV_FILE"; pwd > "$CWD_FILE"; printf 'last-line'; IFS= read -r _; exit 7`, "argv"}, values...)
+	result := runProgramOnceShown(ctx, t, session, "sh", arguments, tmux.RunOptions{
 		StartDirectory: directory, Environment: map[string]string{"ARGV_FILE": output, "CWD_FILE": cwdOutput},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	}, "last-line")
 	if result.Status != 7 || strings.Join(result.Lines, "\n") != "last-line" {
 		t.Fatalf("result = %#v", result)
 	}
@@ -327,15 +324,15 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 	for _, executable := range []struct{ name, output string }{
 		{"-literal;$HOME", "singleton"}, {"-literal;$HOME\n", "newline"},
 	} {
-		if err := os.WriteFile(filepath.Join(directory, executable.name), []byte("#!/bin/sh\nprintf "+executable.output+"\n"), 0o700); err != nil {
+		if err := os.WriteFile(filepath.Join(directory, executable.name), []byte("#!/bin/sh\nprintf "+executable.output+"\nIFS= read -r _\n"), 0o700); err != nil {
 			t.Fatal(err)
 		}
 		for _, path := range []string{directory, ""} {
-			singleton, err := session.RunProgram(ctx, executable.name, nil, tmux.RunOptions{
+			singleton := runProgramOnceShown(ctx, t, session, executable.name, nil, tmux.RunOptions{
 				StartDirectory: directory, Environment: map[string]string{"PATH": path},
-			})
-			if err != nil || singleton.Status != 0 || !slices.Equal(singleton.Lines, []string{executable.output}) {
-				t.Fatalf("singleton executable %q with PATH %q = %#v, %v", executable.name, path, singleton, err)
+			}, executable.output)
+			if singleton.Status != 0 || !slices.Equal(singleton.Lines, []string{executable.output}) {
+				t.Fatalf("singleton executable %q with PATH %q = %#v", executable.name, path, singleton)
 			}
 		}
 	}
@@ -378,6 +375,32 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 	if got := launches.Load(); got != 6 || badTrace.Load() {
 		t.Fatalf("program launch traces = %d, invalid outcome %v", got, badTrace.Load())
 	}
+}
+
+// runProgramOnceShown starts a program that prints shown and then reads a
+// line, sends that line once the screen holds shown, and waits for the exit.
+// tmux can lose what a program writes right before it exits, so an output
+// case keeps its program there until the output has arrived.
+func runProgramOnceShown(
+	ctx context.Context, t *testing.T, session tmux.Session,
+	executable string, arguments []string, options tmux.RunOptions, shown string,
+) tmux.RunResult {
+	t.Helper()
+	running, err := session.StartProgram(ctx, executable, arguments, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seen, err := running.Pane().WaitForText(ctx, tmux.WaitForTextRequest{Text: shown}); err != nil {
+		t.Fatalf("screen %q never showed %q: %v", seen.Text, shown, err)
+	}
+	if err := running.Enter(ctx); err != nil {
+		t.Fatal(err)
+	}
+	result, err := running.Wait(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return result
 }
 
 func serverPaneIDs(ctx context.Context, t *testing.T, server tmux.Server) []tmux.PaneID {
@@ -678,8 +701,11 @@ func TestManagedProgramCaptureExcludesHookOutput(t *testing.T) {
 				t.Fatal(err)
 			}
 			want := []string{"application", "%begin 1 2 3", "%end 1 2 3", "quote'\\雪"}
-			arguments := append([]string{"%s\n"}, want...)
-			result, err := session.RunProgram(ctx, "printf", arguments, tmux.RunOptions{Keep: true})
+			// The program stays a second after printing: tmux can lose what
+			// a program writes right before it exits, and a bound session
+			// has no WaitForText to hold it until the screen shows it.
+			arguments := append([]string{"-c", `printf '%s\n' "$@"; sleep 1`, "sh"}, want...)
+			result, err := session.RunProgram(ctx, "sh", arguments, tmux.RunOptions{Keep: true})
 			if err != nil {
 				t.Fatal(err)
 			}
