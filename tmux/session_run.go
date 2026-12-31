@@ -200,11 +200,12 @@ func (s Session) RunProgram(ctx context.Context, executable string, arguments []
 }
 
 // StartProgram starts an executable with literal arguments and returns its owner.
-// The executable resolves on the tmux server's PATH in the requested directory.
+// The executable resolves on the PATH of the environment tmux gives the pane,
+// which [RunOptions.Environment] can set, in the requested directory.
 // Arguments are copied before I/O; NUL and an empty executable fail before
-// creation. A singleton uses /bin/sh (or sh resolved from PATH when /bin/sh is
-// absent) with a fixed positional exec script. Argument values never become
-// shell source.
+// creation. A singleton uses /bin/sh, or the sh this process's PATH resolves
+// when it has no /bin/sh, with a fixed positional exec script. Argument values
+// never become shell source.
 //
 // The program-owned capability requires tmux 3.8, a filesystem that can
 // hard-link the tmux socket, and capture files readable by this process and

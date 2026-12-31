@@ -222,9 +222,11 @@ is the push-based wait and needs 3.7.
 `Session.StartProgram` and `RunProgram` take an executable and argument slice.
 Arguments are copied before I/O. Empty arguments, whitespace and shell syntax
 remain data; NUL and an empty executable fail before window creation. The
-executable resolves in the tmux server's PATH and receives the requested
-working directory/environment. A singleton uses a fixed `/bin/sh` exec
-bootstrap; the executable remains a positional argument and becomes the pane
+executable resolves on the `PATH` of the environment tmux gives the pane,
+which `RunOptions.Environment` can set, and receives the requested
+working directory/environment. A singleton uses a fixed exec bootstrap run by
+`/bin/sh`, or by the `sh` this process's `PATH` resolves when it has no
+`/bin/sh`; the executable remains a positional argument and becomes the pane
 process. Resolving a leading-dash singleton may give it a resolved path as
 argv[0]; a custom argv[0] is not supported. Application argv never becomes
 shell source. Setup still uses the
@@ -305,6 +307,7 @@ so a program whose last lines matter waits before it exits or writes them to a
 file. `StreamTo` retains its late-subscription/exit gap and
 connection-route restriction. For interactive feedback, open `Pane.OpenObservation`
 before triggering output, keep its byte stream separate from the final screen,
-and close it independently of the program owner. A missing executable can
-appear as a nonzero application result; the API has no separate exec-error
+and close it independently of the program owner. A missing executable reads
+as a nonzero application result, status 1 for an argv of two or more elements
+and the shell's 127 for a singleton; the API has no separate exec-error
 channel.

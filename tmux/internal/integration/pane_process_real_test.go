@@ -461,6 +461,55 @@ func TestManagedProgramReportsItsEndAndRemovesOnlyItsPane(t *testing.T) {
 }
 
 //libtmux:real-tmux
+func TestManagedProgramResolvesItsExecutableOnThePanePath(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions: %v %v", sessions, err)
+	}
+	session := sessions[0]
+	directory := t.TempDir()
+	marker := filepath.Join(directory, "ran")
+	const name = "libtmux-go-path-probe"
+	script := "#!/bin/sh\nprintf '%s' \"$#\" > \"$MARKER\"\nexit 5\n"
+	if err := os.WriteFile(filepath.Join(directory, name), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// Two elements make tmux resolve the name itself; one goes through sh.
+	for _, arguments := range [][]string{{"argument"}, nil} {
+		found, err := session.RunProgram(ctx, name, arguments, tmux.RunOptions{
+			Environment: map[string]string{"PATH": directory, "MARKER": marker},
+		})
+		if err != nil || found.Status != 5 {
+			t.Fatalf("%s %q on the pane's PATH = %#v, %v; want status 5", name, arguments, found, err)
+		}
+		if count, err := os.ReadFile(marker); err != nil || string(count) != strconv.Itoa(len(arguments)) {
+			t.Fatalf("%s %q wrote %q, %v; want its argument count", name, arguments, count, err)
+		}
+		if err := os.Remove(marker); err != nil {
+			t.Fatal(err)
+		}
+		// Without that PATH nothing tmux or sh searches holds the name. The
+		// pane's process then ends with a status and no error says why.
+		missing, err := session.RunProgram(ctx, name, arguments, tmux.RunOptions{
+			Environment: map[string]string{"MARKER": marker},
+		})
+		want := 127
+		if len(arguments) != 0 {
+			want = 1
+		}
+		if err != nil || missing.Status != want {
+			t.Fatalf("%s %q off the pane's PATH = %#v, %v; want status %d", name, arguments, missing, err, want)
+		}
+		if _, err := os.Stat(marker); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("%s %q ran off the pane's PATH: %v", name, arguments, err)
+		}
+	}
+}
+
+//libtmux:real-tmux
 func TestRunResultLinesHoldRenderedText(t *testing.T) {
 	ctx := t.Context()
 	server := tmuxtest.NewServer(ctx, t)
