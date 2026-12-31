@@ -367,3 +367,23 @@ func TestCapabilitiesUseDaemonWithoutCreation(t *testing.T) {
 		t.Fatalf("canceled discovery = %v", err)
 	}
 }
+
+func TestProgramCapabilitiesRefuseDaemonBelowTheCoreFloor(t *testing.T) {
+	runner := &versionRunner{binary: "3.8", daemon: "3.3"}
+	server := rawVersionServer(t, runner)
+	for _, id := range []string{"program-argv", "program-owned"} {
+		status, err := server.Capability(t.Context(), id)
+		if err != nil || status.Supported || status.Current.String() != "3.3" {
+			t.Fatalf("%s below the core floor = %#v, %v", id, status, err)
+		}
+	}
+	session := Session{server: server}
+	for _, arguments := range [][]string{nil, {"-c", "exit 7"}} {
+		if _, err := session.StartProgram(t.Context(), "sh", arguments, RunOptions{}); !errors.Is(err, ErrVersionTooLow) {
+			t.Fatalf("StartProgram(%q) below the core floor = %v", arguments, err)
+		}
+	}
+	if runner.binaryProbes != 0 || runner.effects != 0 {
+		t.Fatalf("binary probes %d, effects %d", runner.binaryProbes, runner.effects)
+	}
+}

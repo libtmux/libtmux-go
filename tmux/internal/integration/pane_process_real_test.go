@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -272,10 +273,7 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	before, err := server.Windows(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
+	before := serverPaneIDs(ctx, t, server)
 	for _, invalid := range []struct {
 		executable string
 		arguments  []string
@@ -289,9 +287,8 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 			t.Fatalf("StartProgram below lifetime floor = %v", err)
 		}
 	}
-	after, err := server.Windows(ctx)
-	if err != nil || len(after) != len(before) {
-		t.Fatalf("refused requests changed windows: %v, %v", after, err)
+	if after := serverPaneIDs(ctx, t, server); !slices.Equal(after, before) {
+		t.Fatalf("refused requests changed panes: %v, want %v", after, before)
 	}
 	if !lifetime.Supported {
 		legacy, err := session.Run(ctx, "printf legacy", tmux.RunOptions{})
@@ -378,6 +375,63 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 	}
 	if got := launches.Load(); got != 6 || badTrace.Load() {
 		t.Fatalf("program launch traces = %d, invalid outcome %v", got, badTrace.Load())
+	}
+}
+
+func serverPaneIDs(ctx context.Context, t *testing.T, server tmux.Server) []tmux.PaneID {
+	t.Helper()
+	panes, err := server.Panes(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := make([]tmux.PaneID, 0, len(panes))
+	for _, pane := range panes {
+		ids = append(ids, pane.ID())
+	}
+	slices.Sort(ids)
+	return ids
+}
+
+//libtmux:real-tmux
+func TestManagedProgramReportsItsEndAndRemovesOnlyItsPane(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions: %v %v", sessions, err)
+	}
+	session := sessions[0]
+	before := serverPaneIDs(ctx, t, server)
+	// Every program exits at once, the case a late first read could miss.
+	for _, program := range []struct {
+		name       string
+		executable string
+		arguments  []string
+		status     int
+		signal     os.Signal
+	}{
+		{"exit status", "sh", []string{"-c", "exit 7"}, 7, nil},
+		{"signal", "sh", []string{"-c", "kill -TERM $$"}, -1, syscall.SIGTERM},
+		{"singleton", "true", nil, 0, nil},
+	} {
+		t.Run(program.name, func(t *testing.T) {
+			result, err := session.RunProgram(ctx, program.executable, program.arguments, tmux.RunOptions{})
+			if err != nil || result.Status != program.status || result.Signal != program.signal {
+				t.Fatalf("RunProgram = %#v, %v; want status %d and signal %v",
+					result, err, program.status, program.signal)
+			}
+			if result.Pane == "" || slices.Contains(before, result.Pane) {
+				t.Fatalf("program pane = %q; panes before the call = %v", result.Pane, before)
+			}
+			if after := serverPaneIDs(ctx, t, server); !slices.Equal(after, before) {
+				t.Fatalf("panes after cleanup = %v, want %v", after, before)
+			}
+			remaining, err := server.Sessions(ctx)
+			if err != nil || len(remaining) != 1 || remaining[0].ID() != session.ID() {
+				t.Fatalf("sessions after cleanup = %v, %v; want %s", remaining, err, session.ID())
+			}
+		})
 	}
 }
 
