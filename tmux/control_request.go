@@ -30,8 +30,10 @@ type controlRequest struct {
 	nonce       string
 	shellOutput bool
 	response    chan controlResponse
-	progress    chan struct{}
-	state       atomic.Uint32
+	// replies, when set, receives each result as its frame arrives. It needs
+	// room for every command, because a full channel drops a result.
+	replies chan ControlCommandResult
+	state   atomic.Uint32
 }
 
 type controlResponse struct {
@@ -342,10 +344,11 @@ func (c *ControlClient) executeControlRequest(
 			pendingFirst = &frame
 			continue
 		}
-		results = append(results, frame.result(request.command))
-		if request.progress != nil {
+		result := frame.result(request.command)
+		results = append(results, result)
+		if request.replies != nil {
 			select {
-			case request.progress <- struct{}{}:
+			case request.replies <- result:
 			default:
 			}
 		}

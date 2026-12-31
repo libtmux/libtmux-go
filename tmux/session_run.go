@@ -24,6 +24,12 @@ import (
 // capability record.
 var paneExitDrainPipeVersion = Version{raw: "3.7", major: 3, minor: 7}
 
+// respawnedOption is a pane option that the pane of a [Session.Start] command
+// gains once tmux respawns it, see [startInPlaceholder].
+const respawnedOption = "@libtmux_go_respawned"
+
+var errProcessUnknown = errors.New("tmux reported no process ID for the command")
+
 // RunOptions configures [Session.Run], [Session.Start], [Session.RunProgram]
 // and [Session.StartProgram]. Its zero value
 // runs the command in a window tmux names, in the session's default directory
@@ -347,11 +353,77 @@ func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []s
 	if options.StartDirectory != "" {
 		respawn.StartDirectory = &options.StartDirectory
 	}
-	respawned, err := pane.Respawn(ctx, respawn)
+	started, process, err := startInPlaceholder(ctx, pane, respawn)
 	if err != nil {
 		return nil, fmt.Errorf("start command: %w", err)
 	}
-	return &Running{session: s, window: window, pane: respawned, channel: channel, keep: options.Keep, installedPipe: installedPipe}, nil
+	return &Running{session: s, window: window, pane: started, process: process, channel: channel, keep: options.Keep, installedPipe: installedPipe}, nil
+}
+
+// startInPlaceholder respawns pane with the command and returns the ID of the
+// process tmux started, or zero if tmux reported none.
+//
+// The same command list arms a hook that marks the pane when tmux gives it yet
+// another process. From tmux 3.8 a pane whose process closed its terminal
+// prints no #{pane_pid}, and a respawn clears the record of an earlier exit,
+// so nothing else says that the process ID read here is out of date.
+func startInPlaceholder(ctx context.Context, pane Pane, request RespawnRequest) (Pane, int, error) {
+	target, err := exactPaneTarget(pane)
+	if err != nil {
+		return Pane{}, 0, err
+	}
+	commands, err := respawnArguments("respawn-pane", target, request)
+	if err != nil {
+		return Pane{}, 0, err
+	}
+	// In a command list a bare ";" separates commands, and a subprocess's tmux
+	// also takes one that ends an operand.
+	if pane.server.connection == nil {
+		commands = escapeCommandListSeparators(commands)
+	} else if last := len(commands) - 1; commands[last] == ";" {
+		commands[last] = " ;"
+	}
+	report, receipt := processReceipt(pane)
+	commands = append(append(commands, ";"), report...)
+	// -q passes over releases without the hook, which are the ones that keep
+	// printing the process ID.
+	id := pane.ID().String()
+	commands = append(commands, ";", "set-option", "-p", "-q", "-t", id,
+		"pane-created", "set-option -p -t "+id+" "+respawnedOption+" 1")
+	result, err := pane.server.dispatchCommandList(ctx, commands)
+	if _, err := requireRedactedLifecycleSuccess("respawn-pane", result, err); err != nil {
+		return Pane{}, 0, err
+	}
+	process, _ := receivedProcess(result.Stdout, receipt)
+	started, err := pane.Refresh(ctx)
+	return started, process, err
+}
+
+// processReceipt returns a command that prints the ID of the process pane was
+// just given, and the marker its line starts with. It belongs in the command
+// group that starts the process: tmux 3.8 stops printing the ID once it sees
+// that the process closed its terminal, which it cannot see within the group.
+func processReceipt(pane Pane) (command []string, marker string) {
+	marker = "libtmux-go-process-" + rand.Text() + ":"
+	return []string{"display-message", "-p", "-t", pane.ID().String(), marker + "#{pane_pid}|"}, marker
+}
+
+// receivedProcess finds the line processReceipt printed. A line without its
+// closing bar was cut short, and its digits may name another process.
+func receivedProcess(lines []string, marker string) (process int, reported bool) {
+	for _, line := range lines {
+		value, ok := strings.CutPrefix(line, marker)
+		if !ok {
+			continue
+		}
+		digits, whole := strings.CutSuffix(value, "|")
+		process, err := strconv.Atoi(digits)
+		if !whole || err != nil || process <= 1 {
+			return 0, true
+		}
+		return process, true
+	}
+	return 0, false
 }
 
 // Running is a command started by [Session.Start] or [Session.StartProgram]:
@@ -371,6 +443,9 @@ type Running struct {
 	keep          bool
 	installedPipe bool
 	lifetime      *programLifetime
+	// process is the ID tmux gave the command's process, which leads its own
+	// process group. Zero means that tmux reported none.
+	process int
 	// settle answers how long to let tmux catch up before reporting that it
 	// never recorded an outcome. Nil uses settleLimit; a test supplies one to
 	// drive waitForExit without waiting out a real deadline.
@@ -920,13 +995,15 @@ func awaitWriterStop(stopped <-chan struct{}) {
 // Kill signals only the process its own pane was given when the command
 // started. tmux accepts a target pane that no longer exists and, with a
 // client attached, resolves that client's active pane in its place.
-// So the tmux command that sends the signal first compares the pane it
-// resolved with this pane's ID, and with the process ID read at the start,
-// and sends nothing when either differs.
-// tmux runs the comparison when it runs the command, on whatever host the
-// server is on, and expands the process-group ID before it dispatches the
-// background signal job. Kernel PID reuse and descendants that leave the
-// group remain outside this guarantee.
+// So the tmux command that sends the signal first checks that it resolved
+// this pane and that the pane still holds the process ID tmux reported at the
+// start, and otherwise sends nothing.
+// A process that closed its terminal is signalled too, although from tmux 3.8
+// its pane prints no process ID: there tmux must not have collected an exit.
+// tmux runs the check when it runs the command, on whatever host the server
+// is on, before it dispatches the background signal job. Kernel PID reuse and
+// descendants that leave the group remain outside this guarantee.
+// If tmux reported no process ID at the start, Kill returns an error.
 //
 // For a [Session.Start] command, a pane that is gone, or that a respawn gave
 // another process, makes Kill a no-op that returns nil. Kill reports only
@@ -942,13 +1019,19 @@ func (r *Running) Kill(ctx context.Context) error {
 		if r.exited.Load() {
 			return nil
 		}
-		_, err := r.lifetime.operation(ctx, true, "run-shell", "-b", "-t", r.pane.ID().String(), "--", killCommand(r.pane))
+		if r.process == 0 {
+			return fmt.Errorf("%w: %w", ErrProgramReplaced, errProcessUnknown)
+		}
+		_, err := r.lifetime.operation(ctx, true, "run-shell", "-b", "-t", r.pane.ID().String(), "--", killCommand(r.pane.ID(), r.process))
 		return err
+	}
+	if r.process == 0 {
+		return fmt.Errorf("kill command: %w", errProcessUnknown)
 	}
 	if _, err := r.session.server.RunShell(ctx, RunShellRequest{
 		TargetPane: r.pane.ID(),
 		Background: true,
-		Command:    killCommand(r.pane),
+		Command:    killCommand(r.pane.ID(), r.process),
 	}); err != nil {
 		return fmt.Errorf("kill command: %w", err)
 	}
@@ -956,15 +1039,22 @@ func (r *Running) Kill(ctx context.Context) error {
 }
 
 // run-shell expands formats for the target client's active pane when its
-// target is gone, so the format yields a kill only for this pane and the
-// process ID its record holds. The final true keeps tmux from posting a
+// target is gone, so the format yields a kill only for this pane, and only
+// while the pane still holds process. The final true keeps tmux from posting a
 // failed kill's exit status as a message.
-func killCommand(pane Pane) string {
-	owned := "#{==:#{pane_id}," + pane.ID().String() + "}"
-	if pid, ok := pane.ProcessPID(); ok {
-		owned = "#{&&:" + owned + ",#{==:#{pane_pid}," + strconv.Itoa(pid) + "}}"
-	}
-	return "#{?" + owned + ",kill -s KILL -- -#{pane_pid} 2>/dev/null,true}; true"
+//
+// From tmux 3.8 a pane whose process closed its terminal prints no process ID.
+// pane_dead 0 then says that tmux has collected no exit since the pane's last
+// respawn. While respawnedOption is unset that respawn is the one that started
+// process, so the kernel cannot have given its ID to another process yet. A
+// [Session.StartProgram] pane has no such option: its witness excludes a later
+// respawn.
+func killCommand(pane PaneID, process int) string {
+	pid := strconv.Itoa(process)
+	uncollected := "#{==:#{pane_dead}#{pane_pid}#{" + respawnedOption + "},0}"
+	holds := "#{||:#{==:#{pane_pid}," + pid + "}," + uncollected + "}"
+	return "#{?#{&&:#{==:#{pane_id}," + pane.String() + "}," + holds + "}," +
+		"kill -s KILL -- -" + pid + " 2>/dev/null,true}; true"
 }
 
 func (r *Running) checkProgram(ctx context.Context) error {

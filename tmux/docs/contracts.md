@@ -283,10 +283,14 @@ does not clean up the application: keep ownership reachable and call `Kill`
 followed by `Wait`. Shutting down a disposable tmux server also closes PTYs;
 it does not guarantee that HUP-ignoring applications have exited.
 
-`Kill` dispatches SIGKILL to the group ID tmux expands in the protected queue.
-That command compares the pane tmux resolved with the owned pane's ID and
-recorded process ID and signals nothing when either differs: tmux resolves a
-removed target pane to an attached client's active pane.
+`Kill` dispatches SIGKILL to the process group whose ID tmux reported in the
+command group that started the program. In the protected queue it compares the
+pane tmux resolved with the owned pane's ID, because tmux resolves a removed
+target pane to an attached client's active pane. It then requires that the pane
+still holds the program: tmux prints the recorded process ID, or prints none
+and has not collected an exit. From tmux 3.8 the second is what a running
+program that closed its terminal looks like. Otherwise `Kill` signals nothing.
+It returns an error if tmux reported no process ID at the start.
 The signal job runs asynchronously. Kernel PID reuse during placeholder
 replacement, group reuse before signal delivery, descendants that leave the
 group, and deliberate witness/receipt forgery by another tmux controller are

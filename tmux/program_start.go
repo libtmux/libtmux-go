@@ -75,7 +75,7 @@ func (s Session) startManagedProgram(ctx context.Context, operands []string, opt
 	arguments := append([]string{"respawn-pane", "-t", target}, respawnOptions...)
 	arguments = append(arguments, "--")
 	arguments = append(arguments, operands...)
-	running.pane, err = lifetime.launch(ctx, arguments)
+	running.pane, running.process, err = lifetime.launch(ctx, arguments)
 	if err != nil {
 		return running, fmt.Errorf("start command: %w", err)
 	}

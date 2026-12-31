@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux"
+	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
 	"github.com/libtmux/libtmux-go/tmux/tmuxtest"
 )
 
@@ -464,6 +465,153 @@ func TestManagedProgramKillSparesASiblingOnceItsPaneIsGone(t *testing.T) {
 		t.Fatalf("Wait() after Kill() = (%+v, %v), want a killed program", result, err)
 	}
 	requireRunningPane(ctx, t, sibling)
+}
+
+// From tmux 3.8 the pane of a program that closed its terminal prints no
+// process ID. The program here closes it before the start reads anything back,
+// so only an ID printed with the launch is left to signal.
+//
+//libtmux:real-tmux
+func TestKillEndsAProcessThatClosedItsTerminal(t *testing.T) {
+	// The program ignores the hangup and runs on until its server is gone.
+	const script = `trap "" HUP; exec 0<&- 1>&- 2>&-; while kill -0 $PPID; do sleep 1; done`
+	for _, form := range []struct {
+		name    string
+		minimum string
+		start   func(context.Context, tmux.Session) (*tmux.Running, error)
+	}{
+		{"Start", "", func(ctx context.Context, session tmux.Session) (*tmux.Running, error) {
+			return session.Start(ctx, "exec /bin/sh -c '"+script+"'", tmux.RunOptions{})
+		}},
+		{"StartProgram", "3.8", func(ctx context.Context, session tmux.Session) (*tmux.Running, error) {
+			return session.StartProgram(ctx, "/bin/sh", []string{"-c", script}, tmux.RunOptions{})
+		}},
+	} {
+		for _, transport := range []string{"subprocess", "connection"} {
+			t.Run(form.name+"/"+transport, func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+				defer cancel()
+				base := tmuxtest.NewServer(ctx, t)
+				if form.minimum != "" {
+					tmuxtest.RequireVersion(ctx, t, base, form.minimum)
+				}
+				launched := false
+				server, err := tmux.NewServer(tmux.ServerOptions{
+					SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(), ProcessEnvironment: base.ProcessEnvironment(),
+					CommandObserver: func(trace tmux.CommandTrace) {
+						if trace.Subcommand != "respawn-pane" || trace.Err != nil {
+							return
+						}
+						panes, err := base.Panes(ctx)
+						if err != nil || len(panes) != 2 {
+							t.Fatalf("panes at the launch = (%v, %v), want the session's own and one more", panes, err)
+						}
+						requireClosedTerminal(ctx, t, panes[1])
+						launched = true
+					},
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				session := mustRealSnapshot(t, server).Sessions()[0]
+				if transport == "connection" {
+					session = connectedSession(ctx, t, session)
+				}
+				running, err := form.start(ctx, session)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !launched {
+					t.Fatal("the start returned before the program closed its terminal")
+				}
+				if err := running.Kill(ctx); err != nil {
+					t.Fatalf("Kill() = %v", err)
+				}
+				if result, err := running.Wait(ctx); err != nil || result.Signal != os.Kill {
+					t.Fatalf("Wait() after Kill() = (%+v, %v), want a killed process", result, err)
+				}
+			})
+		}
+	}
+}
+
+// connectedSession returns session bound to a connection the test closes.
+func connectedSession(ctx context.Context, t *testing.T, session tmux.Session) tmux.Session {
+	t.Helper()
+	tmuxtest.RequireVersion(ctx, t, session.Server(), tmux.MinimumConnectionVersion)
+	connection, err := session.OpenControl(ctx, tmux.ConnectionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := connection.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return connection.Session()
+}
+
+// The command shares a tmux command list, where a bare semicolon separates
+// commands, so one that belongs to the shell must reach the shell.
+//
+//libtmux:real-tmux
+func TestStartKeepsTheCommandsLastSemicolon(t *testing.T) {
+	for _, transport := range []string{"subprocess", "connection"} {
+		t.Run(transport, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+			defer cancel()
+			session := mustRealSnapshot(t, tmuxtest.NewServer(ctx, t)).Sessions()[0]
+			if transport == "connection" {
+				session = connectedSession(ctx, t, session)
+			}
+			result, err := session.Run(ctx, `printf %s \;`, tmux.RunOptions{})
+			if err != nil || !slices.Equal(result.Lines, []string{";"}) {
+				t.Errorf("Run() of a command that prints its last semicolon = (%+v, %v), want it printed", result, err)
+			}
+			// Shells disagree on the status. Without the operand tmux would
+			// start the placeholder again, which never ends.
+			if _, err := session.Run(ctx, ";", tmux.RunOptions{}); err != nil {
+				t.Errorf("Run() of a lone semicolon = %v, want the shell to end it", err)
+			}
+		})
+	}
+}
+
+// requireClosedTerminal returns once tmux has seen the process in pane close
+// its terminal, and fails if the process has ended. tmux 3.7 to 3.7c print the
+// same for the pane before and after, so there it returns at once.
+func requireClosedTerminal(ctx context.Context, t *testing.T, pane tmux.Pane) {
+	t.Helper()
+	version, err := pane.Server().Version(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hidden, err := tmux.ParseVersion("3.8")
+	if err != nil {
+		t.Fatal(err)
+	}
+	shown, err := tmux.ParseVersion("3.7")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for {
+		current, err := pane.Refresh(ctx)
+		if err != nil {
+			t.Fatalf("pane %s never showed a closed terminal: %v", pane.ID(), err)
+		}
+		dead, _ := current.Dead()
+		_, exited := current.DeadStatus()
+		_, printed := current.ProcessPID()
+		switch {
+		case exited:
+			t.Fatalf("the process in pane %s ended by itself", pane.ID())
+		case version.AtLeast(hidden) && !printed && !dead,
+			!version.AtLeast(hidden) && version.AtLeast(shown),
+			!version.AtLeast(shown) && dead:
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 }
 
 //libtmux:real-tmux
