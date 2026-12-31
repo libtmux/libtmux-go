@@ -819,10 +819,11 @@ func captureFinishedScreen(ctx context.Context, pane Pane, owned bool) (lines []
 // command printed before StreamTo opened its observation may or may not be in
 // it, and tmux can drop a line printed with nothing between it and the
 // command's exit. [RunResult.Lines] is a screen capture rather than a
-// notification stream and remains the authoritative record of what the command
-// showed. Streaming needs a control client, which a [Connection]-bound value
-// does not have, so it returns [ErrConnectionRequiresProcess] there before
-// waiting and leaves the command running; Wait alone does not.
+// notification stream, so it holds what the screen kept, within the limits
+// that field states. Streaming needs a control client, which a
+// [Connection]-bound value does not have, so it returns
+// [ErrConnectionRequiresProcess] there before waiting and leaves the command
+// running; Wait alone does not.
 func (r *Running) StreamTo(
 	ctx context.Context,
 	destination io.Writer,
