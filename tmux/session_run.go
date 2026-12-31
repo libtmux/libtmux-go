@@ -77,8 +77,8 @@ type RunResult struct {
 	// default, so the start of a longer output is gone.
 	//
 	// The end can be missing too: what a command writes right before it
-	// exits does not always reach the screen tmux keeps, while Status and
-	// Signal stay exact. A command whose last lines matter waits before it
+	// exits does not always reach the screen tmux keeps. Status and Signal
+	// are not affected. A command whose last lines matter waits before it
 	// exits, for input or for a moment, or writes them to a file.
 	//
 	// Lines is the text tmux rendered, not the bytes written: colour and
@@ -123,8 +123,9 @@ func (reportedSignal) Signal() {}
 // for a program that needs a terminal: the command runs with a tty, so it
 // sees isatty, colour, and a width, and what comes back is the screen tmux
 // rendered rather than the bytes the program wrote. That screen holds a
-// bounded history; see [RunResult.Lines]. For a large output, have the
-// command write it to a file, or follow it with [Running.StreamTo].
+// bounded history and can lack what the command wrote right before it exited;
+// see [RunResult.Lines]. For a large output, have the command write it to a
+// file, or follow it with [Running.StreamTo].
 //
 // tmux runs command as default-shell -c command, so it is written in the
 // language of the session's default-shell option, which tmux takes from
@@ -382,10 +383,10 @@ func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []s
 // [Pane.OpenObservation]; [Running.Writer], [Running.SendKeys] and
 // [Running.SendKeySequence] deliver input while the command runs.
 // [Running.Wait] and [Running.Kill]
-// wait for and stop it. A line printed with nothing separating it from the
-// command's own exit can race tmux's control-mode notification of it and
-// never reach [PaneObservation.Reader]. [RunResult.Lines] from Wait captures
-// the final rendered screen and bounded history.
+// wait for and stop it. [RunResult.Lines] from Wait captures the final
+// rendered screen and bounded history. What a command prints right before it
+// exits can be missing from those lines, and separately from
+// [PaneObservation.Reader].
 type Running struct {
 	session       Session
 	window        Window

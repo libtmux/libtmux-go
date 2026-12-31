@@ -2838,7 +2838,7 @@ func ExampleSession_RunProgram() {
 		return
 	}
 	// The program stays a second after printing: tmux can lose what a
-	// program writes right before it exits. The status is always exact.
+	// program writes right before it exits. The status is exact.
 	command := `printf '%s\n' "$1"; sleep 1; exit 3`
 	arguments := []string{"-c", command, "program", "$HOME"}
 	result, err := session.RunProgram(ctx, "sh", arguments, tmux.RunOptions{})

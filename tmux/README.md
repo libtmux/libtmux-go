@@ -700,7 +700,7 @@ A nonzero program exit status arrives in the result:
 // Given: ctx context.Context; session tmux.Session
 // The command runs with a terminal, so test -t holds where a pipe fails.
 // It stays a second after printing: tmux can lose what a program writes
-// right before it exits, while the exit status is always exact.
+// right before it exits, while the exit status is exact.
 command := "test -t 1 && echo stdout is a terminal; sleep 1; exit 3"
 arguments := []string{"-c", command}
 result, err := session.RunProgram(ctx, "sh", arguments, tmux.RunOptions{})

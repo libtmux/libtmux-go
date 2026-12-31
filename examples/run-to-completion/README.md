@@ -43,7 +43,7 @@ result is read, and the session is killed on the way out.
 // Given: ctx context.Context; session tmux.Session
 // The command runs with a terminal, so test -t holds where a pipe fails.
 // It stays a second after printing: tmux can lose what a program writes
-// right before it exits, while the exit status is always exact.
+// right before it exits, while the exit status is exact.
 command := "test -t 1 && echo stdout is a terminal; sleep 1; exit 3"
 arguments := []string{"-c", command}
 result, err := session.RunProgram(ctx, "sh", arguments, tmux.RunOptions{})
@@ -60,7 +60,9 @@ fmt.Println("exited", result.Status)
 
 **A nonzero status is a result, not an error.** `err` reports what tmux could
 not do — start the window, wait, read the screen. What the command did is in
-`result.Status`, the way `exec.ExitError` carries it.
+`result.Status`, the way `exec.ExitError` carries it. A program that closes its
+terminal before it exits can be reported as ended by a hangup instead, because
+tmux may close its side of the terminal first.
 
 **tmux signals the exit.** A `pane-died` hook signals a wait-for channel of this
 call's own, so `RunProgram` returns when the process exits. A
@@ -123,9 +125,9 @@ delivery is asynchronous, and descendants that leave the group are outside
 this guarantee.
 
 `result.Lines` captures the final rendered screen and bounded history. The
-observation carries terminal bytes received after subscription. Output around
-process exit may be missing from the byte stream; neither result reconstructs
-history tmux has discarded.
+observation carries terminal bytes received after subscription. What a program
+prints right before it exits may be missing from either one, and neither
+reconstructs history tmux has discarded.
 
 **The streamed bytes are the terminal's.** Each line arrives ending `\r\n`,
 because that is what a program writing to a tty produces. The output above
