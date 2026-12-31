@@ -76,8 +76,13 @@ func (s Server) Capabilities(ctx context.Context) ([]CapabilityStatus, error) {
 	return capabilitiesForVersion(identity.version), nil
 }
 
+// retiredCapabilityIDs maps an ID a release of this module published to the
+// ID that replaced it, so a lookup by the old one says what to pass.
+var retiredCapabilityIDs = map[string]string{"program-lifetime": "program-owned"}
+
 // Capability looks up a feature ID on the connected daemon.
-// An unknown ID is rejected before probing. The query starts no server.
+// An unknown ID is rejected before probing, and the error for a retired ID
+// names its replacement. The query starts no server.
 func (s Server) Capability(ctx context.Context, id string) (CapabilityStatus, error) {
 	for index, record := range capabilityRegistry {
 		if record.ID == id {
@@ -88,7 +93,11 @@ func (s Server) Capability(ctx context.Context, id string) (CapabilityStatus, er
 			return statuses[index], nil
 		}
 	}
-	return CapabilityStatus{}, invalidServerCommandRequest("capabilities", "ID", id, "unknown capability")
+	reason := "unknown capability"
+	if replacement, retired := retiredCapabilityIDs[id]; retired {
+		reason = "unknown capability, replaced by " + replacement
+	}
+	return CapabilityStatus{}, invalidServerCommandRequest("capabilities", "ID", id, reason)
 }
 
 func capabilitiesForVersion(current Version) []CapabilityStatus {
