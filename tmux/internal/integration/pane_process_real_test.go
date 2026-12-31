@@ -461,6 +461,71 @@ func TestManagedProgramReportsItsEndAndRemovesOnlyItsPane(t *testing.T) {
 }
 
 //libtmux:real-tmux
+func TestRunResultLinesHoldRenderedText(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions: %v %v", sessions, err)
+	}
+	session := sessions[0]
+	owned, err := server.Capability(ctx, "program-owned")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Red text, a carriage return over the start of a line and a byte that
+	// is not UTF-8. The program then stays until the test has seen its
+	// output: tmux can lose what a program writes right before it exits.
+	script := filepath.Join(t.TempDir(), "render")
+	body := "#!/bin/sh\nprintf '\\033[31mred\\033[0m\\n'\nprintf 'abc\\rX\\n'\n" +
+		"printf 'a\\377b\\n'\nprintf shown\nIFS= read -r _\n"
+	if err := os.WriteFile(script, []byte(body), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	version, err := server.Version(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	version36, err := tmux.ParseVersion("3.6")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// tmux drops the invalid byte before 3.6 and shows U+FFFD from it.
+	want := []string{"red", "Xbc", "ab", "shown"}
+	if version.AtLeast(version36) {
+		want[2] = "a\uFFFDb"
+	}
+	starts := map[string]func() (*tmux.Running, error){
+		"Start": func() (*tmux.Running, error) {
+			return session.Start(ctx, script, tmux.RunOptions{})
+		},
+	}
+	if owned.Supported {
+		starts["StartProgram"] = func() (*tmux.Running, error) {
+			return session.StartProgram(ctx, script, nil, tmux.RunOptions{})
+		}
+	}
+	for name, start := range starts {
+		t.Run(name, func(t *testing.T) {
+			running, err := start()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if seen, err := running.Pane().WaitForText(ctx, tmux.WaitForTextRequest{Text: "shown"}); err != nil {
+				t.Fatalf("screen %q never showed the output: %v", seen.Text, err)
+			}
+			if err := running.Enter(ctx); err != nil {
+				t.Fatal(err)
+			}
+			result, err := running.Wait(ctx)
+			if err != nil || result.Status != 0 || !slices.Equal(result.Lines, want) {
+				t.Fatalf("Wait = %#v, %v; want lines %q", result, err, want)
+			}
+		})
+	}
+}
+
+//libtmux:real-tmux
 func TestManagedProgramRefusesRespawnedProcess(t *testing.T) {
 	ctx := t.Context()
 	server := tmuxtest.NewServer(ctx, t)

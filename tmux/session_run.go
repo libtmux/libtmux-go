@@ -75,6 +75,16 @@ type RunResult struct {
 	// spaces a program wrote from the blank cells after them. tmux keeps at
 	// most the session's history-limit lines above the screen, 2000 by
 	// default, so the start of a longer output is gone.
+	//
+	// The end can be missing too: what a command writes right before it
+	// exits does not always reach the screen tmux keeps, while Status and
+	// Signal stay exact. A command whose last lines matter waits before it
+	// exits, for input or for a moment, or writes them to a file.
+	//
+	// Lines is the text tmux rendered, not the bytes written: colour and
+	// other attributes are dropped, a carriage return overwrites the line it
+	// is on, and a byte that is not valid UTF-8 reads as U+FFFD from tmux
+	// 3.6 and is dropped before it.
 	Lines []string
 	// Pane is the pane the command ran in. It is live only when the run kept
 	// its window.

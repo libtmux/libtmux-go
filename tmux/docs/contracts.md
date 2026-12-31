@@ -298,7 +298,11 @@ failures include their path through `os.PathError` for manual recovery.
 
 Stdout and stderr share one terminal. The result is tmux's final rendered
 screen with bounded history, not a byte transcript; missing history is not
-recoverable from it. `StreamTo` retains its late-subscription/exit gap and
+recoverable from it. Colour and other attributes are dropped, and a byte that
+is not valid UTF-8 reads as U+FFFD. What a program writes right before it
+exits can be missing from that screen while its status and signal stay exact,
+so a program whose last lines matter waits before it exits or writes them to a
+file. `StreamTo` retains its late-subscription/exit gap and
 connection-route restriction. For interactive feedback, open `Pane.OpenObservation`
 before triggering output, keep its byte stream separate from the final screen,
 and close it independently of the program owner. A missing executable can
