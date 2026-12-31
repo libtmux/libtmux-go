@@ -34,6 +34,14 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 - Fix the release numbering in the package READMEs and release guide to cover
   all `0.x.y` versions. The workspace module uses `workspace/vX.Y.Z` tags.
+- `RunResult.Lines` now states that the end of a command's output can be
+  missing when the command exits right after writing, while `Status` and
+  `Signal` stay exact, and that the lines are rendered text without colour.
+  The run-to-completion example keeps its program a second so its line is
+  shown. (#352)
+- `Session.StartProgram` now documents that its executable resolves on the
+  `PATH` of the pane's environment, which `RunOptions.Environment` can set. It
+  said the tmux server's `PATH`. (#352)
 
 ## v0.2.0, workspace/v0.2.0, mcp/v0.2.0 (2026-12-16)
 
