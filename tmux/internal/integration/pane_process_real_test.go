@@ -1071,6 +1071,7 @@ func TestStartProgramNamesAFailedHook(t *testing.T) {
 		}{
 			{"prints", `run-shell "echo printed"`, false},
 			{"fails", `run-shell "echo printed; exit 1"`, true},
+			{"is refused", "select-pane -t %999", true},
 		} {
 			t.Run(subcommand+" "+trial.name, func(t *testing.T) {
 				session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "hook-" + subcommand + "-" + trial.name})
@@ -1084,13 +1085,16 @@ func TestStartProgramNamesAFailedHook(t *testing.T) {
 					t.Fatal(err)
 				}
 				if set, err := server.Cmd(ctx, "show-hooks", "-t", session.ID().String(), hook); err != nil ||
-					!strings.Contains(strings.Join(set.Stdout, "\n"), "run-shell") {
+					!strings.Contains(strings.Join(set.Stdout, "\n"), strings.Fields(trial.hook)[0]) {
 					t.Fatalf("hook = %q, %v", set.Stdout, err)
 				}
 				before := serverPaneIDs(ctx, t, server)
 				result, err := session.RunProgram(ctx, "sh", []string{"-c", "exit 7"}, tmux.RunOptions{})
 				if trial.fails {
-					want := "a hook that ran after " + subcommand + " failed"
+					want := subcommand + " or a hook that ran after it failed"
+					if subcommand == "new-window" {
+						want = "a hook that ran after new-window failed"
+					}
 					if !errors.Is(err, tmux.ErrCommand) || !strings.Contains(err.Error(), want) {
 						t.Errorf("error = %v, want one that says %q", err, want)
 					}
@@ -1102,6 +1106,40 @@ func TestStartProgramNamesAFailedHook(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// A tmux client that dies says nothing about a hook.
+//
+//libtmux:real-tmux
+func TestStartProgramBlamesNoHookForALostClient(t *testing.T) {
+	ctx := t.Context()
+	base := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, base, "3.8")
+	for _, subcommand := range []string{"new-window", "set-option"} {
+		t.Run(subcommand, func(t *testing.T) {
+			dying := filepath.Join(t.TempDir(), "tmux")
+			binary := strconv.Quote(testTmuxBinary(t))
+			script := "#!/bin/sh\ncase \"$*\" in *" + subcommand + "*) " + binary + " \"$@\"; kill -KILL $$ ;; esac\nexec " + binary + " \"$@\"\n"
+			if err := os.WriteFile(dying, []byte(script), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			server, err := tmux.NewServer(tmux.ServerOptions{
+				Binary: dying, SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(),
+				ProcessEnvironment: base.ProcessEnvironment(),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := serverPaneIDs(ctx, t, base)
+			_, err = mustRealSnapshot(t, server).Sessions()[0].StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
+			if err == nil || strings.Contains(err.Error(), "hook") {
+				t.Errorf("error = %v, want one that names no hook", err)
+			}
+			if after := serverPaneIDs(ctx, t, base); !slices.Equal(after, before) {
+				t.Errorf("panes = %v, want %v", after, before)
+			}
+		})
 	}
 }
 
