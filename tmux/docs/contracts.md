@@ -327,4 +327,5 @@ and 127 for an executable without arguments; the API has no separate exec-error
 channel. A file the system refuses to execute, such as a binary for another
 machine or a damaged one, can be read by `/bin/sh` as a script, and then reports
 that script's status: glibc's `execvp` does so, for `env` and for a tmux linked
-against it. A statically linked tmux reports status 1 for one with arguments.
+against it. musl's does not, so a tmux linked against musl reports status 1 for
+one with arguments.
