@@ -207,7 +207,9 @@ func (s Session) RunProgram(ctx context.Context, executable string, arguments []
 // the completed pane; cleanup preserves other panes added to its window.
 //
 // Respawn, movement or observation loss makes owned input and destruction refuse
-// with ErrProgramReplaced. On uncertain launch, a nonnil Running may accompany
+// with ErrProgramReplaced. A start whose context ends removes the pane it
+// created, and waits up to two seconds for tmux to name that pane or confirm
+// the launch. On uncertain launch, a nonnil Running may accompany
 // the error: inspect its Pane before choosing manual recovery. A dropped handle
 // or a crashed controller supplies no automatic application cleanup.
 // Final capture uses an owned private directory, removed even after a failed

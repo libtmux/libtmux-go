@@ -36,11 +36,13 @@ func (s Session) startManagedProgram(ctx context.Context, operands []string, opt
 			create[index] = "-F" + marker + "#{window_id}|#{pane_id}|#{pane_pid}|#{window_index}|#{pane_index}"
 		}
 	}
-	result, createErr := s.server.literalCmd(ctx, create...)
+	creating, settled := outlive(ctx, startSettleLimit)
+	result, createErr := s.server.literalCmd(creating, create...)
+	settled()
 	_, createErr = requireRedactedLifecycleSuccess("new-window", result, createErr)
 	pane, pid, receiptErr := programBirthReceipt(s, marker, result.Stdout)
 	if receiptErr != nil {
-		if createErr != nil {
+		if createErr = errors.Join(ctx.Err(), createErr); createErr != nil {
 			return nil, fmt.Errorf("start window: %w", createErr)
 		}
 		return nil, fmt.Errorf("start window: %w", receiptErr)

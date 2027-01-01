@@ -751,6 +751,59 @@ func TestManagedProgramIsKilledDespiteAnAfterListPanesHook(t *testing.T) {
 	}
 }
 
+// A context can end after tmux made the pane, or started the program in it, and
+// before the start has heard so. The tmux here holds that answer back.
+//
+//libtmux:real-tmux
+func TestManagedProgramCanceledStartRemovesThePaneItHasYetToHearOf(t *testing.T) {
+	for _, test := range []struct{ name, held string }{
+		{"the window was created", "new-window"},
+		{"the program was launched", "wait-for -E -l pane-created"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			parent, stop := context.WithTimeout(t.Context(), hangguard.Wait)
+			defer stop()
+			base := tmuxtest.NewServer(parent, t)
+			tmuxtest.RequireVersion(parent, t, base, "3.8")
+			directory := t.TempDir()
+			slow, answered := filepath.Join(directory, "tmux"), filepath.Join(directory, "answered")
+			script := "#!/bin/sh\ncase \"$*\" in\n*" + strings.ReplaceAll(test.held, " ", "\\ ") + "*)\n" +
+				"\toutput=$(" + strconv.Quote(testTmuxBinary(t)) + " \"$@\")\n\tstatus=$?\n" +
+				"\t: >" + strconv.Quote(answered) + "\n\tsleep 0.5\n\tprintf '%s\\n' \"$output\"\n\texit $status\n\t;;\n" +
+				"esac\nexec " + strconv.Quote(testTmuxBinary(t)) + " \"$@\"\n"
+			if err := os.WriteFile(slow, []byte(script), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			server, err := tmux.NewServer(tmux.ServerOptions{
+				Binary: slow, SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(),
+				ProcessEnvironment: base.ProcessEnvironment(),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			session := mustRealSnapshot(t, server).Sessions()[0]
+			ctx, cancel := context.WithCancel(parent)
+			defer cancel()
+			go func() {
+				defer cancel()
+				for parent.Err() == nil {
+					if _, err := os.Stat(answered); err == nil {
+						return
+					}
+					time.Sleep(5 * time.Millisecond)
+				}
+			}()
+			running, err := session.StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
+			if running == nil || !errors.Is(err, context.Canceled) {
+				t.Fatalf("StartProgram() = (%v, %v), want a handle and context.Canceled", running, err)
+			}
+			if panes := mustRealSnapshot(t, base).Panes(); len(panes) != 1 || panes[0].ID() == running.Pane().ID() {
+				t.Errorf("panes after the canceled start of pane %s = %v, want the session's own", running.Pane().ID(), panes)
+			}
+		})
+	}
+}
+
 //libtmux:real-tmux
 func TestManagedProgramCanceledStartRemovesOnlyItsOwnPane(t *testing.T) {
 	parent, stop := context.WithTimeout(t.Context(), time.Minute)

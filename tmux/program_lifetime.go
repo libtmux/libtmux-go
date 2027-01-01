@@ -93,6 +93,13 @@ func openProgramWitness(ctx context.Context, session Session, pane Pane, launch 
 		witness.err = callErr
 		close(witness.finished)
 	}()
+	// tmux runs a launch whether or not ctx ends, and cleanup can only remove
+	// the pane of one whose waiter is known to be pending.
+	if launch != nil {
+		settling, stop := outlive(ctx, startSettleLimit)
+		defer stop()
+		ctx = settling
+	}
 	awaited, named := len(commands), receipt == ""
 	for {
 		select {
@@ -374,4 +381,25 @@ func (l *programLifetime) launch(ctx context.Context, arguments []string) (Pane,
 		process, _ = refreshed.ProcessPID()
 	}
 	return refreshed, process, nil
+}
+
+// startSettleLimit is how long a start whose context ended waits for tmux to
+// answer the command that creates its pane or its program. Without the answer
+// there is nothing cleanup could safely remove.
+const startSettleLimit = 2 * time.Second
+
+// outlive returns a context that ends limit after ctx does.
+func outlive(ctx context.Context, limit time.Duration) (context.Context, context.CancelFunc) {
+	settling, cancel := context.WithCancelCause(context.WithoutCancel(ctx))
+	stop := context.AfterFunc(ctx, func() {
+		select {
+		case <-time.After(limit):
+			cancel(context.Cause(ctx))
+		case <-settling.Done():
+		}
+	})
+	return settling, func() {
+		stop()
+		cancel(nil)
+	}
 }
