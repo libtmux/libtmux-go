@@ -31,8 +31,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
   `Session.RunProgram` and `Session.StartProgram`, the two APIs the entry
   lists, already refused there, so only the report changes. (#352)
 - The `program-owned` entry of `Server.Capabilities` and `capabilities.json`
-  lists every tmux command and flag that running and killing a program sends.
-  It listed only `wait-for`. (#352)
+  lists the tmux commands and flags that running and killing a program sends,
+  except the target flag `-t` and the version probe, `run-shell -C`. It listed
+  only `wait-for`. (#352)
 - `Session.StartProgram` and `Session.RunProgram` start an executable without
   arguments through `env` instead of `/bin/sh`. Where that shell is bash, its
   locale warning or trace no longer reaches the program's screen, and an
