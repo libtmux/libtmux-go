@@ -294,11 +294,12 @@ without one, from `ps`. Otherwise `Kill` signals nothing. It returns an error if
 tmux reported no process ID at the start, which can happen to a program that
 closes its terminal at once when the server has an `after-list-panes` hook.
 The signal job runs asynchronously. Kernel PID reuse during placeholder
-replacement, reuse of the program's ID for another pane of the same server,
-reuse while a descendant outside the group keeps the terminal open, reuse
-between the job's check and its signal, descendants that leave the group, and
-deliberate witness/receipt forgery by another tmux controller are outside the
-guarantee. Native queue serialization protects ordinary command
+replacement, reuse of the program's ID for another child of the tmux server,
+such as a process of any pane, a popup or a `pipe-pane` command, reuse while a
+descendant outside the group keeps the terminal open, reuse between the job's
+check and its signal, descendants that leave the group, and deliberate
+witness/receipt forgery by another tmux controller are outside the guarantee.
+Native queue serialization protects ordinary command
 interleaving; terminal ownership is not filesystem, network or privilege
 confinement. Pane cleanup closes its terminal and does not attest that every
 descendant has exited.

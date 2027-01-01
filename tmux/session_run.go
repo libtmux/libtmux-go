@@ -392,7 +392,7 @@ func startInPlaceholder(ctx context.Context, pane Pane, request RespawnRequest) 
 // group that starts the process: tmux 3.8 stops printing the ID once it sees
 // that the process closed its terminal, which it cannot see within the group.
 //
-// Every command that prints a format runs a user's after hook. This one is
+// A user's after hook can follow the command that prints it. This one is
 // list-panes because each start reads its panes with that command anyway, so
 // a hook that prints or fails after it ends the start with or without this.
 func processReceipt(pane Pane) (command []string, marker string) {
@@ -478,7 +478,8 @@ func (r *Running) Pane() Pane {
 // make a failed command look successful. A removal failure names the window
 // or owned pane ID and is joined to any error from reading the outcome.
 // From tmux 3.8a, if another client emptied the command's pane with
-// respawn-pane -E, Wait ends with [ErrProgramReplaced] and leaves the pane.
+// respawn-pane -E, Wait ends with [ErrProgramReplaced] and leaves the pane. It
+// looks for that at growing intervals, so it can notice up to 30 seconds late.
 //
 // Wait may be called more than once and concurrently; every call observes the
 // same completion. The outcome is read once, as soon as any call sees the
@@ -1014,10 +1015,11 @@ func awaitWriterStop(stopped <-chan struct{}) {
 // there the job signals a process only if it is a child of the tmux server. It
 // reads that from /proc or, without one, from ps, on the server's host.
 //
-// Three reused IDs remain that the job takes for the command's: one that went
-// to another pane of the same server, one taken while a descendant that left
-// the process group keeps the terminal open, and one taken between the check
-// and the signal. A descendant that left the group is not signalled.
+// The job still takes a reused ID for the command's in three cases: another
+// child of the tmux server has it, such as a process of any pane, a popup or a
+// pipe-pane command; it was taken while a descendant that left the process
+// group keeps the terminal open; or it was taken between the check and the
+// signal. A descendant that left the group is not signalled.
 // If tmux reported no process ID at the start, Kill returns an error.
 //
 // For a [Session.Start] command, a pane that is gone, or that a respawn gave
