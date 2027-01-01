@@ -59,7 +59,8 @@ func openProgramWitness(ctx context.Context, session Session, pane Pane, launch 
 	commands := append(slices.Clone(launch), wait)
 	witness := &programWitness{
 		client: client, pool: pool, finished: make(chan struct{}),
-		replies: make(chan ControlCommandResult, len(commands)),
+		// The report in launch is a branch that adds one reply of its own.
+		replies: make(chan ControlCommandResult, len(commands)+1),
 	}
 	var lines []string
 	var arguments []string
@@ -330,7 +331,14 @@ func (l *programLifetime) launch(ctx context.Context, arguments []string) (Pane,
 		started = time.Now()
 	}
 	guard := []string{"if-shell", "-F", "-t", l.pane.ID().String(), l.birthCondition(), "", "__libtmux_program_moved_" + rand.Text()}
+	// A hook after the report would run before the waiter is pending, and a
+	// respawn in between would go unnoticed.
 	report, receipt := processReceipt(l.pane)
+	line, err := encodeControlCommand(report, false)
+	if err != nil {
+		return l.pane, 0, err
+	}
+	report = []string{"if-shell", "-F", "-t", l.pane.ID().String(), "#{after-list-panes}", "", line}
 	witness, err := openProgramWitness(ctx, l.session, l.pane, [][]string{guard, arguments, report}, receipt)
 	if observer != nil {
 		exitCode := 0
@@ -358,6 +366,12 @@ func (l *programLifetime) launch(ctx context.Context, arguments []string) (Pane,
 	refreshed, err := l.pane.Refresh(ctx)
 	if err != nil {
 		return l.pane, process, err
+	}
+	// With such a hook the ID is read late, when a program that closed its
+	// terminal has none left. A respawn by now ends the witness, so an ID that
+	// belongs to another process is never signalled.
+	if process == 0 {
+		process, _ = refreshed.ProcessPID()
 	}
 	return refreshed, process, nil
 }

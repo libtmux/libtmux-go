@@ -389,9 +389,14 @@ func startInPlaceholder(ctx context.Context, pane Pane, request RespawnRequest) 
 // just given, and the marker its line starts with. It belongs in the command
 // group that starts the process: tmux 3.8 stops printing the ID once it sees
 // that the process closed its terminal, which it cannot see within the group.
+//
+// Every command that prints a format runs a user's after hook. This one is
+// list-panes because each start reads its panes with that command anyway, so
+// a hook that prints or fails after it ends the start with or without this.
 func processReceipt(pane Pane) (command []string, marker string) {
 	marker = "libtmux-go-process-" + rand.Text() + ":"
-	return []string{"display-message", "-p", "-t", pane.ID().String(), marker + "#{pane_pid}|"}, marker
+	id := pane.ID().String()
+	return []string{"list-panes", "-t", id, "-f", "#{==:#{pane_id}," + id + "}", "-F", marker + "#{pane_pid}|"}, marker
 }
 
 // receivedProcess finds the line processReceipt printed. A line without its

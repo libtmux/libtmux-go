@@ -291,7 +291,8 @@ one. From tmux 3.8 a pane prints no process ID once its program closed its
 terminal, and the recorded ID may by then belong to another process. There the
 job signals only a child of the tmux server, which it reads from `/proc` or,
 without one, from `ps`. Otherwise `Kill` signals nothing. It returns an error if
-tmux reported no process ID at the start.
+tmux reported no process ID at the start, which can happen to a program that
+closes its terminal at once when the server has an `after-list-panes` hook.
 The signal job runs asynchronously. Kernel PID reuse during placeholder
 replacement, reuse of the program's ID for another pane of the same server,
 reuse while a descendant outside the group keeps the terminal open, reuse

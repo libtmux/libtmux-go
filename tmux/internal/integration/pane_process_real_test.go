@@ -535,6 +535,46 @@ func TestKillEndsAProcessThatClosedItsTerminal(t *testing.T) {
 	}
 }
 
+// A user's hook can put a pane in front of the command's own in its window, so
+// the process ID a start records has to come from the right one.
+//
+//libtmux:real-tmux
+func TestKillEndsItsOwnProcessBesideAPaneFromAHook(t *testing.T) {
+	for _, form := range []struct {
+		name    string
+		minimum string
+		start   func(context.Context, tmux.Session) (*tmux.Running, error)
+	}{
+		{"Start", "", func(ctx context.Context, session tmux.Session) (*tmux.Running, error) {
+			return session.Start(ctx, "exec sleep 300", tmux.RunOptions{})
+		}},
+		{"StartProgram", "3.8", func(ctx context.Context, session tmux.Session) (*tmux.Running, error) {
+			return session.StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
+		}},
+	} {
+		t.Run(form.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+			defer cancel()
+			server := tmuxtest.NewServer(ctx, t)
+			if form.minimum != "" {
+				tmuxtest.RequireVersion(ctx, t, server, form.minimum)
+			}
+			session := mustRealSnapshot(t, server).Sessions()[0]
+			mustRealCommand(t, server, "set-hook", "-g", "after-new-window", "split-window -d -b 'sleep 300'")
+			running, err := form.start(ctx, session)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := running.Kill(ctx); err != nil {
+				t.Fatalf("Kill() = %v", err)
+			}
+			if result, err := running.Wait(ctx); err != nil || result.Signal != os.Kill {
+				t.Errorf("Wait() after Kill() = (%+v, %v), want a killed process", result, err)
+			}
+		})
+	}
+}
+
 // connectedSession returns session bound to a connection the test closes.
 func connectedSession(ctx context.Context, t *testing.T, session tmux.Session) tmux.Session {
 	t.Helper()
@@ -611,6 +651,103 @@ func requireClosedTerminal(ctx context.Context, t *testing.T, pane tmux.Pane) {
 			return
 		}
 		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// A start prints the process ID it records. A hook a user set for the command
+// that printed it must not end a start that worked without the record.
+//
+//libtmux:real-tmux
+func TestStartsIgnoreAnAfterDisplayMessageHook(t *testing.T) {
+	for _, form := range []struct {
+		name    string
+		minimum string
+		start   func(context.Context, tmux.Session) (*tmux.Running, error)
+	}{
+		{"Start", "", func(ctx context.Context, session tmux.Session) (*tmux.Running, error) {
+			return session.Start(ctx, "exit 7", tmux.RunOptions{})
+		}},
+		{"StartProgram", "3.8", func(ctx context.Context, session tmux.Session) (*tmux.Running, error) {
+			return session.StartProgram(ctx, "/bin/sh", []string{"-c", "exit 7"}, tmux.RunOptions{})
+		}},
+	} {
+		for _, hook := range []struct{ name, command string }{
+			{"prints", `run-shell "echo from a hook"`},
+			{"fails", `run-shell "exit 1"`},
+		} {
+			for _, transport := range []string{"subprocess", "connection"} {
+				t.Run(form.name+"/"+hook.name+"/"+transport, func(t *testing.T) {
+					ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+					defer cancel()
+					server := tmuxtest.NewServer(ctx, t)
+					if form.minimum != "" {
+						tmuxtest.RequireVersion(ctx, t, server, form.minimum)
+					}
+					session := mustRealSnapshot(t, server).Sessions()[0]
+					if transport == "connection" {
+						session = connectedSession(ctx, t, session)
+					}
+					mustRealCommand(t, server, "set-hook", "-g", "after-display-message", hook.command)
+					// The harness stops its server with the hooked command.
+					defer mustRealCommand(t, server, "set-hook", "-gu", "after-display-message")
+					running, err := form.start(ctx, session)
+					if err != nil {
+						t.Fatalf("start with a hook that %s = %v", hook.name, err)
+					}
+					if transport == "connection" {
+						// Waiting reads the server's identity with the hooked
+						// command, and a connection cannot read what it prints.
+						return
+					}
+					if result, err := running.Wait(ctx); err != nil || result.Status != 7 {
+						t.Errorf("Wait() = (%+v, %v), want status 7", result, err)
+					}
+				})
+			}
+		}
+	}
+}
+
+// StartProgram prints the process ID between the launch and the waiter that
+// notices a respawn, and with the one command that could run a user's hook
+// there. The hook here respawns the pane the first time it runs.
+//
+//libtmux:real-tmux
+func TestManagedProgramNoticesARespawnByAnAfterListPanesHook(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	session := mustRealSnapshot(t, server).Sessions()[0]
+	mustRealCommand(t, server, "set-hook", "-g", "after-list-panes",
+		`if-shell -F "#{@respawned}" "" "set-option -g @respawned 1 ; respawn-pane -k 'sleep 300'"`)
+	running, err := session.StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := running.Kill(ctx); !errors.Is(err, tmux.ErrProgramReplaced) {
+		t.Errorf("Kill() after a hook respawned the pane = %v, want ErrProgramReplaced", err)
+	}
+	requireRunningPane(ctx, t, running.Pane())
+}
+
+//libtmux:real-tmux
+func TestManagedProgramIsKilledDespiteAnAfterListPanesHook(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	session := mustRealSnapshot(t, server).Sessions()[0]
+	mustRealCommand(t, server, "set-hook", "-g", "after-list-panes", "run-shell true")
+	running, err := session.StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := running.Kill(ctx); err != nil {
+		t.Fatalf("Kill() = %v", err)
+	}
+	if result, err := running.Wait(ctx); err != nil || result.Signal != os.Kill {
+		t.Errorf("Wait() after Kill() = (%+v, %v), want a killed program", result, err)
 	}
 }
 
