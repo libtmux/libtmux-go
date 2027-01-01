@@ -1170,7 +1170,9 @@ func TestProgramOwnedListsTheCommandsAProgramUses(t *testing.T) {
 	}
 	before := len(log())
 	for _, session := range []tmux.Session{sessions[0], connection.Session()} {
-		running, err := session.StartProgram(ctx, "cat", nil, tmux.RunOptions{})
+		running, err := session.StartProgram(ctx, "cat", nil, tmux.RunOptions{
+			WindowName: "named", StartDirectory: t.TempDir(), Environment: map[string]string{"KEY": "value"},
+		})
 		if err != nil {
 			t.Fatal(err)
 		}

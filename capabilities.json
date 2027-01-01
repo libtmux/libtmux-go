@@ -93,12 +93,15 @@
           "flags": [
             "-F",
             "-P",
-            "-d"
+            "-d",
+            "-n"
           ]
         },
         {
           "command": "respawn-pane",
           "flags": [
+            "-c",
+            "-e",
             "-k"
           ]
         },
