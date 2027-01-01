@@ -871,31 +871,29 @@ func TestManagedProgramStartGivesUpOnAHeldAnswer(t *testing.T) {
 				running *tmux.Running
 				err     error
 			}
-			// A busy machine can pass the deadline before the held command.
-			for timeout := time.Second; ; timeout *= 2 {
-				ctx, cancel := context.WithTimeout(t.Context(), timeout)
-				returned := make(chan started, 1)
-				go func() {
-					defer cancel()
-					running, err := session.StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
-					returned <- started{running, err}
-				}()
-				var start started
-				select {
-				case start = <-returned:
-				case <-time.After(timeout + hangguard.Wait):
-					t.Fatalf("StartProgram() still waits %v after its deadline", hangguard.Wait)
-				}
-				if _, err := os.Stat(answered); err != nil {
-					continue
-				}
-				if !errors.Is(start.err, context.DeadlineExceeded) || errors.Is(start.err, context.Canceled) {
-					t.Errorf("StartProgram() error = %v, want only %v", start.err, context.DeadlineExceeded)
-				}
-				if (start.running != nil) != test.launched {
-					t.Errorf("StartProgram() handle = %v, want one: %t", start.running, test.launched)
-				}
-				return
+			// Long enough for a busy machine to reach the held command.
+			const timeout = 5 * time.Second
+			ctx, cancel := context.WithTimeout(t.Context(), timeout)
+			defer cancel()
+			returned := make(chan started, 1)
+			go func() {
+				running, err := session.StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
+				returned <- started{running, err}
+			}()
+			var start started
+			select {
+			case start = <-returned:
+			case <-time.After(timeout + hangguard.Wait):
+				t.Fatalf("StartProgram() still waits %v after its deadline", hangguard.Wait)
+			}
+			if _, err := os.Stat(answered); err != nil {
+				t.Fatalf("StartProgram() ended before tmux ran %q: %v", test.held, start.err)
+			}
+			if !errors.Is(start.err, context.DeadlineExceeded) || errors.Is(start.err, context.Canceled) {
+				t.Errorf("StartProgram() error = %v, want only %v", start.err, context.DeadlineExceeded)
+			}
+			if (start.running != nil) != test.launched {
+				t.Errorf("StartProgram() handle = %v, want one: %t", start.running, test.launched)
 			}
 		})
 	}
