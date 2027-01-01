@@ -13,6 +13,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
@@ -1126,6 +1127,41 @@ func TestKillCommandSignalsOnlyItsOwnPaneAndProcess(t *testing.T) {
 				t.Errorf("signal job for pane %s when tmux resolves pane %s sent %q, want %q; tmux expanded it to %s",
 					test.handle.pane.ID(), test.resolved.ID(), got, want, job)
 			}
+		})
+	}
+}
+
+func TestOutliveEndsLaterForTheSameReason(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		deadline time.Duration
+		cancel   time.Duration
+		want     error
+	}{
+		{"deadline", time.Minute, 0, context.DeadlineExceeded},
+		{"canceled", 0, time.Second, context.Canceled},
+		{"canceled before the deadline", time.Minute, time.Second, context.Canceled},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				if test.deadline != 0 {
+					ctx, cancel = context.WithTimeout(ctx, test.deadline)
+					defer cancel()
+				}
+				if test.cancel != 0 {
+					time.AfterFunc(test.cancel, cancel)
+				}
+				settling, stop := outlive(ctx, startSettleLimit)
+				defer stop()
+				<-ctx.Done()
+				ended := time.Now()
+				<-settling.Done()
+				if later := time.Since(ended); later != startSettleLimit || !errors.Is(settling.Err(), test.want) {
+					t.Errorf("ended %v later with %v, want %v later with %v", later, settling.Err(), startSettleLimit, test.want)
+				}
+			})
 		})
 	}
 }

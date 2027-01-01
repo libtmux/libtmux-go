@@ -388,18 +388,37 @@ func (l *programLifetime) launch(ctx context.Context, arguments []string) (Pane,
 // there is nothing cleanup could safely remove.
 const startSettleLimit = 2 * time.Second
 
-// outlive returns a context that ends limit after ctx does.
+// outlive returns a context that ends limit after ctx does, with ctx's error.
 func outlive(ctx context.Context, limit time.Duration) (context.Context, context.CancelFunc) {
-	settling, cancel := context.WithCancelCause(context.WithoutCancel(ctx))
+	bound, expire := context.WithoutCancel(ctx), func() {}
+	deadline, timed := ctx.Deadline()
+	if timed {
+		bound, expire = context.WithDeadline(bound, deadline.Add(limit))
+	}
+	settling, cancel := context.WithCancel(bound)
 	stop := context.AfterFunc(ctx, func() {
+		if timed && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return // The later deadline ends settling, and only it says why.
+		}
 		select {
 		case <-time.After(limit):
-			cancel(context.Cause(ctx))
+			cancel()
 		case <-settling.Done():
 		}
 	})
 	return settling, func() {
 		stop()
-		cancel(nil)
+		cancel()
+		expire()
 	}
+}
+
+// withContextError adds the error of a context that has ended to err, unless
+// err already holds it. A command that outlives ctx can fail by itself.
+func withContextError(ctx context.Context, err error) error {
+	ended := ctx.Err()
+	if ended == nil || errors.Is(err, ended) {
+		return err
+	}
+	return errors.Join(ended, err)
 }

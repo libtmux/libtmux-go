@@ -40,9 +40,10 @@ func (s Session) startManagedProgram(ctx context.Context, operands []string, opt
 	result, createErr := s.server.literalCmd(creating, create...)
 	settled()
 	_, createErr = requireRedactedLifecycleSuccess("new-window", result, createErr)
+	createErr = withContextError(ctx, createErr)
 	pane, pid, receiptErr := programBirthReceipt(s, marker, result.Stdout)
 	if receiptErr != nil {
-		if createErr = errors.Join(ctx.Err(), createErr); createErr != nil {
+		if createErr != nil {
 			return nil, fmt.Errorf("start window: %w", createErr)
 		}
 		return nil, fmt.Errorf("start window: %w", receiptErr)
@@ -79,7 +80,7 @@ func (s Session) startManagedProgram(ctx context.Context, operands []string, opt
 	arguments = append(arguments, operands...)
 	running.pane, running.process, err = lifetime.launch(ctx, arguments)
 	if err != nil {
-		return running, fmt.Errorf("start command: %w", err)
+		return running, fmt.Errorf("start command: %w", withContextError(ctx, err))
 	}
 	return running, nil
 }

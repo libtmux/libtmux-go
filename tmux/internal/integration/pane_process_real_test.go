@@ -780,6 +780,48 @@ func TestManagedProgramIsKilledDespiteAnAfterListPanesHook(t *testing.T) {
 	}
 }
 
+// holdingServer returns a server on base's socket whose tmux runs the commands
+// that contain held, creates the file answered, and goes on with the shell
+// script answer. The script finds what tmux printed and its exit status in
+// $output and $status.
+func holdingServer(t *testing.T, base tmux.Server, held, answer string) (server tmux.Server, answered string) {
+	t.Helper()
+	directory := t.TempDir()
+	slow, answered := filepath.Join(directory, "tmux"), filepath.Join(directory, "answered")
+	script := "#!/bin/sh\ncase \"$*\" in\n*" + strings.ReplaceAll(held, " ", "\\ ") + "*)\n" +
+		"\toutput=$(" + strconv.Quote(testTmuxBinary(t)) + " \"$@\")\n\tstatus=$?\n" +
+		"\t: >" + strconv.Quote(answered) + "\n\t" + answer + "\n\t;;\n" +
+		"esac\nexec " + strconv.Quote(testTmuxBinary(t)) + " \"$@\"\n"
+	if err := os.WriteFile(slow, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	server, err := tmux.NewServer(tmux.ServerOptions{
+		Binary: slow, SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(),
+		ProcessEnvironment: base.ProcessEnvironment(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return server, answered
+}
+
+// cancelOnceAnswered returns a context that ends once the file answered exists.
+func cancelOnceAnswered(parent context.Context, t *testing.T, answered string) context.Context {
+	t.Helper()
+	ctx, cancel := context.WithCancel(parent)
+	t.Cleanup(cancel)
+	go func() {
+		defer cancel()
+		for parent.Err() == nil {
+			if _, err := os.Stat(answered); err == nil {
+				return
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+	}()
+	return ctx
+}
+
 // A context can end after tmux made the pane, or started the program in it, and
 // before the start has heard so. The tmux here holds that answer back.
 //
@@ -794,40 +836,87 @@ func TestManagedProgramCanceledStartRemovesThePaneItHasYetToHearOf(t *testing.T)
 			defer stop()
 			base := tmuxtest.NewServer(parent, t)
 			tmuxtest.RequireVersion(parent, t, base, "3.8")
-			directory := t.TempDir()
-			slow, answered := filepath.Join(directory, "tmux"), filepath.Join(directory, "answered")
-			script := "#!/bin/sh\ncase \"$*\" in\n*" + strings.ReplaceAll(test.held, " ", "\\ ") + "*)\n" +
-				"\toutput=$(" + strconv.Quote(testTmuxBinary(t)) + " \"$@\")\n\tstatus=$?\n" +
-				"\t: >" + strconv.Quote(answered) + "\n\tsleep 0.5\n\tprintf '%s\\n' \"$output\"\n\texit $status\n\t;;\n" +
-				"esac\nexec " + strconv.Quote(testTmuxBinary(t)) + " \"$@\"\n"
-			if err := os.WriteFile(slow, []byte(script), 0o700); err != nil {
-				t.Fatal(err)
-			}
-			server, err := tmux.NewServer(tmux.ServerOptions{
-				Binary: slow, SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(),
-				ProcessEnvironment: base.ProcessEnvironment(),
-			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			server, answered := holdingServer(t, base, test.held, `sleep 0.5; printf '%s\n' "$output"; exit $status`)
 			session := mustRealSnapshot(t, server).Sessions()[0]
-			ctx, cancel := context.WithCancel(parent)
-			defer cancel()
-			go func() {
-				defer cancel()
-				for parent.Err() == nil {
-					if _, err := os.Stat(answered); err == nil {
-						return
-					}
-					time.Sleep(5 * time.Millisecond)
-				}
-			}()
+			ctx := cancelOnceAnswered(parent, t, answered)
 			running, err := session.StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
 			if running == nil || !errors.Is(err, context.Canceled) {
 				t.Fatalf("StartProgram() = (%v, %v), want a handle and context.Canceled", running, err)
 			}
 			if panes := mustRealSnapshot(t, base).Panes(); len(panes) != 1 || panes[0].ID() == running.Pane().ID() {
 				t.Errorf("panes after the canceled start of pane %s = %v, want the session's own", running.Pane().ID(), panes)
+			}
+		})
+	}
+}
+
+// A tmux that does not answer must not hold a start long after its deadline,
+// and the error names that deadline, not the wait that followed it.
+//
+//libtmux:real-tmux
+func TestManagedProgramStartGivesUpOnAHeldAnswer(t *testing.T) {
+	for _, test := range []struct {
+		name, held string
+		launched   bool
+	}{
+		{"the window is created", "new-window", false},
+		{"the program is launched", "wait-for -E -l pane-created", true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			base := tmuxtest.NewServer(t.Context(), t)
+			tmuxtest.RequireVersion(t.Context(), t, base, "3.8")
+			server, answered := holdingServer(t, base, test.held, "exec sleep 90")
+			session := mustRealSnapshot(t, server).Sessions()[0]
+			type started struct {
+				running *tmux.Running
+				err     error
+			}
+			// A busy machine can pass the deadline before the held command.
+			for timeout := time.Second; ; timeout *= 2 {
+				ctx, cancel := context.WithTimeout(t.Context(), timeout)
+				returned := make(chan started, 1)
+				go func() {
+					defer cancel()
+					running, err := session.StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
+					returned <- started{running, err}
+				}()
+				var start started
+				select {
+				case start = <-returned:
+				case <-time.After(timeout + hangguard.Wait):
+					t.Fatalf("StartProgram() still waits %v after its deadline", hangguard.Wait)
+				}
+				if _, err := os.Stat(answered); err != nil {
+					continue
+				}
+				if !errors.Is(start.err, context.DeadlineExceeded) || errors.Is(start.err, context.Canceled) {
+					t.Errorf("StartProgram() error = %v, want only %v", start.err, context.DeadlineExceeded)
+				}
+				if (start.running != nil) != test.launched {
+					t.Errorf("StartProgram() handle = %v, want one: %t", start.running, test.launched)
+				}
+				return
+			}
+		})
+	}
+}
+
+// A command that fails by itself after the context ended does not hide that.
+//
+//libtmux:real-tmux
+func TestManagedProgramFailedStartNamesItsEndedContext(t *testing.T) {
+	for _, held := range []string{"new-window", "wait-for -E -l pane-created"} {
+		t.Run(held, func(t *testing.T) {
+			parent, stop := context.WithTimeout(t.Context(), hangguard.Wait)
+			defer stop()
+			base := tmuxtest.NewServer(parent, t)
+			tmuxtest.RequireVersion(parent, t, base, "3.8")
+			server, answered := holdingServer(t, base, held, "sleep 0.5; exit 1")
+			session := mustRealSnapshot(t, server).Sessions()[0]
+			ctx := cancelOnceAnswered(parent, t, answered)
+			_, err := session.StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
+			if !errors.Is(err, context.Canceled) || !errors.Is(err, tmux.ErrCommand) {
+				t.Errorf("StartProgram() error = %v, want %v and %v", err, context.Canceled, tmux.ErrCommand)
 			}
 		})
 	}
