@@ -221,7 +221,7 @@ func (r *openPaneRunner) Run(ctx context.Context, request tmuxcmd.Request) (tmux
 			values["pane_dead_status"] = "7"
 		}
 		if r.piped > 0 && time.Since(r.begun) >= r.runs+r.piped {
-			values["pane_dead"], values["pane_pipe"] = "1", "0"
+			values["pane_dead"] = "1" // up to 3.7c, pane_pipe stays 1
 		}
 		fields, err := formatFieldsFor("list-panes", r.version)
 		if err != nil {

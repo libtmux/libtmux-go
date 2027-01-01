@@ -661,9 +661,11 @@ func (r *Running) waitForExit(ctx context.Context) error {
 			// A pipe-pane command that has yet to read all output keeps the
 			// pane open too, and loses the rest with the pane. tmux looks at
 			// the pane again, and signals, each time it has passed on all it
-			// had, which is at once for the pipe Start installs.
+			// had, which is at once for the pipe Start installs. Up to 3.7c
+			// a dead pane still reports the pipe.
 			left := pipeDrainLeft(ctx, ended, time.Since(looked))
-			if piping, _ := pane.Formats().PanePipe(); !piping || left <= 0 {
+			dead, _ := pane.Dead()
+			if piping, _ := pane.Formats().PanePipe(); dead || !piping || left <= 0 {
 				return awaitDeathSignal(ctx, signaled, ended)
 			}
 			delay = min(nextLivenessDelay(ctx, delay), left)
