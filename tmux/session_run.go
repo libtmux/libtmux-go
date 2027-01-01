@@ -86,10 +86,10 @@ type RunResult struct {
 	// second after Wait found the end: the other output is in it too, and can
 	// have pushed the command's own lines out.
 	//
-	// For a command of [Session.Start] or [Session.Run], Lines can also end
-	// early while the only clients attached to the server are control-mode
-	// clients, such as tmux -CC, that have stopped reading. tmux then stops
-	// reading the pane, and Wait does not wait for it to go on.
+	// For a command of Session.Start or Session.Run, Lines can also end early
+	// while the only clients attached to the server are control-mode clients,
+	// such as tmux -CC, that have stopped reading. tmux then stops reading the
+	// pane, and Wait does not wait for it to go on.
 	//
 	// Lines is the text tmux rendered, not the bytes written: colour and
 	// other attributes are dropped, a carriage return overwrites the line it
