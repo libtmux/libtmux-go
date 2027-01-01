@@ -54,6 +54,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
   `Signal` are exact, and that the lines are rendered text without colour.
   The run-to-completion example keeps its program a second so its line is
   shown. (#352)
+- `Running`, the contract and the run-to-completion example now state that a
+  run's own `pane-died` hook takes the place of a global one on its pane. (#352)
 - `Session.StartProgram` now documents that its executable resolves on the
   `PATH` of the pane's environment, which `RunOptions.Environment` can set. It
   said the tmux server's `PATH`. (#352)

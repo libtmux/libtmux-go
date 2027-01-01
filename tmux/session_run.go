@@ -385,7 +385,8 @@ func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []s
 // [Pane.OpenObservation]; [Running.Writer], [Running.SendKeys] and
 // [Running.SendKeySequence] deliver input while the command runs.
 // [Running.Wait] and [Running.Kill]
-// wait for and stop it. [RunResult.Lines] from Wait captures the final
+// wait for and stop it. The pane has a pane-died hook of its own, so a user's
+// global one does not run for it. [RunResult.Lines] from Wait captures the final
 // rendered screen and bounded history. What a command prints right before it
 // exits can be missing from those lines, and separately from
 // [PaneObservation.Reader].

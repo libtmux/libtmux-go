@@ -65,8 +65,10 @@ terminal before it exits can be reported as ended by a hangup instead, because
 tmux may close its side of the terminal first.
 
 **tmux signals the exit.** A `pane-died` hook signals a wait-for channel of this
-call's own, so `RunProgram` returns when the process exits. A
-liveness check stands behind it. No tmux binary is needed on the command's `PATH`.
+call's own, so `RunProgram` returns when the process exits. That hook is set on
+the program's pane, where it takes the place of a global `pane-died` hook of
+yours. A liveness check stands behind it. No tmux binary is needed on the
+command's `PATH`.
 
 **`Keep: true` leaves the window in place.** `result.Pane` then names a pane
 you can look at, which is what you want when a build fails and the screen is
