@@ -47,10 +47,10 @@ span modules, such as documentation, CI and release tooling, are listed here.
   `Connection`. The error said only `new-window exited 1`. (#352)
 - `Running.Wait`, `Running.StreamTo`, `Session.Run` and `Session.RunProgram`
   return a command's exit while something it started holds the terminal and
-  tmux has output left to read. They waited until that process ended or the
-  context did. tmux sends no signal there, so the exit can be noticed up to 30
-  seconds late, and `RunResult.Lines` also holds what the other process wrote,
-  which can push the command's own lines out. (#352)
+  tmux has output left to read. On tmux 3.7 and later they waited until that
+  process ended or the context did. tmux sends no signal there, so the exit can
+  be noticed up to 30 seconds late. `RunResult.Lines` also holds what the other
+  process wrote, which can push the command's own lines out. (#352)
 
 ### Documentation
 

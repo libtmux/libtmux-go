@@ -439,10 +439,10 @@ func (r *Running) Pane() Pane {
 // StartProgram removes its owned pane, preserving panes added by others.
 //
 // The command's own end is what counts, not that of everything it started.
-// tmux does not signal it while something else holds the terminal and output
-// is left to read. Only the liveness check finds it then, up to as long after
-// the end as the command had run, and at most 30 seconds. It looks more often
-// as a deadline of ctx comes near.
+// tmux 3.7 and later do not signal it while something else holds the terminal
+// and output is left to read. Only the liveness check finds it then, up to as
+// long after the end as the command had run, and at most 30 seconds. It looks
+// more often as a deadline of ctx comes near.
 //
 // A command whose process tmux never reaps has no outcome to report, and
 // Wait ends with [ErrOutcomeUnrecorded] rather than the zero status that would
@@ -623,9 +623,9 @@ func (r *Running) waitForExit(ctx context.Context) error {
 			return err
 		}
 		// A reaped command has ended even where the pane does not read dead.
-		// tmux reaps it once, and if the terminal still holds unread bytes
-		// then, the pane stays open and unsignaled until everything else
-		// that holds the terminal has closed it.
+		// tmux reaps it once. If the terminal still holds unread bytes then,
+		// tmux 3.7 and later keep the pane open and unsignaled until
+		// everything else that holds the terminal has closed it.
 		if outcomeRecorded(pane) {
 			return awaitDeathSignal(ctx, signaled)
 		}

@@ -69,10 +69,10 @@ func TestCommandStartWaitReportsStatus(t *testing.T) {
 	}
 }
 
-// tmux keeps a pane open, and signals nothing, while something the command
-// started holds the terminal and output is left to read. Here that outlives the
-// command in a process group of its own, which Kill does not reach, or by
-// ignoring the hangup, and ends by itself or with the pane.
+// tmux 3.7 and later keep a pane open, and signal nothing, while something the
+// command started holds the terminal and output is left to read. Here that
+// outlives the command in a process group of its own, which Kill does not
+// reach, or by ignoring the hangup, and ends by itself or with the pane.
 func TestCommandWaitEndsWhileItsTerminalIsHeld(t *testing.T) {
 	const (
 		writer = `sh -c 'set -m; (ulimit -t 20; exec yes bg) & sleep 0.3; exit 7'`
