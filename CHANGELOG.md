@@ -37,6 +37,10 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - `Running.Kill` on a command that has ended no longer signals the process that
   got its process ID since, unless that one runs in another pane of the same
   server. It did with releases before tmux 3.8.
+- `Running.Wait` now returns `ErrProgramReplaced` and leaves the window if
+  another client emptied the pane of a `Session.Start` command with
+  `respawn-pane -E` on tmux 3.8a or later. It waited until its context ended,
+  or returned a result without a status or a signal.
 - `Running.Kill` now returns an error if tmux reported no process ID when the
   command started. It returned nil before.
   ([libtmux/central#40](https://github.com/libtmux/central/issues/40))

@@ -477,6 +477,8 @@ func (r *Running) Pane() Pane {
 // Wait ends with [ErrOutcomeUnrecorded] rather than the zero status that would
 // make a failed command look successful. A removal failure names the window
 // or owned pane ID and is joined to any error from reading the outcome.
+// From tmux 3.8a, if another client emptied the command's pane with
+// respawn-pane -E, Wait ends with [ErrProgramReplaced] and leaves the pane.
 //
 // Wait may be called more than once and concurrently; every call observes the
 // same completion. The outcome is read once, as soon as any call sees the
@@ -649,6 +651,9 @@ func (r *Running) waitForExit(ctx context.Context) error {
 		if err := r.checkProgram(ctx); err != nil {
 			return err
 		}
+		if emptied(pane) {
+			return ErrProgramReplaced
+		}
 		if dead, ok := pane.Dead(); ok && dead {
 			if outcomeRecorded(pane) {
 				return awaitDeathSignal(ctx, signaled)
@@ -726,6 +731,15 @@ func outcomeRecorded(pane Pane) bool {
 	return ok
 }
 
+// emptied reports whether another client took the command out of pane with
+// respawn-pane -E. From tmux 3.8a such a pane is not dead and has no terminal
+// name, and tmux never reports how the command it held ended.
+func emptied(pane Pane) bool {
+	dead, ok := pane.Dead()
+	_, terminal := pane.Formats().PaneTTY()
+	return ok && !dead && !terminal
+}
+
 // awaitDeathSignal hands a wait that found the pane finished back to tmux's
 // own signal, which says more: tmux sends it once it has finished with the
 // pane's terminal, and the last of what the command printed reaches the screen
@@ -778,7 +792,7 @@ func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 			outcome.cleanupErr = errors.Join(outcome.cleanupErr, r.lifetime.release())
 			return
 		}
-		if r.keep {
+		if r.keep || errors.Is(outcome.err, ErrProgramReplaced) {
 			// Nothing else ever stops a compatibility pipe on a kept window,
 			// so it runs on every path out of this function, not only the one
 			// that reads the outcome cleanly.
@@ -798,6 +812,9 @@ func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 	}
 	if err := r.checkProgram(ctx); err != nil {
 		return runOutcome{err: err}
+	}
+	if emptied(finished) {
+		return runOutcome{err: ErrProgramReplaced}
 	}
 	// A signal-killed pane reports pane_dead_signal and no pane_dead_status, so
 	// a missing status is the documented Signal case rather than an error.
@@ -1004,8 +1021,9 @@ func awaitWriterStop(stopped <-chan struct{}) {
 // If tmux reported no process ID at the start, Kill returns an error.
 //
 // For a [Session.Start] command, a pane that is gone, or that a respawn gave
-// another process, makes Kill a no-op that returns nil. The command may still
-// be running then, if it ignored the hangup it got when it lost its pane.
+// another process, makes Kill a no-op that returns nil. From tmux 3.8a, so does
+// one that respawn-pane -E emptied. The command may still be running then, if
+// it ignored the hangup it got when it lost its pane.
 // Kill reports only whether tmux could dispatch the request, not whether a
 // process still existed to receive it.
 //
@@ -1050,13 +1068,14 @@ func (r *Running) Kill(ctx context.Context) error {
 //     last respawn. Another client may have made that respawn, and one whose
 //     fork failed leaves the same, so only a child of the server will do.
 //
+// A pane without a terminal name was emptied and holds no process any more.
 // It names /bin/sh because tmux 3.5 runs jobs in the user's default shell. The
 // final true keeps tmux from posting a failed job's status as a message.
 func killCommand(pane PaneID, process int) string {
 	id, pid := pane.String(), strconv.Itoa(process)
 	return `/bin/sh -c 'p=; while read -r k v; do [ "$k" = PPid: ] && p=$v; done 2>/dev/null </proc/` + pid + `/status; ` +
 		`[ "$p" ] || p=$(echo $(ps -o ppid= -p ` + pid + `)); ` +
-		`case "#{pane_id}/#{pane_pid}/#{pane_dead}/$p" in ` +
+		`case "#{pane_id}/#{pane_pid}/#{?pane_tty,#{pane_dead},}/$p" in ` +
 		id + "/" + pid + "/0/*|" + id + "/" + pid + "/1/|" + id + "/" + pid + "/1/#{pid}|" + id + "//0/#{pid}) " +
 		"kill -s KILL -- -" + pid + " 2>/dev/null;; esac; true'"
 }

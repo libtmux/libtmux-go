@@ -575,6 +575,35 @@ func TestKillEndsItsOwnProcessBesideAPaneFromAHook(t *testing.T) {
 	}
 }
 
+// Another client can empty a command's pane. From tmux 3.8a such a pane has no
+// terminal name, and tmux reports no end for the command it held.
+//
+//libtmux:real-tmux
+func TestCommandWaitEndsOnceItsPaneIsEmptied(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	running, err := mustRealSnapshot(t, server).Sessions()[0].Start(ctx, "exec sleep 300", tmux.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pane := running.Pane().ID().String()
+	mustRealCommand(t, server, "respawn-pane", "-k", "-E", "-t", pane)
+	tty := mustRealCommand(t, server, "display-message", "-p", "-t", pane, "[#{pane_tty}]").Stdout
+	result, err := running.Wait(ctx)
+	if slices.Equal(tty, []string{"[]"}) {
+		if !errors.Is(err, tmux.ErrProgramReplaced) {
+			t.Fatalf("Wait() on an emptied pane = (%+v, %v), want ErrProgramReplaced", result, err)
+		}
+		return
+	}
+	// tmux 3.8 keeps the name, and reports how the hangup ended the command.
+	if err != nil {
+		t.Fatalf("Wait() on an emptied pane = (%+v, %v), want the command's own end", result, err)
+	}
+}
+
 // connectedSession returns session bound to a connection the test closes.
 func connectedSession(ctx context.Context, t *testing.T, session tmux.Session) tmux.Session {
 	t.Helper()
