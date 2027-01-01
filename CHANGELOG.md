@@ -37,7 +37,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
   arguments through `env` instead of `/bin/sh`. Where that shell is bash, its
   locale warning or trace no longer reaches the program's screen, and an
   environment name such as `my.key` is no longer dropped. A name that begins
-  with `-` or contains `=` still starts through `sh`. (#352)
+  with `-` or contains `=` still starts through `sh`. A file the system refuses
+  to execute, such as a binary for another machine, gave status 126; `env` can
+  hand it to `/bin/sh` as a script, as tmux can for one with arguments. (#352)
 - `Session.StartProgram` and `Session.RunProgram` say in the error that a
   user's hook failed, or for `set-option` and `set-hook` that the command or a
   hook did, when that stops a start on a `Server` that is not bound to a

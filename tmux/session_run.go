@@ -212,6 +212,8 @@ func (s Session) RunProgram(ctx context.Context, executable string, arguments []
 // as bash's about a locale that is not installed, reach the program's screen.
 // Where one of the two is absent, the env or sh on the PATH of the [Server]'s
 // environment serves; [ServerOptions.ProcessEnvironment] replaces that.
+// A file the system refuses to execute, such as a binary for another machine,
+// can be read by /bin/sh as a script.
 //
 // The program-owned capability requires tmux 3.8, a filesystem that can
 // hard-link the tmux socket, and capture files readable by this process and
