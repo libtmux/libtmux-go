@@ -283,18 +283,21 @@ does not clean up the application: keep ownership reachable and call `Kill`
 followed by `Wait`. Shutting down a disposable tmux server also closes PTYs;
 it does not guarantee that HUP-ignoring applications have exited.
 
-`Kill` dispatches SIGKILL to the process group whose ID tmux reported in the
-command group that started the program. In the protected queue it compares the
-pane tmux resolved with the owned pane's ID, because tmux resolves a removed
-target pane to an attached client's active pane. It then requires that the pane
-still holds the program: tmux prints the recorded process ID, or prints none
-and has not collected an exit. From tmux 3.8 the second is what a running
-program that closed its terminal looks like. Otherwise `Kill` signals nothing.
-It returns an error if tmux reported no process ID at the start.
+`Kill` dispatches SIGKILL to the process group whose ID tmux reported when it
+started the program. The signal job compares the pane tmux resolved with the
+owned pane's ID, because tmux resolves a removed target pane to an attached
+client's active pane, and the process ID that pane prints with the recorded
+one. From tmux 3.8 a pane prints no process ID once its program closed its
+terminal, and the recorded ID may by then belong to another process. There the
+job signals only a child of the tmux server, which it reads from `/proc` or,
+without one, from `ps`. Otherwise `Kill` signals nothing. It returns an error if
+tmux reported no process ID at the start.
 The signal job runs asynchronously. Kernel PID reuse during placeholder
-replacement, group reuse before signal delivery, descendants that leave the
-group, and deliberate witness/receipt forgery by another tmux controller are
-outside the guarantee. Native queue serialization protects ordinary command
+replacement, reuse of the program's ID for another pane of the same server,
+reuse while a descendant outside the group keeps the terminal open, reuse
+between the job's check and its signal, descendants that leave the group, and
+deliberate witness/receipt forgery by another tmux controller are outside the
+guarantee. Native queue serialization protects ordinary command
 interleaving; terminal ownership is not filesystem, network or privilege
 confinement. Pane cleanup closes its terminal and does not attest that every
 descendant has exited.

@@ -33,6 +33,9 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - `Running.Kill` now ends a process that closed its terminal on tmux 3.8. It
   returned nil and signalled nothing before.
   ([libtmux/central#40](https://github.com/libtmux/central/issues/40))
+- `Running.Kill` on a command that has ended no longer signals the process that
+  got its process ID since, unless that one runs in another pane of the same
+  server. It did with releases before tmux 3.8.
 - `Running.Kill` now returns an error if tmux reported no process ID when the
   command started. It returned nil before.
   ([libtmux/central#40](https://github.com/libtmux/central/issues/40))

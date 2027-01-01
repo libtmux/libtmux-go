@@ -8,6 +8,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -810,11 +812,118 @@ func TestProgramCaptureCleansPrivateDirectoryOnFailure(t *testing.T) {
 // hangup that follows, and runs on until its tmux server is gone.
 const closesItsTerminal = `exec /bin/sh -c 'trap "" HUP; exec 0<&- 1>&- 2>&-; while kill -0 $PPID; do sleep 1; done'`
 
+// signalsSent runs the signal job tmux expanded, in shell, with an echo in
+// place of its kill, and returns what the job would have asked kill for. The
+// job finds the programs it runs on path.
+func signalsSent(ctx context.Context, t *testing.T, shell, path, job string) string {
+	t.Helper()
+	command := exec.CommandContext(ctx, shell, "-c", strings.Replace(job, "kill -s", "echo -s", 1))
+	command.Env = []string{"PATH=" + path}
+	output, err := command.Output()
+	if err != nil {
+		t.Fatalf("signal job %q: %v", job, err)
+	}
+	return strings.TrimSpace(string(output))
+}
+
+// startBystander starts a process that is no child of a tmux server.
+func startBystander(t *testing.T) *exec.Cmd {
+	t.Helper()
+	bystander := exec.Command("sleep", "300")
+	if err := bystander.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if bystander.ProcessState != nil {
+			return
+		}
+		if err := bystander.Process.Kill(); err != nil {
+			t.Error(err)
+		}
+		if _, err := bystander.Process.Wait(); err != nil {
+			t.Error(err)
+		}
+	})
+	return bystander
+}
+
+// The states a pane can print for the recorded ID, and who holds that ID by
+// then. Only a pane tmux still reads from vouches for it alone.
+func TestKillCommandSparesAReusedProcessID(t *testing.T) {
+	holder := startBystander(t).Process.Pid
+	ended := startBystander(t)
+	if err := ended.Process.Kill(); err != nil {
+		t.Fatal(err)
+	}
+	if err := ended.Wait(); ended.ProcessState == nil {
+		t.Fatal(err)
+	}
+	none := ended.Process.Pid
+	server, stranger := os.Getpid(), os.Getppid()
+	for _, test := range []struct {
+		name      string
+		recorded  int
+		pane      string
+		printed   string
+		dead      string
+		server    int
+		signalled bool
+	}{
+		{"open terminal", holder, "%1", "the ID", "0", server, true},
+		{"open terminal of a traced process", holder, "%1", "the ID", "0", stranger, true},
+		{"closed terminal before 3.8", holder, "%1", "the ID", "1", server, true},
+		{"reused after an exit before 3.8", holder, "%1", "the ID", "1", stranger, false},
+		{"free after an exit before 3.8", none, "%1", "the ID", "1", server, true},
+		{"closed terminal from 3.8", holder, "%1", "", "0", server, true},
+		{"reused after a respawn from 3.8", holder, "%1", "", "0", stranger, false},
+		{"free after a respawn from 3.8", none, "%1", "", "0", server, false},
+		{"ended from 3.8", holder, "%1", "", "1", server, false},
+		{"another process in the pane", holder, "%1", "1234567", "0", server, false},
+		{"another pane", holder, "%2", "the ID", "0", server, false},
+	} {
+		for _, source := range []string{"/proc", "ps"} {
+			t.Run(test.name+"/"+source, func(t *testing.T) {
+				job, path := killCommand("%1", test.recorded), ""
+				if source == "ps" {
+					path = os.Getenv("PATH")
+					if _, err := exec.LookPath("ps"); err != nil {
+						t.Skip("ps is not installed")
+					}
+					job = strings.Replace(job, "/proc/", filepath.Join(t.TempDir(), "proc")+"/", 1)
+				} else if _, err := os.Stat("/proc/self/status"); err != nil {
+					t.Skip("no Linux /proc here")
+				}
+				printed, want := test.printed, ""
+				if printed == "the ID" {
+					printed = strconv.Itoa(test.recorded)
+				}
+				if test.signalled {
+					want = "-s KILL -- -" + strconv.Itoa(test.recorded)
+				}
+				expanded := strings.NewReplacer(
+					"#{pane_id}", test.pane, "#{pane_pid}", printed,
+					"#{pane_dead}", test.dead, "#{pid}", strconv.Itoa(test.server),
+				).Replace(job)
+				// tmux 3.5 runs the job in the user's default shell.
+				for _, shell := range []string{"/bin/sh", "zsh", "fish", "csh"} {
+					installed, err := exec.LookPath(shell)
+					if err != nil {
+						continue
+					}
+					if got := signalsSent(t.Context(), t, installed, path, expanded); got != want {
+						t.Errorf("signal job in %s sent %q, want %q; tmux expanded it to %s", shell, got, want, expanded)
+					}
+				}
+			})
+		}
+	}
+}
+
 // A run-shell job writes down the command tmux expanded for it, which shows
-// what the signal job would run for each pane tmux could resolve.
+// what the signal job would do for each pane tmux could resolve.
 //
 //libtmux:real-tmux
-func TestKillCommandYieldsAKillOnlyForItsOwnPaneAndProcess(t *testing.T) {
+func TestKillCommandSignalsOnlyItsOwnPaneAndProcess(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
 	defer cancel()
 	binary, explicit := configuredLiveTestTmux()
@@ -896,7 +1005,13 @@ func TestKillCommandYieldsAKillOnlyForItsOwnPaneAndProcess(t *testing.T) {
 		{"another pane", owned, other.pane, false},
 		{"its own pane after a respawn", respawned, respawned.pane, false},
 	}
-	if hidesClosed {
+	if !hidesClosed {
+		// The pane prints the ID of its ended process. Nothing holds it, so the
+		// signal can reach only what is left of the group.
+		exited := start("exit 7")
+		waitForRow(exited.pane, fmt.Sprintf("[1|7|%d]", exited.process))
+		tests = append(tests, kill{"its own pane once the process ended", exited, exited.pane, true})
+	} else {
 		closed, exited, reclosed, revived := start(closesItsTerminal), start("exit 7"), start("exec cat"), start("exit 7")
 		waitForRow(closed.pane, "[0||]")
 		waitForRow(exited.pane, "[1|7|]")
@@ -905,6 +1020,8 @@ func TestKillCommandYieldsAKillOnlyForItsOwnPaneAndProcess(t *testing.T) {
 		waitForRow(revived.pane, "[1|7|]")
 		respawn(revived.pane, "-E")
 		waitForRow(revived.pane, "[0||]")
+		// Another process got the ID the start recorded.
+		reused := &Running{pane: revived.pane, process: startBystander(t).Process.Pid}
 		tests = append(
 			tests,
 			kill{"its own pane once the process closed its terminal", closed, closed.pane, true},
@@ -912,23 +1029,28 @@ func TestKillCommandYieldsAKillOnlyForItsOwnPaneAndProcess(t *testing.T) {
 			kill{"its own pane once the process ended", exited, exited.pane, false},
 			kill{"its own pane after a respawn whose process closed its terminal", reclosed, reclosed.pane, false},
 			kill{"its own pane after a respawn without a process", revived, revived.pane, false},
+			kill{"its own pane when another process got the ID", reused, reused.pane, false},
 		)
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			want := "true; true"
+			want := ""
 			if test.want {
-				want = fmt.Sprintf("kill -s KILL -- -%d 2>/dev/null; true", test.handle.process)
+				want = fmt.Sprintf("-s KILL -- -%d", test.handle.process)
 			}
 			expanded := filepath.Join(t.TempDir(), "job")
-			write := "printf %s '" + killCommand(test.handle.pane.ID(), test.handle.process) + "' > '" + expanded + "'"
+			quoted := strings.ReplaceAll(killCommand(test.handle.pane.ID(), test.handle.process), "'", `'\''`)
+			write := "printf %s '" + quoted + "' > '" + expanded + "'"
 			if _, err := server.literalCmd(ctx, "run-shell", "-t", test.resolved.ID().String(), "--", write); err != nil {
 				t.Fatal(err)
 			}
-			got, err := os.ReadFile(expanded)
-			if err != nil || string(got) != want {
-				t.Errorf("signal job for pane %s when tmux resolves pane %s = (%q, %v), want %q",
-					test.handle.pane.ID(), test.resolved.ID(), got, err, want)
+			job, err := os.ReadFile(expanded)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := signalsSent(ctx, t, "/bin/sh", os.Getenv("PATH"), string(job)); got != want {
+				t.Errorf("signal job for pane %s when tmux resolves pane %s sent %q, want %q; tmux expanded it to %s",
+					test.handle.pane.ID(), test.resolved.ID(), got, want, job)
 			}
 		})
 	}

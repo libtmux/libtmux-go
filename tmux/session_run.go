@@ -24,10 +24,6 @@ import (
 // capability record.
 var paneExitDrainPipeVersion = Version{raw: "3.7", major: 3, minor: 7}
 
-// respawnedOption is a pane option that the pane of a [Session.Start] command
-// gains once tmux respawns it, see [startInPlaceholder].
-const respawnedOption = "@libtmux_go_respawned"
-
 var errProcessUnknown = errors.New("tmux reported no process ID for the command")
 
 // RunOptions configures [Session.Run], [Session.Start], [Session.RunProgram]
@@ -362,11 +358,6 @@ func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []s
 
 // startInPlaceholder respawns pane with the command and returns the ID of the
 // process tmux started, or zero if tmux reported none.
-//
-// The same command list arms a hook that marks the pane when tmux gives it yet
-// another process. From tmux 3.8 a pane whose process closed its terminal
-// prints no #{pane_pid}, and a respawn clears the record of an earlier exit,
-// so nothing else says that the process ID read here is out of date.
 func startInPlaceholder(ctx context.Context, pane Pane, request RespawnRequest) (Pane, int, error) {
 	target, err := exactPaneTarget(pane)
 	if err != nil {
@@ -385,11 +376,6 @@ func startInPlaceholder(ctx context.Context, pane Pane, request RespawnRequest) 
 	}
 	report, receipt := processReceipt(pane)
 	commands = append(append(commands, ";"), report...)
-	// -q passes over releases without the hook, which are the ones that keep
-	// printing the process ID.
-	id := pane.ID().String()
-	commands = append(commands, ";", "set-option", "-p", "-q", "-t", id,
-		"pane-created", "set-option -p -t "+id+" "+respawnedOption+" 1")
 	result, err := pane.server.dispatchCommandList(ctx, commands)
 	if _, err := requireRedactedLifecycleSuccess("respawn-pane", result, err); err != nil {
 		return Pane{}, 0, err
@@ -994,21 +980,27 @@ func awaitWriterStop(stopped <-chan struct{}) {
 //
 // Kill signals only the process its own pane was given when the command
 // started. tmux accepts a target pane that no longer exists and, with a
-// client attached, resolves that client's active pane in its place.
-// So the tmux command that sends the signal first checks that it resolved
-// this pane and that the pane still holds the process ID tmux reported at the
-// start, and otherwise sends nothing.
-// A process that closed its terminal is signalled too, although from tmux 3.8
-// its pane prints no process ID: there tmux must not have collected an exit.
-// tmux runs the check when it runs the command, on whatever host the server
-// is on, before it dispatches the background signal job. Kernel PID reuse and
-// descendants that leave the group remain outside this guarantee.
+// client attached, resolves that client's active pane in its place. So the
+// signal job first compares the pane tmux resolved, and the process ID that
+// pane prints, with this command's own.
+//
+// From tmux 3.8 a pane prints no process ID once its process closed its
+// terminal. Before 3.8 it still prints that of a process that has ended. In
+// both cases the kernel may have given the recorded ID to another process, so
+// there the job signals a process only if it is a child of the tmux server. It
+// reads that from /proc or, without one, from ps, on the server's host.
+//
+// Three reused IDs remain that the job takes for the command's: one that went
+// to another pane of the same server, one taken while a descendant that left
+// the process group keeps the terminal open, and one taken between the check
+// and the signal. A descendant that left the group is not signalled.
 // If tmux reported no process ID at the start, Kill returns an error.
 //
 // For a [Session.Start] command, a pane that is gone, or that a respawn gave
-// another process, makes Kill a no-op that returns nil. Kill reports only
-// whether tmux could dispatch the request, not whether a process still
-// existed to receive it.
+// another process, makes Kill a no-op that returns nil. The command may still
+// be running then, if it ignored the hangup it got when it lost its pane.
+// Kill reports only whether tmux could dispatch the request, not whether a
+// process still existed to receive it.
 //
 // A StartProgram owner first consumes its pending generation witness in the
 // same daemon command group. A respawned, moved or removed pane, or lost
@@ -1038,23 +1030,28 @@ func (r *Running) Kill(ctx context.Context) error {
 	return nil
 }
 
-// run-shell expands formats for the target client's active pane when its
-// target is gone, so the format yields a kill only for this pane, and only
-// while the pane still holds process. The final true keeps tmux from posting a
-// failed kill's exit status as a message.
+// killCommand returns the shell job that signals process, the one pane was
+// given at the start. tmux expands the formats in it for the pane it resolved,
+// which is the target client's active pane once pane is gone. The cases are:
 //
-// From tmux 3.8 a pane whose process closed its terminal prints no process ID.
-// pane_dead 0 then says that tmux has collected no exit since the pane's last
-// respawn. While respawnedOption is unset that respawn is the one that started
-// process, so the kernel cannot have given its ID to another process yet. A
-// [Session.StartProgram] pane has no such option: its witness excludes a later
-// respawn.
+//   - The pane prints the ID and its terminal is open, so the process or
+//     something it started still runs.
+//   - The pane prints the ID of a process that closed its terminal or ended,
+//     as tmux does before 3.8. The ID must belong to a child of the server, or
+//     to no process, where the signal still reaches the rest of the group.
+//   - The pane prints no ID, and tmux has collected no exit since the pane's
+//     last respawn. Another client may have made that respawn, and one whose
+//     fork failed leaves the same, so only a child of the server will do.
+//
+// It names /bin/sh because tmux 3.5 runs jobs in the user's default shell. The
+// final true keeps tmux from posting a failed job's status as a message.
 func killCommand(pane PaneID, process int) string {
-	pid := strconv.Itoa(process)
-	uncollected := "#{==:#{pane_dead}#{pane_pid}#{" + respawnedOption + "},0}"
-	holds := "#{||:#{==:#{pane_pid}," + pid + "}," + uncollected + "}"
-	return "#{?#{&&:#{==:#{pane_id}," + pane.String() + "}," + holds + "}," +
-		"kill -s KILL -- -" + pid + " 2>/dev/null,true}; true"
+	id, pid := pane.String(), strconv.Itoa(process)
+	return `/bin/sh -c 'p=; while read -r k v; do [ "$k" = PPid: ] && p=$v; done 2>/dev/null </proc/` + pid + `/status; ` +
+		`[ "$p" ] || p=$(echo $(ps -o ppid= -p ` + pid + `)); ` +
+		`case "#{pane_id}/#{pane_pid}/#{pane_dead}/$p" in ` +
+		id + "/" + pid + "/0/*|" + id + "/" + pid + "/1/|" + id + "/" + pid + "/1/#{pid}|" + id + "//0/#{pid}) " +
+		"kill -s KILL -- -" + pid + " 2>/dev/null;; esac; true'"
 }
 
 func (r *Running) checkProgram(ctx context.Context) error {
