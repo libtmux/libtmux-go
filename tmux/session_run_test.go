@@ -192,9 +192,12 @@ func (r *deadPaneRunner) Run(
 
 // openPaneRunner reports a command that runs for a while and then ends with
 // status 7 in a pane whose terminal tmux still holds open. Nothing signals it.
+// A pipe-pane command, if any, needs the time piped to read the output, and
+// tmux closes the pane after that.
 type openPaneRunner struct {
 	version Version
 	runs    time.Duration
+	piped   time.Duration
 	begun   time.Time
 }
 
@@ -211,8 +214,14 @@ func (r *openPaneRunner) Run(ctx context.Context, request tmuxcmd.Request) (tmux
 			"session_id": "$1", "window_id": "@1", "window_index": "0",
 			"pane_id": "%1", "pane_index": "0", "pane_dead": "0", "pane_tty": "/dev/pts/1",
 		}
+		if r.piped > 0 {
+			values["pane_pipe"] = "1"
+		}
 		if time.Since(r.begun) >= r.runs {
 			values["pane_dead_status"] = "7"
+		}
+		if r.piped > 0 && time.Since(r.begun) >= r.runs+r.piped {
+			values["pane_dead"], values["pane_pipe"] = "1", "0"
 		}
 		fields, err := formatFieldsFor("list-panes", r.version)
 		if err != nil {
@@ -255,6 +264,44 @@ func TestWaitForExitTakesARecordedEndOfALivePane(t *testing.T) {
 				err := running.waitForExit(ctx)
 				if took := time.Since(runner.begun); err != nil || took > test.latest {
 					t.Errorf("waitForExit() = %v after %v, want nil within %v", err, took, test.latest)
+				}
+			})
+		})
+	}
+}
+
+// tmux keeps an ended command's pane until its pipe-pane command has read all
+// output. Ending the wait sooner would remove the pane with the rest unread.
+func TestWaitForExitLeavesThePaneToItsPipe(t *testing.T) {
+	const never = 24 * time.Hour
+	for _, test := range []struct {
+		name             string
+		piped, deadline  time.Duration
+		earliest, latest time.Duration
+	}{
+		{"until it has read all", 20 * time.Second, 0, 20 * time.Second, 20*time.Second + maximumLivenessDelay + time.Second},
+		{"for a limited time without a deadline", never, 0, pipeDrainLimit, pipeDrainLimit + 2*time.Second},
+		{"until shortly before a deadline", never, 2 * time.Minute, 2*time.Minute - 2*time.Second, 2*time.Minute - time.Second},
+		{"not at all once the deadline is near", never, time.Second, 0, time.Second - 100*time.Millisecond},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				runner := &openPaneRunner{version: mustParseVersion(t, "3.8"), piped: test.piped, begun: time.Now()}
+				server := serverWithRunner(runner)
+				running := &Running{
+					session: Session{server: server, sessionID: "$1"},
+					pane:    Pane{server: server, sessionID: "$1", windowID: "@1", paneID: "%1"},
+					channel: "piped",
+				}
+				ctx := t.Context()
+				if test.deadline > 0 {
+					var cancel context.CancelFunc
+					ctx, cancel = context.WithTimeout(ctx, test.deadline)
+					defer cancel()
+				}
+				err := running.waitForExit(ctx)
+				if took := time.Since(runner.begun); err != nil || took < test.earliest || took > test.latest {
+					t.Errorf("waitForExit() = %v after %v, want nil from %v to %v", err, took, test.earliest, test.latest)
 				}
 			})
 		})

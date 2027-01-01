@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strconv"
@@ -131,6 +132,83 @@ func TestCommandWaitEndsWhileItsTerminalIsHeld(t *testing.T) {
 	windows, err := server.Windows(t.Context())
 	if err != nil || len(windows) != 1 {
 		t.Errorf("windows after the commands = %d, %v; want the session's own one", len(windows), err)
+	}
+}
+
+// tmux keeps the pane of an ended command until its pipe-pane command has read
+// all output. Wait does too: removing the pane would lose the rest.
+func TestCommandWaitLeavesThePaneToItsPipe(t *testing.T) {
+	const rows = 100000
+	for _, by := range []string{"Start, a hook", "Start, Pipe", "StartProgram, Pipe"} {
+		t.Run(by, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 2*hangguard.Wait)
+			defer cancel()
+			server := tmuxtest.NewServer(ctx, t)
+			session := oneSession(ctx, t, server)
+			directory := t.TempDir()
+			file := func(name string) string { return filepath.Join(directory, name) }
+			exists := func(name string) bool { _, err := os.Stat(file(name)); return err == nil }
+			reader := "until test -e " + file("go") + "; do sleep 0.05; done; cat >" + file("log") + "; : >" + file("done")
+			if by == "Start, a hook" {
+				if _, err := server.Cmd(ctx, "set-hook", "-g", "after-new-window", `pipe-pane "`+reader+`"`); err != nil {
+					t.Fatal(err)
+				}
+			}
+			script := fmt.Sprintf("read go; seq 1 %d; exit 7", rows)
+			var running *tmux.Running
+			var err error
+			if by == "StartProgram, Pipe" {
+				tmuxtest.RequireVersion(ctx, t, server, "3.8")
+				running, err = session.StartProgram(ctx, "sh", []string{"-c", script}, tmux.RunOptions{})
+			} else {
+				running, err = session.Start(ctx, "sh -c '"+script+"'", tmux.RunOptions{})
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if by != "Start, a hook" {
+				if err := running.Pane().Pipe(ctx, tmux.PipePaneRequest{Command: &reader}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := running.Enter(ctx); err != nil {
+				t.Fatal(err)
+			}
+			waiting := time.Now()
+			returned := make(chan struct{})
+			go func() {
+				defer close(returned)
+				if result, err := running.Wait(ctx); err != nil || result.Status != 7 {
+					t.Errorf("Wait() = status %d, %v; want status 7", result.Status, err)
+				}
+			}()
+			// The reader starts only once Wait must have looked at the pane
+			// after the end: the time between two looks is about what Wait
+			// has run.
+			for ctx.Err() == nil {
+				pane, err := running.Pane().Refresh(ctx)
+				if _, ended := pane.DeadStatus(); ended || err != nil {
+					break
+				}
+				time.Sleep(20 * time.Millisecond)
+			}
+			select {
+			case <-returned:
+				t.Error("Wait() returned before the pipe had read all output")
+			case <-time.After(time.Since(waiting) + 2*time.Second):
+			}
+			if err := os.WriteFile(file("go"), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			<-returned
+			for !exists("done") && ctx.Err() == nil {
+				time.Sleep(20 * time.Millisecond)
+			}
+			log, err := os.ReadFile(file("log"))
+			if read := strings.Fields(string(log)); err != nil || len(read) != rows || read[rows-1] != strconv.Itoa(rows) {
+				t.Errorf("the pipe read %d rows, %v; want %d", len(read), err, rows)
+			}
+		})
 	}
 }
 

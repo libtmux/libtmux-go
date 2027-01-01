@@ -338,3 +338,8 @@ about the last half second before the context's deadline, or earlier on a busy
 server, can still be reported as the deadline; a later `Wait` returns it. The
 screen is the one about half a second after the check: it includes what the
 other process wrote, which can have pushed the program's own lines out.
+
+While a `pipe-pane` command has yet to read all output, `Wait` leaves the pane
+to it, until shortly before the deadline or, without one, for 30 seconds. What
+the command has not read by then is lost with the pane. A process that goes on
+writing can keep `Wait` waiting that long.

@@ -446,6 +446,12 @@ func (r *Running) Pane() Pane {
 // second before that, or earlier on a busy server, can still be reported as the
 // deadline. A later Wait returns it.
 //
+// A [Pane.Pipe] command that has yet to read all output also keeps tmux from
+// signalling the end. Wait then leaves the pane to it until it has, but only
+// until shortly before the deadline or, without one, for 30 seconds. What it
+// has not read by then is lost with the pane. Something the command started
+// that goes on writing can keep the pipe busy, and Wait waiting, that long.
+//
 // A command whose process tmux never reaps has no outcome to report, and
 // Wait ends with [ErrOutcomeUnrecorded] rather than the zero status that would
 // make a failed command look successful. A removal failure names the window
@@ -568,6 +574,18 @@ const (
 // read what the command printed.
 const signalHandoverDelay = 500 * time.Millisecond
 
+// pipeDrainLimit is how long a wait whose ctx has no deadline leaves an ended
+// command's pane to a pipe-pane command that has yet to read all output.
+// Something that goes on writing can keep such a pipe busy forever. Before a
+// deadline the wait stops early enough to read the outcome and the screen: by
+// pipeDrainMargin, or by pipeDrainLooks times what the last look took if that
+// is longer, as it is on a busy server.
+const (
+	pipeDrainLimit  = 30 * time.Second
+	pipeDrainMargin = 1500 * time.Millisecond
+	pipeDrainLooks  = 8
+)
+
 // waitForExit returns when tmux signals the pane's death, or when the command's
 // outcome is found recorded. The signal is edge-triggered and arrives once, so a
 // wait that trusted it alone would hang for as long as ctx allowed if it never
@@ -593,6 +611,7 @@ func (r *Running) waitForExit(ctx context.Context) error {
 	settleDelay := outcomeSettleDelay / 2
 	var settling time.Duration
 	var asked bool
+	var ended time.Time // when a look first found the outcome
 	for {
 		var changed <-chan struct{}
 		if r.lifetime != nil {
@@ -618,6 +637,7 @@ func (r *Running) waitForExit(ctx context.Context) error {
 			continue
 		case <-timer.C:
 		}
+		looked := time.Now()
 		pane, err := r.pane.Refresh(ctx)
 		if err != nil {
 			return err
@@ -630,7 +650,19 @@ func (r *Running) waitForExit(ctx context.Context) error {
 		// tmux 3.7 and later keep the pane open and unsignaled until
 		// everything else that holds the terminal has closed it.
 		if outcomeRecorded(pane) {
-			return awaitDeathSignal(ctx, signaled)
+			if ended.IsZero() {
+				ended = time.Now()
+			}
+			// A pipe-pane command that has yet to read all output keeps the
+			// pane open too, and loses the rest with the pane. tmux looks at
+			// the pane again, and signals, each time it has passed on all it
+			// had, which is at once for the pipe Start installs.
+			left := pipeDrainLeft(ctx, ended, time.Since(looked))
+			if piping, _ := pane.Formats().PanePipe(); !piping || left <= 0 {
+				return awaitDeathSignal(ctx, signaled, ended)
+			}
+			delay = min(nextLivenessDelay(ctx, delay), left)
+			continue
 		}
 		if dead, ok := pane.Dead(); ok && dead {
 			if settling >= limit {
@@ -660,6 +692,16 @@ func (r *Running) waitForExit(ctx context.Context) error {
 		}
 		delay = nextLivenessDelay(ctx, delay)
 	}
+}
+
+// pipeDrainLeft returns how much longer a wait leaves the pane of a command to
+// a pipe-pane command. It found the outcome at ended, and its last look at the
+// pane took look.
+func pipeDrainLeft(ctx context.Context, ended time.Time, look time.Duration) time.Duration {
+	if deadline, ok := ctx.Deadline(); ok {
+		return time.Until(deadline) - max(pipeDrainMargin, pipeDrainLooks*look)
+	}
+	return pipeDrainLimit - time.Since(ended)
 }
 
 // nextLivenessDelay doubles the time between two looks at a running command up
@@ -725,10 +767,11 @@ func outcomeRecorded(pane Pane) bool {
 // pane's terminal, and the last of what the command printed reaches the screen
 // on the way there. The liveness check is there to notice a signal that never
 // comes, not to answer ahead of one that is on its way, so it gives up only
-// after a delay no healthy pane needs, or after half of what ctx has left. The
-// other half is for reading the outcome, which can still miss the deadline.
-func awaitDeathSignal(ctx context.Context, signaled <-chan error) error {
-	limit := signalHandoverDelay
+// after a delay no healthy pane needs, counted from when the wait found the end
+// at ended, or after half of what ctx has left. The other half is for reading
+// the outcome, which can still miss the deadline.
+func awaitDeathSignal(ctx context.Context, signaled <-chan error, ended time.Time) error {
+	limit := signalHandoverDelay - time.Since(ended)
 	if deadline, ok := ctx.Deadline(); ok {
 		limit = min(limit, time.Until(deadline)/2)
 	}

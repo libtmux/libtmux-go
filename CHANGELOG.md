@@ -50,7 +50,10 @@ span modules, such as documentation, CI and release tooling, are listed here.
   tmux has output left to read. On tmux 3.7 and later they waited until that
   process ended or the context did. tmux sends no signal there, so they can
   return about 6 seconds after the exit. `RunResult.Lines` also holds what the
-  other process wrote, which can push the command's own lines out. (#352)
+  other process wrote, which can push the command's own lines out. If a
+  `pipe-pane` command has yet to read all output, they wait for it until
+  shortly before the deadline or, without one, for 30 seconds. Before, that had
+  no limit. (#352)
 
 ### Documentation
 
