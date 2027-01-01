@@ -1020,7 +1020,8 @@ func awaitWriterStop(stopped <-chan struct{}) {
 // pipe-pane command; it was taken while a descendant that left the process
 // group keeps the terminal open; or it was taken between the check and the
 // signal. A descendant that left the group is not signalled.
-// If tmux reported no process ID at the start, Kill returns an error.
+// If tmux reported no process ID at the start, Kill returns an error that says
+// so, whatever happened to the pane since.
 //
 // For a [Session.Start] command, a pane that is gone, or that a respawn gave
 // another process, makes Kill a no-op that returns nil. From tmux 3.8a, so does
@@ -1030,8 +1031,9 @@ func awaitWriterStop(stopped <-chan struct{}) {
 // process still existed to receive it.
 //
 // A StartProgram owner first consumes its pending generation witness in the
-// same daemon command group. A respawned, moved or removed pane, or lost
-// observation, returns ErrProgramReplaced and signals nothing.
+// same daemon command group. Where the process ID is known, a respawned, moved
+// or removed pane, or lost observation, returns ErrProgramReplaced and signals
+// nothing.
 // Once Wait has cached completion, Kill has no effect.
 func (r *Running) Kill(ctx context.Context) error {
 	if r.lifetime != nil && r.exited.Load() {

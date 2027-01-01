@@ -44,7 +44,8 @@ span modules, such as documentation, CI and release tooling, are listed here.
   or returned a result without a status or a signal. It can notice up to 30
   seconds late.
 - `Running.Kill` now returns an error if tmux reported no process ID when the
-  command started. It returned nil before.
+  command started. It returned nil before, or `ErrProgramReplaced` if a
+  `Session.StartProgram` pane was no longer the program's.
   ([libtmux/central#40](https://github.com/libtmux/central/issues/40))
 
 ### Documentation
