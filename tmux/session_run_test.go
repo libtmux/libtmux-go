@@ -237,6 +237,9 @@ func TestWaitForExitTakesARecordedEndOfALivePane(t *testing.T) {
 	}{
 		{"ended before the first look", 0, time.Hour, time.Second},
 		{"found at a later look", time.Minute, time.Hour, time.Minute + maximumLivenessDelay + time.Second},
+		// The looks are further apart than the time left after this end.
+		{"found before the deadline", 40 * time.Second, time.Minute, time.Minute},
+		{"found right before the deadline", 59500 * time.Millisecond, time.Minute, time.Minute},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {

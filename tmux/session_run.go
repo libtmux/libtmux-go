@@ -441,7 +441,8 @@ func (r *Running) Pane() Pane {
 // The command's own end is what counts, not that of everything it started.
 // tmux does not signal it while something else holds the terminal and output
 // is left to read. Only the liveness check finds it then, up to as long after
-// the end as the command had run, and at most 30 seconds.
+// the end as the command had run, and at most 30 seconds. It looks more often
+// as a deadline of ctx comes near.
 //
 // A command whose process tmux never reaps has no outcome to report, and
 // Wait ends with [ErrOutcomeUnrecorded] rather than the zero status that would
@@ -654,8 +655,19 @@ func (r *Running) waitForExit(ctx context.Context) error {
 			delay = settleDelay
 			continue
 		}
-		delay = min(delay*2, maximumLivenessDelay)
+		delay = nextLivenessDelay(ctx, delay)
 	}
+}
+
+// nextLivenessDelay doubles the time between two looks at a running command up
+// to maximumLivenessDelay, and keeps it to half of what ctx has left, so that
+// an end tmux never signals is found before a deadline and not lost to it.
+func nextLivenessDelay(ctx context.Context, current time.Duration) time.Duration {
+	next := min(current*2, maximumLivenessDelay)
+	if deadline, ok := ctx.Deadline(); ok {
+		next = max(initialLivenessDelay, min(next, time.Until(deadline)/2))
+	}
+	return next
 }
 
 // nextSettleDelay is how long to wait before asking tmux again whether it has
@@ -709,9 +721,14 @@ func outcomeRecorded(pane Pane) bool {
 // pane's terminal, and the last of what the command printed reaches the screen
 // on the way there. The liveness check is there to notice a signal that never
 // comes, not to answer ahead of one that is on its way, so it gives up only
-// after a delay no healthy pane needs.
+// after a delay no healthy pane needs, or after half of what ctx has left: an
+// end that is known is not reported as a deadline.
 func awaitDeathSignal(ctx context.Context, signaled <-chan error) error {
-	timer := time.NewTimer(signalHandoverDelay)
+	limit := signalHandoverDelay
+	if deadline, ok := ctx.Deadline(); ok {
+		limit = min(limit, time.Until(deadline)/2)
+	}
+	timer := time.NewTimer(limit)
 	defer timer.Stop()
 	select {
 	case err := <-signaled:
