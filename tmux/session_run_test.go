@@ -209,7 +209,7 @@ func (r *openPaneRunner) Run(ctx context.Context, request tmuxcmd.Request) (tmux
 	case slices.Contains(request.Arguments, "list-panes"):
 		values := map[string]string{
 			"session_id": "$1", "window_id": "@1", "window_index": "0",
-			"pane_id": "%1", "pane_index": "0", "pane_dead": "0",
+			"pane_id": "%1", "pane_index": "0", "pane_dead": "0", "pane_tty": "/dev/pts/1",
 		}
 		if time.Since(r.begun) >= r.runs {
 			values["pane_dead_status"] = "7"
