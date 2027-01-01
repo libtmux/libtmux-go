@@ -440,9 +440,11 @@ func (r *Running) Pane() Pane {
 //
 // The command's own end is what counts, not that of everything it started.
 // tmux 3.7 and later do not signal it while something else holds the terminal
-// and output is left to read. Only the liveness check finds it then, up to as
-// long after the end as the command had run, and at most 30 seconds. It looks
-// more often as a deadline of ctx comes near.
+// and output is left to read. Only the liveness check finds it then, at most 5
+// seconds later, and Wait can return about 6 seconds after the end. It looks
+// more often as a deadline of ctx comes near, but an end in about the last half
+// second before that, or earlier on a busy server, can still be reported as the
+// deadline. A later Wait returns it.
 //
 // A command whose process tmux never reaps has no outcome to report, and
 // Wait ends with [ErrOutcomeUnrecorded] rather than the zero status that would
@@ -532,10 +534,11 @@ func (r *Running) outcome() runOutcome {
 // livenessDelay bounds how long waitForExit trusts tmux's signal before it
 // asks whether the command has ended, and how far that interval backs off.
 // The first check is soon enough to rescue a short command whose signal was
-// missed; the ceiling keeps a long command from being polled.
+// missed; the ceiling keeps the looks at a long command few, and bounds how
+// late an end tmux never signals is noticed.
 const (
 	initialLivenessDelay = 250 * time.Millisecond
-	maximumLivenessDelay = 30 * time.Second
+	maximumLivenessDelay = 5 * time.Second
 )
 
 // outcomeSettleDelay is how soon a pane found dead is re-read while tmux has
@@ -647,9 +650,9 @@ func (r *Running) waitForExit(ctx context.Context) error {
 			// listing panes fifty times a second.
 			//
 			// Settling is timed on its own. The liveness backoff before it
-			// grows to half a minute for a long command, and charging that
-			// to the first settle would spend the whole allowance on the
-			// wait that found the pane dead - the reap nudge below included.
+			// grows to seconds for a long command, and charging that to the
+			// first settle would spend the whole allowance on the wait that
+			// found the pane dead - the reap nudge below included.
 			settleDelay = nextSettleDelay(settleDelay)
 			settling += settleDelay
 			delay = settleDelay
@@ -661,7 +664,8 @@ func (r *Running) waitForExit(ctx context.Context) error {
 
 // nextLivenessDelay doubles the time between two looks at a running command up
 // to maximumLivenessDelay, and keeps it to half of what ctx has left, so that
-// an end tmux never signals is found before a deadline and not lost to it.
+// few ends tmux never signals are lost to a deadline. One in about the last
+// half second before it still can be.
 func nextLivenessDelay(ctx context.Context, current time.Duration) time.Duration {
 	next := min(current*2, maximumLivenessDelay)
 	if deadline, ok := ctx.Deadline(); ok {
@@ -721,8 +725,8 @@ func outcomeRecorded(pane Pane) bool {
 // pane's terminal, and the last of what the command printed reaches the screen
 // on the way there. The liveness check is there to notice a signal that never
 // comes, not to answer ahead of one that is on its way, so it gives up only
-// after a delay no healthy pane needs, or after half of what ctx has left: an
-// end that is known is not reported as a deadline.
+// after a delay no healthy pane needs, or after half of what ctx has left. The
+// other half is for reading the outcome, which can still miss the deadline.
 func awaitDeathSignal(ctx context.Context, signaled <-chan error) error {
 	limit := signalHandoverDelay
 	if deadline, ok := ctx.Deadline(); ok {
