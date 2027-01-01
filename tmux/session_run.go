@@ -1032,18 +1032,15 @@ func awaitWriterStop(stopped <-chan struct{}) {
 // observation, returns ErrProgramReplaced and signals nothing.
 // Once Wait has cached completion, Kill has no effect.
 func (r *Running) Kill(ctx context.Context) error {
-	if r.lifetime != nil {
-		if r.exited.Load() {
-			return nil
-		}
-		if r.process == 0 {
-			return fmt.Errorf("%w: %w", ErrProgramReplaced, errProcessUnknown)
-		}
-		_, err := r.lifetime.operation(ctx, true, "run-shell", "-b", "-t", r.pane.ID().String(), "--", killCommand(r.pane.ID(), r.process))
-		return err
+	if r.lifetime != nil && r.exited.Load() {
+		return nil
 	}
 	if r.process == 0 {
 		return fmt.Errorf("kill command: %w", errProcessUnknown)
+	}
+	if r.lifetime != nil {
+		_, err := r.lifetime.operation(ctx, true, "run-shell", "-b", "-t", r.pane.ID().String(), "--", killCommand(r.pane.ID(), r.process))
+		return err
 	}
 	if _, err := r.session.server.RunShell(ctx, RunShellRequest{
 		TargetPane: r.pane.ID(),

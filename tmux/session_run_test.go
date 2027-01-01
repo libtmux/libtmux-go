@@ -1176,8 +1176,8 @@ func TestKillReportsAnUnknownProcess(t *testing.T) {
 		t.Errorf("Kill() of a command without a process ID = %v, want %v", err, errProcessUnknown)
 	}
 	program := &Running{pane: pane, lifetime: &programLifetime{gate: make(chan struct{}, 1)}}
-	if err := program.Kill(t.Context()); !errors.Is(err, ErrProgramReplaced) || !errors.Is(err, errProcessUnknown) {
-		t.Errorf("Kill() of a program without a process ID = %v, want %v and %v", err, ErrProgramReplaced, errProcessUnknown)
+	if err := program.Kill(t.Context()); !errors.Is(err, errProcessUnknown) || errors.Is(err, ErrProgramReplaced) {
+		t.Errorf("Kill() of a program without a process ID = %v, want %v only", err, errProcessUnknown)
 	}
 	if runner.requests != 0 {
 		t.Errorf("Kill() without a process ID sent tmux %d commands, want none", runner.requests)
