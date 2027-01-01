@@ -45,6 +45,12 @@ span modules, such as documentation, CI and release tooling, are listed here.
   user's hook failed, or for `set-option` and `set-hook` that the command or a
   hook did, when that stops a start on a `Server` that is not bound to a
   `Connection`. The error said only `new-window exited 1`. (#352)
+- `Running.Wait`, `Running.StreamTo`, `Session.Run` and `Session.RunProgram`
+  return a command's exit while something it started holds the terminal and
+  tmux has output left to read. They waited until that process ended or the
+  context did. tmux sends no signal there, so the exit can be noticed up to 30
+  seconds late, and `RunResult.Lines` also holds what the other process wrote,
+  which can push the command's own lines out. (#352)
 
 ### Documentation
 

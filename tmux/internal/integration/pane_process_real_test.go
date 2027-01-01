@@ -425,6 +425,58 @@ func serverPaneIDs(ctx context.Context, t *testing.T, server tmux.Server) []tmux
 	return ids
 }
 
+// outlivedEnds are programs that exit 7 while something they started holds the
+// terminal and tmux has output left to read, so tmux records the status and
+// neither calls the pane dead nor signals it. What they started outlives them in
+// a process group of its own or by ignoring the hangup, and ends by itself or
+// with the pane.
+var outlivedEnds = []struct{ name, script string }{
+	{"a writer, exit at once", `set -m; (ulimit -t 20; exec yes bg) & exit 7`},
+	{"a writer, exit later", `set -m; (ulimit -t 20; exec yes bg) & sleep 0.3; exit 7`},
+	{"silent, output unread", `trap "" HUP; sleep 20 & seq 5000; exit 7`},
+}
+
+//libtmux:real-tmux
+func TestManagedProgramEndsWhileItsTerminalIsHeld(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions: %v %v", sessions, err)
+	}
+	_, connection, err := server.NewSessionConnection(ctx,
+		tmux.NewSessionRequest{Name: "held-bound"}, tmux.ConnectionOptions{Lanes: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = connection.Close() }()
+	for _, transport := range []struct {
+		name    string
+		session tmux.Session
+	}{{"process", sessions[0]}, {"connection", connection.Session()}} {
+		for _, program := range outlivedEnds {
+			t.Run(transport.name+"/"+program.name, func(t *testing.T) {
+				before := serverPaneIDs(ctx, t, server)
+				running, err := transport.session.StartProgram(ctx, "sh", []string{"-c", program.script}, tmux.RunOptions{})
+				if err != nil {
+					t.Fatal(err)
+				}
+				// The terminal stays held for longer than this.
+				waitCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+				defer cancel()
+				result, err := running.Wait(waitCtx)
+				if err != nil || result.Status != 7 || result.Signal != nil {
+					t.Errorf("Wait = status %d, signal %v, %v; want status 7", result.Status, result.Signal, err)
+				}
+				if after := serverPaneIDs(ctx, t, server); !slices.Equal(after, before) {
+					t.Errorf("panes after Wait = %v, want %v", after, before)
+				}
+			})
+		}
+	}
+}
+
 //libtmux:real-tmux
 func TestManagedProgramReportsItsEndAndRemovesOnlyItsPane(t *testing.T) {
 	ctx := t.Context()

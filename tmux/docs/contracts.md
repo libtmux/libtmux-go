@@ -316,10 +316,16 @@ recoverable from it. Colour and other attributes are dropped, and a byte that
 is not valid UTF-8 reads as U+FFFD. What a program writes right before it
 exits can be missing from that screen while its status and signal are exact,
 so a program whose last lines matter waits before it exits or writes them to a
-file. A program that closes its terminal before it exits can be ended by a
-hangup, when tmux closes the other side first, and is then reported with that
-signal in place of its status. `StreamTo` retains its late-subscription/exit gap and
-connection-route restriction. For interactive feedback, open `Pane.OpenObservation`
+file. `Wait` ends with the program, not with what the program started. While
+something else holds the terminal and output is left to read, tmux records the
+status but does not signal it. A check finds it then, at most 30 seconds later
+and more promptly for a program that ran only briefly. The screen is the one
+about half a second after that: it includes what the other process wrote, which
+can have pushed the program's own lines out. A program that closes its terminal
+before it exits can be ended by a hangup, when tmux closes the other side
+first, and is then reported with that signal in place of its status. `StreamTo`
+retains its late-subscription/exit gap and connection-route restriction. For
+interactive feedback, open `Pane.OpenObservation`
 before triggering output, keep its byte stream separate from the final screen,
 and close it independently of the program owner. A missing executable reads
 as a nonzero application result, status 1 for an argv of two or more elements

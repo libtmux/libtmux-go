@@ -69,6 +69,71 @@ func TestCommandStartWaitReportsStatus(t *testing.T) {
 	}
 }
 
+// tmux keeps a pane open, and signals nothing, while something the command
+// started holds the terminal and output is left to read. Here that outlives the
+// command in a process group of its own, which Kill does not reach, or by
+// ignoring the hangup, and ends by itself or with the pane.
+func TestCommandWaitEndsWhileItsTerminalIsHeld(t *testing.T) {
+	const (
+		writer = `sh -c 'set -m; (ulimit -t 20; exec yes bg) & sleep 0.3; exit 7'`
+		silent = `sh -c 'trap "" HUP; sleep 20 & seq 5000; exit 7'`
+	)
+	wait := func(ctx context.Context, session tmux.Session, command string) (tmux.RunResult, error) {
+		running, err := session.Start(ctx, command, tmux.RunOptions{})
+		if err != nil {
+			return tmux.RunResult{}, err
+		}
+		return running.Wait(ctx)
+	}
+	run := func(ctx context.Context, session tmux.Session, command string) (tmux.RunResult, error) {
+		return session.Run(ctx, command, tmux.RunOptions{})
+	}
+	killed := func(ctx context.Context, session tmux.Session, command string) (tmux.RunResult, error) {
+		running, err := session.Start(ctx, command, tmux.RunOptions{})
+		if err != nil {
+			return tmux.RunResult{}, err
+		}
+		for ended := false; !ended; time.Sleep(20 * time.Millisecond) {
+			pane, err := running.Pane().Refresh(ctx)
+			if err != nil {
+				return tmux.RunResult{}, err
+			}
+			_, ended = pane.DeadStatus()
+		}
+		if err := running.Kill(ctx); err != nil {
+			return tmux.RunResult{}, err
+		}
+		return running.Wait(ctx)
+	}
+	server := tmuxtest.NewServer(context.Background(), t)
+	session := oneSession(t.Context(), t, server)
+	for _, test := range []struct {
+		name    string
+		end     func(context.Context, tmux.Session, string) (tmux.RunResult, error)
+		command string
+	}{
+		{"Wait, a writer", wait, writer},
+		{"Wait, silent with output unread", wait, silent},
+		{"Run, a writer", run, writer},
+		{"Run, silent with output unread", run, silent},
+		{"Wait after Kill, a writer", killed, writer},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			// The terminal stays held for longer than this.
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			result, err := test.end(ctx, session, test.command)
+			if err != nil || result.Status != 7 || result.Signal != nil {
+				t.Errorf("status %d, signal %v, %v; want status 7", result.Status, result.Signal, err)
+			}
+		})
+	}
+	windows, err := server.Windows(t.Context())
+	if err != nil || len(windows) != 1 {
+		t.Errorf("windows after the commands = %d, %v; want the session's own one", len(windows), err)
+	}
+}
+
 // matchingLines returns, in order, the entries of lines that also appear in
 // want. Used to tolerate output tmux already folded into a pane observation's
 // baseline before the stream could be opened.

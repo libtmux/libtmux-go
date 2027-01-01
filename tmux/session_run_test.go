@@ -11,6 +11,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
@@ -187,6 +188,74 @@ func (r *deadPaneRunner) Run(
 		return tmuxcmd.Result{ExitCode: -1}, ctx.Err()
 	}
 	return tmuxcmd.Result{}, nil
+}
+
+// openPaneRunner reports a command that runs for a while and then ends with
+// status 7 in a pane whose terminal tmux still holds open. Nothing signals it.
+type openPaneRunner struct {
+	version Version
+	runs    time.Duration
+	begun   time.Time
+}
+
+func (r *openPaneRunner) Run(ctx context.Context, request tmuxcmd.Request) (tmuxcmd.Result, error) {
+	switch {
+	case slices.Contains(request.Arguments, "-V"):
+		return tmuxcmd.Result{Stdout: []string{"tmux " + r.version.String()}}, nil
+	case isIdentityProbeRequest(request):
+		return tmuxcmd.Result{ExitCode: 1, Stderr: identityProbeStderr(
+			snapshotIdentityFields(), snapshotRowValues(r.version, nil),
+		)}, nil
+	case slices.Contains(request.Arguments, "list-panes"):
+		values := map[string]string{
+			"session_id": "$1", "window_id": "@1", "window_index": "0",
+			"pane_id": "%1", "pane_index": "0", "pane_dead": "0",
+		}
+		if time.Since(r.begun) >= r.runs {
+			values["pane_dead_status"] = "7"
+		}
+		fields, err := formatFieldsFor("list-panes", r.version)
+		if err != nil {
+			return tmuxcmd.Result{}, err
+		}
+		return tmuxcmd.Result{RawStdout: framedSnapshotRecord(fields, snapshotRowValues(r.version, values))}, nil
+	case slices.Contains(request.Arguments, "wait-for"):
+		<-ctx.Done()
+		return tmuxcmd.Result{ExitCode: -1}, ctx.Err()
+	}
+	return tmuxcmd.Result{}, nil
+}
+
+// tmux does not call a pane dead, or signal its end, while something the
+// command started holds the terminal and tmux has output left to read. The
+// recorded status is the command's end all the same.
+func TestWaitForExitTakesARecordedEndOfALivePane(t *testing.T) {
+	for _, test := range []struct {
+		name           string
+		runs, deadline time.Duration
+		latest         time.Duration
+	}{
+		{"ended before the first look", 0, time.Hour, time.Second},
+		{"found at a later look", time.Minute, time.Hour, time.Minute + maximumLivenessDelay + time.Second},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				runner := &openPaneRunner{version: mustParseVersion(t, "3.8"), runs: test.runs, begun: time.Now()}
+				server := serverWithRunner(runner)
+				running := &Running{
+					session: Session{server: server, sessionID: "$1"},
+					pane:    Pane{server: server, sessionID: "$1", windowID: "@1", paneID: "%1"},
+					channel: "open",
+				}
+				ctx, cancel := context.WithTimeout(t.Context(), test.deadline)
+				defer cancel()
+				err := running.waitForExit(ctx)
+				if took := time.Since(runner.begun); err != nil || took > test.latest {
+					t.Errorf("waitForExit() = %v after %v, want nil within %v", err, took, test.latest)
+				}
+			})
+		})
+	}
 }
 
 // waitForExit reads its settle limit once. Reading it each pass shrinks it by

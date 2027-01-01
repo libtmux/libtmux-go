@@ -81,6 +81,11 @@ type RunResult struct {
 	// are not affected. A command whose last lines matter waits before it
 	// exits, for input or for a moment, or writes them to a file.
 	//
+	// Something the command started can still be writing to the terminal when
+	// the command ends. Lines then holds what tmux has read about half a
+	// second after Wait found the end: the other output is in it too, and can
+	// have pushed the command's own lines out.
+	//
 	// Lines is the text tmux rendered, not the bytes written: colour and
 	// other attributes are dropped, a carriage return overwrites the line it
 	// is on, and a byte that is not valid UTF-8 reads as U+FFFD from tmux
@@ -432,6 +437,12 @@ func (r *Running) Pane() Pane {
 // a widening liveness check, and reports its exit status and what its terminal
 // showed. Unless [RunOptions.Keep] was set, Start removes its window and
 // StartProgram removes its owned pane, preserving panes added by others.
+//
+// The command's own end is what counts, not that of everything it started.
+// tmux does not signal it while something else holds the terminal and output
+// is left to read. Only the liveness check finds it then, up to as long after
+// the end as the command had run, and at most 30 seconds.
+//
 // A command whose process tmux never reaps has no outcome to report, and
 // Wait ends with [ErrOutcomeUnrecorded] rather than the zero status that would
 // make a failed command look successful. A removal failure names the window
@@ -518,7 +529,7 @@ func (r *Running) outcome() runOutcome {
 }
 
 // livenessDelay bounds how long waitForExit trusts tmux's signal before it
-// asks whether the pane is already dead, and how far that interval backs off.
+// asks whether the command has ended, and how far that interval backs off.
 // The first check is soon enough to rescue a short command whose signal was
 // missed; the ceiling keeps a long command from being polled.
 const (
@@ -548,12 +559,14 @@ const (
 // signal once it has found the command's outcome readable. tmux records the
 // outcome as it reaps the command and signals afterwards, from the point where
 // it has finished with the pane's terminal, so the screen the command printed
-// arrives between the two.
+// arrives between the two. While something the command started holds the
+// terminal, that point may never come, and this is all the time tmux gets to
+// read what the command printed.
 const signalHandoverDelay = 500 * time.Millisecond
 
-// waitForExit returns when tmux signals the pane's death, or when the pane is
-// found already dead. The signal is edge-triggered and arrives once, so a wait
-// that trusted it alone would hang for as long as ctx allowed if it never
+// waitForExit returns when tmux signals the pane's death, or when the command's
+// outcome is found recorded. The signal is edge-triggered and arrives once, so a
+// wait that trusted it alone would hang for as long as ctx allowed if it never
 // came; the liveness check is the second exit, and it backs off so a command
 // that runs for an hour is asked about a handful of times.
 func (r *Running) waitForExit(ctx context.Context) error {
@@ -608,10 +621,14 @@ func (r *Running) waitForExit(ctx context.Context) error {
 		if err := r.checkProgram(ctx); err != nil {
 			return err
 		}
+		// A reaped command has ended even where the pane does not read dead.
+		// tmux reaps it once, and if the terminal still holds unread bytes
+		// then, the pane stays open and unsignaled until everything else
+		// that holds the terminal has closed it.
+		if outcomeRecorded(pane) {
+			return awaitDeathSignal(ctx, signaled)
+		}
 		if dead, ok := pane.Dead(); ok && dead {
-			if outcomeRecorded(pane) {
-				return awaitDeathSignal(ctx, signaled)
-			}
 			if settling >= limit {
 				return fmt.Errorf("%w: pane %s is dead and its command unreaped",
 					ErrOutcomeUnrecorded, pane.ID())
@@ -675,8 +692,10 @@ func (r *Running) settleFor(ctx context.Context) time.Duration {
 // ended. A pane reads as dead as soon as tmux closes its terminal, which it
 // does before reaping the command: server_destroy_pane closes the descriptor
 // and only then returns early when the status is not ready, and through tmux
-// 3.5a pane_dead is that closed descriptor and nothing more. Either field
-// being readable is proof the command has been reaped.
+// 3.5a pane_dead is that closed descriptor and nothing more. The reverse
+// happens too: a pane whose terminal is still open has an outcome and does not
+// read as dead. Either field being readable is proof the command has been
+// reaped, and a respawn clears both.
 func outcomeRecorded(pane Pane) bool {
 	if _, ok := pane.DeadStatus(); ok {
 		return true
@@ -685,7 +704,7 @@ func outcomeRecorded(pane Pane) bool {
 	return ok
 }
 
-// awaitDeathSignal hands a wait that found the pane finished back to tmux's
+// awaitDeathSignal hands a wait that found the command ended back to tmux's
 // own signal, which says more: tmux sends it once it has finished with the
 // pane's terminal, and the last of what the command printed reaches the screen
 // on the way there. The liveness check is there to notice a signal that never
