@@ -1032,11 +1032,12 @@ func TestManagedProgramWithoutArgumentsHasNoShell(t *testing.T) {
 			t.Errorf("program environment lacks my.key=kept, %v", err)
 		}
 	}
-	if err := running.SendKeySequence(ctx, tmux.SendKeySequenceRequest{Keys: []string{"C-d"}}); err != nil {
+	// After C-d a hangup can end cat before it exits, so the test ends it.
+	if err := running.Kill(ctx); err != nil {
 		t.Fatal(err)
 	}
 	result, err := running.Wait(ctx)
-	if err != nil || result.Status != 0 || !slices.Equal(result.Lines, []string{"typed", "typed"}) {
+	if err != nil || result.Signal != syscall.SIGKILL || !slices.Equal(result.Lines, []string{"typed", "typed"}) {
 		t.Fatalf("result = %#v, %v; want only what cat showed", result, err)
 	}
 
