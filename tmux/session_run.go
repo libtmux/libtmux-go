@@ -138,7 +138,7 @@ func (reportedSignal) Signal() {}
 // the pane ID, it attempts to remove its pane regardless of
 // [RunOptions.Keep], except after [ErrProgramReplaced]: the pane then holds
 // what another client put there. If removal fails, the error names the pane ID
-// (or window ID for placeholder creation failures) alongside the original cause. Use [Session.Start] and [Running.Wait]
+// alongside the original cause. Use [Session.Start] and [Running.Wait]
 // separately to retry a failed wait or clean up the pane yourself.
 // [Server.RunShell] runs a command with no pane at all.
 //
@@ -288,7 +288,7 @@ func programArguments(executable string, arguments []string, singletonShell stri
 //
 // If startup fails after tmux returns the pane ID, Start attempts to remove
 // its pane (preserving panes added by others). A removal failure names the pane
-// or window ID and is joined to the startup error. After a successful Start,
+// ID and is joined to the startup error. After a successful Start,
 // the pane stays in place until Wait removes it or the caller removes it.
 //
 // A session bound to a [Connection] can Start: [Running.Wait] holds a control
@@ -577,8 +577,7 @@ func (r *Running) Pane() Pane {
 // A command whose process tmux never reaps has no outcome to report, and
 // Wait ends with [ErrOutcomeUnrecorded] rather than the zero status that would
 // make a failed command look successful. A removal failure names the pane ID
-// (or window ID for placeholder creation failures) and is joined to any error
-// from reading the outcome.
+// and is joined to any error from reading the outcome.
 // From tmux 3.8a, if another client emptied the command's pane with
 // respawn-pane -E, Wait ends with [ErrProgramReplaced] and leaves the pane. It
 // looks for that at growing intervals, so it can notice up to 30 seconds late.
@@ -1060,10 +1059,11 @@ func checkStillEnded(ctx context.Context, pane Pane) error {
 	end = "#{&&:" + end + ",#{==:#{pane_dead_signal}," + sig + "}}"
 	start, hasStart := pane.StartCommand()
 	ver := pane.formats.tmuxVersion()
-	before35 := ver != (Version{}) && !ver.AtLeast(Version{raw: "3.5", major: 3, minor: 5})
-	// Through 3.4, tmux double-escapes backslashes in pane_start_command, so
-	// #{==:...} rejects a matching command that contains one.
-	if !hasStart || (hasPID && strings.Contains(start, `\`) && (before35 || (ver == (Version{}) && isDead))) {
+	exact34 := ver.major == 3 && ver.minor == 4
+	// On tmux 3.4, pane_start_command double-escapes backslashes, so #{==:...}
+	// rejects a matching command that contains one (measured on 3.3a..3.8b:
+	// only 3.4 fails).
+	if !hasStart || (hasPID && strings.Contains(start, `\`) && (exact34 || (ver == (Version{}) && isDead))) {
 		_, err := guardedProgramCommand(ctx, pane, end)
 		return err
 	}

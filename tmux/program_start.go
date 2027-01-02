@@ -150,9 +150,9 @@ func (s Session) newPlaceholder(ctx context.Context, name string, settle time.Du
 	case errors.Is(removeErr, ErrProgramReplaced):
 		return placeholder{}, failed(err) // not the placeholder, or gone
 	case refused: // the line can name another pane, so the error does not
-		return placeholder{}, failed(errors.Join(err, fmt.Errorf("remove the window: %w", removeErr)))
+		return placeholder{}, failed(errors.Join(err, fmt.Errorf("remove the pane: %w", removeErr)))
 	default:
-		return placeholder{}, failed(errors.Join(err, fmt.Errorf("remove window %s: %w", made.pane.windowID, removeErr)))
+		return placeholder{}, failed(errors.Join(err, fmt.Errorf("remove pane %s: %w", made.pane.ID(), removeErr)))
 	}
 }
 

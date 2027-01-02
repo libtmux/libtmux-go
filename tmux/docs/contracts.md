@@ -346,7 +346,7 @@ the server has an `after-list-panes` hook.
 | Respawned or emptied (`respawn-pane -E`, 3.8a+) before read | `ErrProgramReplaced` | `ErrProgramReplaced` (up to 30 s late when emptied) | Replacement left alone |
 | Respawned between status read and capture (incl. same second) | `ErrProgramReplaced` | `ErrProgramReplaced` | Replacement left alone |
 | Owned pane gone when `Kill` runs | `ErrProgramReplaced` | `nil` (no-op) | Other panes untouched |
-| No PID reported at start when `Kill` runs | error (unknown PID) | error (unknown PID) | Nothing signalled |
+| No PID reported at start when `Kill` runs | error (unknown PID; no exported sentinel in this release) | error (unknown PID; no exported sentinel in this release) | Nothing signalled |
 | Canceled `Wait` | `context.Canceled`; handle stays usable | `context.Canceled`; `Run` removes pane | `Start` leaves pane for retry |
 
 ### Output and screen contract

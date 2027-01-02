@@ -1100,7 +1100,7 @@ func TestSessionRunCleansUpCanceledStartup(t *testing.T) {
 				"-F", "#{window_id} #{window_name}",
 			}
 			wantWindows := mustRealCommand(t, base, listWindows...).Stdout
-			var originalWindow string
+			var originalWindow, originalPane string
 			var created, cleanupFailed bool
 			server, err := tmux.NewServer(tmux.ServerOptions{
 				Binary:     base.Executable(),
@@ -1120,11 +1120,12 @@ func TestSessionRunCleansUpCanceledStartup(t *testing.T) {
 					cancelRun()
 					if test.replaceDaemon {
 						job := mustRealCommand(t, base, "display-message", "-p", "-t",
-							sessionName+":"+jobName, "#{window_id}")
-						if len(job.Stdout) != 1 {
-							t.Fatalf("original window ID = %q", job.Stdout)
+							sessionName+":"+jobName, "#{window_id} #{pane_id}")
+						fields := strings.Fields(strings.Join(job.Stdout, " "))
+						if len(fields) != 2 {
+							t.Fatalf("original target IDs = %q", job.Stdout)
 						}
-						originalWindow = job.Stdout[0]
+						originalWindow, originalPane = fields[0], fields[1]
 						if err := base.Kill(ctx); err != nil {
 							t.Fatalf("stop original daemon: %v", err)
 						}
@@ -1170,8 +1171,8 @@ func TestSessionRunCleansUpCanceledStartup(t *testing.T) {
 				}
 			}
 			if test.replaceDaemon && (!errors.Is(err, tmux.ErrDaemonReplaced) ||
-				!strings.Contains(err.Error(), "remove window "+originalWindow)) {
-				t.Errorf("Run() error = %v, want cleanup refusal for replaced daemon window %s", err, originalWindow)
+				!strings.Contains(err.Error(), "remove pane "+originalPane)) {
+				t.Errorf("Run() error = %v, want cleanup refusal for replaced daemon pane %s", err, originalPane)
 			}
 			if after := mustRealCommand(t, base, listWindows...).Stdout; !slices.Equal(after, wantWindows) {
 				t.Errorf("windows after canceled Run() = %q, want %q", after, wantWindows)
