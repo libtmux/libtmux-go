@@ -1358,7 +1358,8 @@ func commandCleanupProxy(
 	removals := filepath.Join(root, "removals")
 	if err := os.WriteFile(proxy, []byte(`#!/bin/sh
 for argument do
-    if [ "$argument" = kill-pane ]; then
+    case "$argument" in
+    kill-pane|"'kill-pane'"*)
         refusal=$LIBTMUX_TEST_CLEANUP_STDERR
         if [ -s "$LIBTMUX_TEST_CLEANUP_ATTEMPTS" ]; then
             refusal=$LIBTMUX_TEST_CLEANUP_RETRY
@@ -1371,7 +1372,8 @@ for argument do
             exit 71
         fi
         break
-    fi
+        ;;
+    esac
     if [ -n "$LIBTMUX_TEST_RUN_REFUSAL" ] && [ "$argument" = "$LIBTMUX_TEST_RUN_REFUSAL" ]; then
         printf '%s refused\n' "$argument" >&2
         exit 71
