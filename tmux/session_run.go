@@ -892,10 +892,8 @@ func checkStillEnded(ctx context.Context, pane Pane) error {
 		return err
 	}
 	result, err := pane.server.literalCmd(ctx, "if-shell", "-F", "-t", id, end, inner, marker)
-	for _, line := range result.Stderr {
-		if line == "unknown command: "+marker {
-			return ErrProgramReplaced
-		}
+	if slices.Contains(result.Stderr, "unknown command: "+marker) {
+		return ErrProgramReplaced
 	}
 	_, err = requireRedactedLifecycleSuccess("if-shell", result, err)
 	return err
