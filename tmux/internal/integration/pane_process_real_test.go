@@ -1058,7 +1058,7 @@ func TestStartGuardsSetupAndLaunchReceipt(t *testing.T) {
 		server := tmuxtest.NewServer(ctx, t)
 		session := mustRealSnapshot(t, server).Sessions()[0]
 		mustRealCommand(t, server, "set-hook", "-g", "after-set-option",
-			`if-shell -F -t ":opt" "#{==:#{pane_dead},0}" "respawn-pane -k -t :opt 'echo theirs; exec sleep 300'"`)
+			`if-shell -F -t ":opt" "#{==:#{pane_dead},0}" "respawn-pane -k -t :opt 'echo theirs; exec sleep 300' ; set-option -p -t :opt remain-on-exit-format SENTINEL"`)
 		running, err := session.Start(ctx, "echo mine; exec sleep 300", tmux.RunOptions{WindowName: "opt"})
 		mustRealCommand(t, server, "set-hook", "-gu", "after-set-option")
 		if !errors.Is(err, tmux.ErrProgramReplaced) || running != nil {
@@ -1067,31 +1067,65 @@ func TestStartGuardsSetupAndLaunchReceipt(t *testing.T) {
 		if live := len(paneProcesses(t, server)); live != 2 {
 			t.Fatalf("%d panes run, want session pane and replacement", live)
 		}
+		got := mustRealCommand(t, server, "show-options", "-p", "-v", "-t", ":opt", "remain-on-exit-format").Stdout
+		if len(got) != 1 || got[0] != "SENTINEL" {
+			t.Fatalf("replacement remain-on-exit-format = %q, want [SENTINEL]", got)
+		}
 	})
 
 	t.Run("after-list-panes respawn before Refresh", func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
 		defer cancel()
-		server := tmuxtest.NewServer(ctx, t)
+		base := tmuxtest.NewServer(ctx, t)
+		proxy := filepath.Join(t.TempDir(), "tmux")
+		// Wait for the launched fast command to exit right before Start's
+		// pane.Refresh list-panes call, then respawn it to a dead replacement
+		// with the same exit status 7 so only receivedLaunchCommand catches it.
+		script := `#!/bin/sh
+real="$LT_REAL_TMUX"
+sock="$LT_SOCK"
+flag="$LT_ONCE"
+is_list=0
+for a in "$@"; do
+  [ "$a" = "list-panes" ] && is_list=1
+done
+if [ "$is_list" = 1 ] && [ ! -f "$flag" ]; then
+  if "$real" -S "$sock" -f /dev/null display-message -p -t :fast '#{pane_start_command}' 2>/dev/null | grep -q 'echo mine'; then
+    : > "$flag"
+    for _ in $(seq 1 40); do
+      d=$("$real" -S "$sock" -f /dev/null display-message -p -t :fast '#{pane_dead}' 2>/dev/null)
+      [ "$d" = "1" ] && break
+      sleep 0.02
+    done
+    "$real" -S "$sock" -f /dev/null respawn-pane -k -t :fast 'echo other; exit 7'
+    for _ in $(seq 1 40); do
+      d=$("$real" -S "$sock" -f /dev/null display-message -p -t :fast '#{pane_dead}' 2>/dev/null)
+      [ "$d" = "1" ] && break
+      sleep 0.02
+    done
+  fi
+fi
+exec "$real" "$@"
+`
+		if err := os.WriteFile(proxy, []byte(script), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		server, err := tmux.NewServer(tmux.ServerOptions{
+			Binary: proxy, SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(),
+			ProcessEnvironment: append(base.ProcessEnvironment(),
+				"LT_REAL_TMUX="+base.Executable(),
+				"LT_SOCK="+base.SocketPath(),
+				"LT_ONCE="+filepath.Join(t.TempDir(), "once")),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
 		session := mustRealSnapshot(t, server).Sessions()[0]
-		// Respawn only once the launched command is already dead (and give it
-		// the same exit status 7 so only start_command/receipt catches it).
-		mustRealCommand(t, server, "set-hook", "-g", "after-list-panes",
-			`if-shell -F -t ":fast" "#{pane_dead}" "respawn-pane -k -t :fast 'echo other; exit 7'"`)
-		defer mustRealCommand(t, server, "set-hook", "-gu", "after-list-panes")
 		running, err := session.Start(ctx, "echo mine; exit 7", tmux.RunOptions{WindowName: "fast"})
 		if !errors.Is(err, tmux.ErrProgramReplaced) || running != nil {
-			// A fast command can still exit after Start returned; either Start
-			// refuses it here or Wait refuses it without returning [other].
-			if err != nil {
-				t.Fatalf("Start() = (%v, %v), want (nil, ErrProgramReplaced)", running, err)
-			}
-			res, waitErr := running.Wait(ctx)
-			if !errors.Is(waitErr, tmux.ErrProgramReplaced) || len(res.Lines) != 0 {
-				t.Fatalf("Wait() = (%+v, %v), want ErrProgramReplaced and no screen", res, waitErr)
-			}
+			t.Fatalf("Start() = (%v, %v), want (nil, ErrProgramReplaced)", running, err)
 		}
-		if live := len(mustRealCommand(t, server, "list-panes", "-a", "-F", "#{pane_id}").Stdout); live != 2 {
+		if live := len(mustRealCommand(t, base, "list-panes", "-a", "-F", "#{pane_id}").Stdout); live != 2 {
 			t.Fatalf("%d panes remain, want session pane and replacement", live)
 		}
 	})
@@ -1149,6 +1183,67 @@ func TestWaitPersistsReplacedAndGuardsBothStages(t *testing.T) {
 		}
 		if live := len(paneProcesses(t, server)); live != 2 {
 			t.Fatalf("%d panes run, want session pane and replacement", live)
+		}
+	})
+
+	t.Run("finish startChanged catches dead replacement before Refresh", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+		defer cancel()
+		base := tmuxtest.NewServer(ctx, t)
+		armed := filepath.Join(t.TempDir(), "armed")
+		once := filepath.Join(t.TempDir(), "once")
+		proxy := filepath.Join(t.TempDir(), "tmux")
+		script := `#!/bin/sh
+real="$LT_REAL_TMUX"
+sock="$LT_SOCK"
+armed="$LT_ARMED"
+once="$LT_ONCE"
+is_list=0
+for a in "$@"; do
+  [ "$a" = "list-panes" ] && is_list=1
+done
+if [ "$is_list" = 1 ] && [ -f "$armed" ] && [ ! -f "$once" ]; then
+  : > "$once"
+  "$real" -S "$sock" -f /dev/null respawn-pane -k -t :fchg 'echo other; exit 42'
+  for _ in $(seq 1 40); do
+    d=$("$real" -S "$sock" -f /dev/null display-message -p -t :fchg '#{pane_dead}' 2>/dev/null)
+    [ "$d" = "1" ] && break
+    sleep 0.02
+  done
+fi
+exec "$real" "$@"
+`
+		if err := os.WriteFile(proxy, []byte(script), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		server, err := tmux.NewServer(tmux.ServerOptions{
+			Binary: proxy, SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(),
+			ProcessEnvironment: append(base.ProcessEnvironment(),
+				"LT_REAL_TMUX="+base.Executable(),
+				"LT_SOCK="+base.SocketPath(),
+				"LT_ARMED="+armed,
+				"LT_ONCE="+once),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		session := mustRealSnapshot(t, server).Sessions()[0]
+		// Sleep 0.15s so Start's Refresh finishes before the pane dies; arm
+		// the proxy right after Start returns, then let pane-died wake Wait
+		// and trigger finish()'s Refresh.
+		running, err := session.Start(ctx, "echo mine; sleep 0.15; exit 7", tmux.RunOptions{WindowName: "fchg"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(armed, []byte("1"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		res, err := running.Wait(ctx)
+		if !errors.Is(err, tmux.ErrProgramReplaced) || len(res.Lines) != 0 {
+			t.Fatalf("Wait() = (%+v, %v), want ErrProgramReplaced and no screen", res, err)
+		}
+		if live := len(mustRealCommand(t, base, "list-panes", "-a", "-F", "#{pane_id}").Stdout); live != 2 {
+			t.Fatalf("%d panes remain, want session pane and replacement", live)
 		}
 	})
 }
@@ -1266,6 +1361,70 @@ func TestRunCaptureSurvivesSlowPrintingHookOn37c(t *testing.T) {
 	time.Sleep(time.Second)
 	if alive, err := server.IsAlive(ctx); err != nil || !alive {
 		t.Fatalf("server died after slow printing hook: alive=%v err=%v", alive, err)
+	}
+}
+
+// TestFailedStartCleanupSurvivesSlowPrintingHookOn37c verifies that
+// newPlaceholder does not kill its kill-pane client after 2s on Start/Run when
+// a failed start runs beside a slow printing or failing after-kill-pane hook.
+//
+//libtmux:real-tmux
+func TestFailedStartCleanupSurvivesSlowPrintingHookOn37c(t *testing.T) {
+	for _, job := range []string{"sleep 3; echo saved", "sleep 3; exit 1"} {
+		t.Run(job, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+			defer cancel()
+			server := tmuxtest.NewServer(ctx, t)
+			ver, err := server.Version(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			v35, err := tmux.ParseVersion("3.5")
+			if err != nil {
+				t.Fatal(err)
+			}
+			v38, err := tmux.ParseVersion("3.8")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !ver.AtLeast(v35) || ver.AtLeast(v38) {
+				t.Skipf("client-kill hook crash affects tmux 3.5..3.7c, got %s", ver)
+			}
+			session := mustRealSnapshot(t, server).Sessions()[0]
+			mustRealCommand(t, server, "set-hook", "-g", "after-new-window", "run-shell 'exit 1'")
+			mustRealCommand(t, server, "set-hook", "-g", "after-kill-pane", "run-shell '"+job+"'")
+			running, err := session.Start(ctx, "echo ok; exit 7", tmux.RunOptions{})
+			mustRealCommand(t, server, "set-hook", "-gu", "after-new-window")
+			mustRealCommand(t, server, "set-hook", "-gu", "after-kill-pane")
+			if err == nil || running != nil {
+				t.Fatalf("Start() = (%v, %v), want (nil, error)", running, err)
+			}
+			time.Sleep(time.Second)
+			if alive, err := server.IsAlive(ctx); err != nil || !alive {
+				t.Fatalf("server died after failed-start cleanup hook: alive=%v err=%v", alive, err)
+			}
+		})
+	}
+}
+
+// TestRunHandlesPaneDeadFlipAfterDrain verifies that checkStillEnded accepts
+// pane_dead flipping 0 -> 1 (and pane_pid clearing on 3.8+) after Refresh saw
+// a recorded exit while a short-lived writing child drained.
+//
+//libtmux:real-tmux
+func TestRunHandlesPaneDeadFlipAfterDrain(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	session := mustRealSnapshot(t, server).Sessions()[0]
+	mustRealCommand(t, server, "set-hook", "-g", "after-capture-pane", "run-shell 'sleep 1.2'")
+	defer mustRealCommand(t, server, "set-hook", "-gu", "after-capture-pane")
+	res, err := session.Run(ctx, "sh -c '(timeout -s KILL 0.6 yes bg >/dev/tty 2>&1) & sleep 0.2; exit 7'", tmux.RunOptions{})
+	if err != nil || res.Status != 7 {
+		t.Fatalf("Run() = (%+v, %v), want status 7", res, err)
+	}
+	if panes := mustRealCommand(t, server, "list-panes", "-a", "-F", "#{pane_id}").Stdout; len(panes) != 1 {
+		t.Fatalf("panes remaining = %q, want only session pane", panes)
 	}
 }
 
