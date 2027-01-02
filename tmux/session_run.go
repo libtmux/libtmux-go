@@ -692,6 +692,15 @@ const (
 // arrives between the two.
 const signalHandoverDelay = 500 * time.Millisecond
 
+// userPipeDrainLimit bounds waiting for a user's pipe-pane to drain after the
+// command's exit status is already recorded when the caller set no deadline.
+// userPipeDrainMinMargin is the minimum reserve kept before a caller's deadline
+// when returning the recorded exit early.
+const (
+	userPipeDrainLimit     = 30 * time.Second
+	userPipeDrainMinMargin = 250 * time.Millisecond
+)
+
 // waitForExit returns when tmux signals the pane's death, or when the pane is
 // found already dead. The signal is edge-triggered and arrives once, so a wait
 // that trusted it alone would hang for as long as ctx allowed if it never
@@ -717,6 +726,7 @@ func (r *Running) waitForExit(ctx context.Context) error {
 	settleDelay := outcomeSettleDelay / 2
 	var settling time.Duration
 	var asked bool
+	var pipeWaitStart time.Time
 	for {
 		var changed <-chan struct{}
 		if r.lifetime != nil {
@@ -742,7 +752,9 @@ func (r *Running) waitForExit(ctx context.Context) error {
 			continue
 		case <-timer.C:
 		}
+		pollStarted := time.Now()
 		pane, err := r.pane.Refresh(ctx)
+		lastPoll := time.Since(pollStarted)
 		if err != nil {
 			return err
 		}
@@ -755,10 +767,37 @@ func (r *Running) waitForExit(ctx context.Context) error {
 		if emptied(pane) {
 			return ErrProgramReplaced
 		}
-		if dead, ok := pane.Dead(); ok && dead {
-			if outcomeRecorded(pane) {
+		dead, _ := pane.Dead()
+		if outcomeRecorded(pane) {
+			if dead {
 				return awaitDeathSignal(ctx, signaled)
 			}
+			piping, _ := pane.Formats().PanePipe()
+			if !piping || r.installedPipe {
+				return nil
+			}
+			// A user's pipe-pane is still draining while pane_dead stays 0.
+			// Keep waiting until it finishes, the caller's deadline is near,
+			// or userPipeDrainLimit elapses, then return the recorded exit.
+			if pipeWaitStart.IsZero() {
+				pipeWaitStart = time.Now()
+			}
+			margin := max(userPipeDrainMinMargin, 3*lastPoll)
+			if deadline, ok := ctx.Deadline(); ok {
+				remaining := time.Until(deadline)
+				if remaining <= margin {
+					return nil
+				}
+				delay = min(initialLivenessDelay, remaining-margin)
+			} else {
+				if time.Since(pipeWaitStart) >= userPipeDrainLimit {
+					return nil
+				}
+				delay = initialLivenessDelay
+			}
+			continue
+		}
+		if dead {
 			if settling >= limit {
 				return fmt.Errorf("%w: pane %s is dead and its command unreaped",
 					ErrOutcomeUnrecorded, pane.ID())
@@ -917,7 +956,7 @@ func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 	if r.lifetime == nil && startChanged(r.pane, finished) {
 		return runOutcome{err: ErrProgramReplaced}
 	}
-	if dead, ok := finished.Dead(); ok && !dead {
+	if dead, ok := finished.Dead(); ok && !dead && !outcomeRecorded(finished) {
 		return runOutcome{err: ErrProgramReplaced}
 	}
 	// A signal-killed pane reports pane_dead_signal and no pane_dead_status, so
@@ -954,8 +993,12 @@ func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 // before the screen is, and the two would then be of different programs.
 func checkStillEnded(ctx context.Context, pane Pane) error {
 	id := pane.ID().String()
+	dead := "0"
+	if isDead, ok := pane.Dead(); ok && isDead {
+		dead = "1"
+	}
 	// if-shell tests another pane if this one is gone.
-	end := "#{&&:#{==:#{pane_id}," + id + "},#{==:#{pane_dead},1}}"
+	end := "#{&&:#{==:#{pane_id}," + id + "},#{==:#{pane_dead}," + dead + "}}"
 	// From 3.8 an ended pane prints no process ID, and pane_dead_time has only
 	// one-second resolution, so status, signal and start command are compared
 	// as well.
