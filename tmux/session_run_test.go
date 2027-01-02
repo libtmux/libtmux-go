@@ -245,7 +245,7 @@ func TestWaitForExitTakesARecordedEndOfALivePane(t *testing.T) {
 		latest         time.Duration
 	}{
 		{"ended before the first look", 0, time.Hour, time.Second},
-		{"found at a later look", time.Minute, time.Hour, time.Minute + maximumLivenessDelay + time.Second},
+		{"found at a later look", time.Minute, time.Hour, time.Minute + 5*time.Second + time.Second},
 		// The looks are further apart than the time left after this end.
 		{"found before the deadline", 40 * time.Second, time.Minute, time.Minute},
 		{"found right before the deadline", 59500 * time.Millisecond, time.Minute, time.Minute},
@@ -279,7 +279,7 @@ func TestWaitForExitLeavesThePaneToItsPipe(t *testing.T) {
 		piped, deadline  time.Duration
 		earliest, latest time.Duration
 	}{
-		{"until it has read all", 20 * time.Second, 0, 20 * time.Second, 20*time.Second + maximumLivenessDelay + time.Second},
+		{"until it has read all", 20 * time.Second, 0, 20 * time.Second, 20*time.Second + 5*time.Second + time.Second},
 		{"for a limited time without a deadline", never, 0, pipeDrainLimit, pipeDrainLimit + 2*time.Second},
 		{"until shortly before a deadline", never, 2 * time.Minute, 2*time.Minute - 2*time.Second, 2*time.Minute - time.Second},
 		{"not at all once the deadline is near", never, time.Second, 0, time.Second - 100*time.Millisecond},
