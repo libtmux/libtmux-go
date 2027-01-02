@@ -1212,12 +1212,14 @@ func TestReceivedProcessTakesOnlyAWholeReceipt(t *testing.T) {
 		process  int
 		reported bool
 	}{
-		{"whole", []string{"from a hook", "id:4321|"}, 4321, true},
+		{"whole", []string{"from a hook", "id:4321||END"}, 4321, true},
 		{"whole with command", []string{"id:4321|\"echo a|b\"|END"}, 4321, true},
+		{"cut before END", []string{"id:4321|"}, 0, true},
+		{"cut in command", []string{"id:4321|\"echo"}, 0, true},
 		{"cut short", []string{"id:43"}, 0, true},
-		{"no process", []string{"id:|"}, 0, true},
-		{"every process", []string{"id:1|"}, 0, true},
-		{"missing", []string{"4321|"}, 0, false},
+		{"no process", []string{"id:||END"}, 0, true},
+		{"every process", []string{"id:1||END"}, 0, true},
+		{"missing", []string{"4321||END"}, 0, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			if process, reported := receivedProcess(test.lines, "id:"); process != test.process || reported != test.reported {

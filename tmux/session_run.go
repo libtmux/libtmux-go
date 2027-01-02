@@ -467,14 +467,18 @@ func processReceipt(pane Pane) (command []string, marker string) {
 }
 
 // receivedProcess finds the line processReceipt printed. A line without its
-// closing bar was cut short, and its digits may name another process.
+// trailing |END sentinel was cut short, and its digits may name another process.
 func receivedProcess(lines []string, marker string) (process int, reported bool) {
 	for _, line := range lines {
 		value, ok := strings.CutPrefix(line, marker)
 		if !ok {
 			continue
 		}
-		digits, _, whole := strings.Cut(value, "|")
+		trimmed, ended := strings.CutSuffix(value, "|END")
+		if !ended {
+			return 0, true
+		}
+		digits, _, whole := strings.Cut(trimmed, "|")
 		process, err := strconv.Atoi(digits)
 		if !whole || err != nil || process <= 1 {
 			return 0, true
