@@ -1474,7 +1474,7 @@ func TestCheckStillEndedCatchesBackslashDrainRespawn(t *testing.T) {
 	tmuxtest.RequireVersion(ctx, t, server, "3.5")
 	session := mustRealSnapshot(t, server).Sessions()[0]
 	mustRealCommand(t, server, "set-hook", "-g", "after-capture-pane",
-		`if-shell -F -t ":bslash" "#{==:#{pane_dead_status},7}" "respawn-pane -k -t :bslash 'echo other; exit 7'"`)
+		`if-shell -F -t ":bslash" "#{==:#{pane_dead_status},7}" "respawn-pane -k -t :bslash 'echo other; exit 7' ; run-shell 'sleep 0.2'"`)
 	defer mustRealCommand(t, server, "set-hook", "-gu", "after-capture-pane")
 	res, err := session.Run(ctx, `sh -c '(timeout -s KILL 4 yes bg >/dev/tty 2>&1) & printf "a\\b\n"; sleep 0.2; exit 7'`, tmux.RunOptions{WindowName: "bslash"})
 	if !errors.Is(err, tmux.ErrProgramReplaced) || len(res.Lines) != 0 {
