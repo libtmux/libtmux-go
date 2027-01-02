@@ -669,8 +669,17 @@ func TestRunResultLinesHoldRenderedText(t *testing.T) {
 		},
 	}
 	if owned.Supported {
+		_, connection, err := server.NewSessionConnection(ctx,
+			tmux.NewSessionRequest{Name: "render-bound"}, tmux.ConnectionOptions{Lanes: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = connection.Close() }()
 		starts["StartProgram"] = func() (*tmux.Running, error) {
 			return session.StartProgram(ctx, script, nil, tmux.RunOptions{})
+		}
+		starts["StartProgram/connection"] = func() (*tmux.Running, error) {
+			return connection.Session().StartProgram(ctx, script, nil, tmux.RunOptions{})
 		}
 	}
 	for name, start := range starts {
@@ -679,7 +688,13 @@ func TestRunResultLinesHoldRenderedText(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if seen, err := running.Pane().WaitForText(ctx, tmux.WaitForTextRequest{Text: "shown"}); err != nil {
+			// WaitForText uses the subprocess transport even when the program
+			// itself is started and waited on through a Connection.
+			waitPane, err := server.Pane(ctx, running.Pane().ID())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if seen, err := waitPane.WaitForText(ctx, tmux.WaitForTextRequest{Text: "shown"}); err != nil {
 				t.Fatalf("screen %q never showed the output: %v", seen.Text, err)
 			}
 			if err := running.Enter(ctx); err != nil {
