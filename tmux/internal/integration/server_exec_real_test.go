@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -177,6 +178,154 @@ case "$*" in *'kill -s KILL --'*) ;; *) exec /bin/sh "$@" ;; esac
 	}
 	if result.Signal != os.Kill {
 		t.Fatalf("Wait() signal = %v, want os.Kill; result = %+v", result.Signal, result)
+	}
+}
+
+func TestCommandKillSparesOtherPanesOnceItsPaneIsGone(t *testing.T) {
+	server := tmuxtest.NewServer(context.Background(), t)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*hangguard.Wait)
+	defer cancel()
+	session := mustRealSnapshot(t, server).Sessions()[0]
+
+	// tmux resolves a run-shell target that no longer exists to the active
+	// pane of the attached client's current window, which is this one.
+	window, err := session.NewWindow(ctx, tmux.NewWindowRequest{Command: "sleep 300", Attach: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bystander, err := window.ResolveActivePane(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := bystander.EditOptions().SetRemainOnExit(ctx, tmux.RemainOnExitOn); err != nil {
+		t.Fatal(err)
+	}
+	gone, err := session.Start(ctx, "sleep 300", tmux.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	live, err := session.Start(ctx, "sleep 300", tmux.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := gone.Pane().Kill(ctx); err != nil {
+		t.Fatal(err)
+	}
+	attachControlClient(ctx, t, server, session)
+	requireActiveInCurrentWindow(ctx, t, bystander)
+
+	if err := gone.Kill(ctx); err != nil {
+		t.Errorf("Kill() with its pane gone = %v, want nil", err)
+	}
+	// tmux starts the signal jobs in order, so the one above has run by the
+	// time Wait reports this one.
+	if err := live.Kill(ctx); err != nil {
+		t.Fatalf("Kill() of a running command = %v", err)
+	}
+	if result, err := live.Wait(ctx); err != nil || result.Status != -1 {
+		t.Fatalf("Wait() after Kill() = (%+v, %v), want a killed command", result, err)
+	}
+	requireRunningPane(ctx, t, bystander)
+}
+
+func TestCommandKillSparesAProcessThatReplacedItsCommand(t *testing.T) {
+	server := tmuxtest.NewServer(context.Background(), t)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*hangguard.Wait)
+	defer cancel()
+	session := mustRealSnapshot(t, server).Sessions()[0]
+
+	replaced, err := session.Start(ctx, "sleep 300", tmux.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	live, err := session.Start(ctx, "sleep 300", tmux.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	replacement, err := replaced.Pane().Respawn(ctx, tmux.RespawnRequest{Command: new("sleep 300"), Kill: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := replaced.Kill(ctx); err != nil {
+		t.Errorf("Kill() after a respawn of its pane = %v, want nil", err)
+	}
+	// tmux starts the signal jobs in order, so the one above has run by the
+	// time Wait reports this one.
+	if err := live.Kill(ctx); err != nil {
+		t.Fatalf("Kill() of a running command = %v", err)
+	}
+	if result, err := live.Wait(ctx); err != nil || result.Status != -1 {
+		t.Fatalf("Wait() after Kill() = (%+v, %v), want a killed command", result, err)
+	}
+	requireRunningPane(ctx, t, replacement)
+}
+
+// attachControlClient attaches a control-mode client to session and returns
+// once the server lists it. It runs tmux itself because
+// [tmuxtest.NewControlMode] skips the releases below 3.7.
+func attachControlClient(ctx context.Context, t *testing.T, server tmux.Server, session tmux.Session) {
+	t.Helper()
+	before, err := server.Clients(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := exec.Command(testTmuxBinary(t),
+		"-S", server.SocketPath(), "-f", server.ConfigFile(),
+		"-C", "attach-session", "-t", session.ID().String())
+	// The pipe holds the client's input open, and so the client attached,
+	// until Wait closes it.
+	if _, err := client.StdinPipe(); err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Start(); err != nil {
+		t.Fatalf("start the control client: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := client.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+			t.Errorf("stop the control client: %v", err)
+		}
+		// Wait reaps the client and reports the kill as its exit.
+		if err := client.Wait(); err != nil {
+			if _, exited := errors.AsType[*exec.ExitError](err); !exited {
+				t.Errorf("reap the control client: %v", err)
+			}
+		}
+	})
+	if err := tmuxtest.WaitFor(ctx, 20*time.Millisecond, func(ctx context.Context) (bool, error) {
+		clients, err := server.Clients(ctx)
+		return len(clients) > len(before), err
+	}); err != nil {
+		t.Fatalf("the control client never attached: %v", err)
+	}
+}
+
+// requireActiveInCurrentWindow fails unless pane is where tmux resolves a
+// target that no longer exists: the active pane of its session's current
+// window.
+func requireActiveInCurrentWindow(ctx context.Context, t *testing.T, pane tmux.Pane) {
+	t.Helper()
+	current, err := pane.Refresh(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paneActive, _ := current.Active()
+	windowActive, _ := current.Formats().WindowActive()
+	if !paneActive || !windowActive {
+		t.Fatalf("pane %s: active = %v, in the current window = %v; want both", pane.ID(), paneActive, windowActive)
+	}
+}
+
+// requireRunningPane fails when the process in pane has ended.
+func requireRunningPane(ctx context.Context, t *testing.T, pane tmux.Pane) {
+	t.Helper()
+	current, err := pane.Refresh(ctx)
+	if err != nil {
+		t.Fatalf("pane %s is gone: %v", pane.ID(), err)
+	}
+	if dead, _ := current.Dead(); dead {
+		signal, _ := current.DeadSignal()
+		t.Errorf("the process in pane %s was never the handle's, and it ended on signal %q", pane.ID(), signal)
 	}
 }
 

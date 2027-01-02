@@ -18,6 +18,67 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ## Unreleased
 
+### tmux
+
+- `Running.Kill` no longer signals another pane's process once its own pane is
+  gone and a client is attached. A `Session.Start` handle returns nil and a
+  `Session.StartProgram` handle returns `ErrProgramReplaced`, as documented;
+  before, tmux resolved the missing pane to the client's active one. (#354)
+- `Running.Kill` on a `Session.Start` handle now signals nothing and returns
+  nil after a respawn gave its pane another process. It signalled that process
+  before. (#354)
+- `Session.StartProgram` no longer removes the session's active pane when its
+  context ends as the program starts. It removes the pane it created, waiting
+  up to two seconds for tmux to report it, and the `Running` returned with the
+  error names that pane. (#355)
+- `Running.Kill` now ends a process that closed its terminal on tmux 3.8. It
+  returned nil and signalled nothing before.
+  ([libtmux/central#40](https://github.com/libtmux/central/issues/40))
+- `Running.Kill` on a command that has ended no longer signals the process that
+  got its process ID since, unless that one is another child of the tmux
+  server, such as a process of any pane, a popup or a `pipe-pane` command. It
+  did with releases before tmux 3.8.
+- `Running.Wait` now returns `ErrProgramReplaced` and leaves the pane if
+  another client emptied the pane of a `Session.Start` command with
+  `respawn-pane -E` on tmux 3.8a or later. It waited until its context ended,
+  or returned a result without a status or a signal. It can notice up to 30
+  seconds late.
+- `Session.StartProgram` and `Session.Start` no longer remove a pane they did
+  not make. If tmux refused the new window and a user's `command-error` hook
+  printed the library's own line for another pane, the cleanup of a failed
+  `StartProgram` removed that pane, and its `Running` named it. `Start` did the
+  same to the pane's window if its context ended while the hook ran. Both now
+  have tmux check the pane's command for a random name that only this start
+  gave it.
+- A start no longer fails, and leaves a window running `cat`, because an
+  `after-new-window` hook printed the library's line for another pane.
+- `Running.Wait` and `Session.Run` now return `ErrProgramReplaced` and leave the
+  pane if another client respawned the pane of a `Session.Start` or
+  `Session.Run` command before `waitForExit` noticed exit, or after it ended
+  and before the result was read, including a replacement that exits in the
+  same second. Once reported, `ErrProgramReplaced` persists on the `Running`
+  handle across later `Wait`, `Kill` and removal calls.
+- `Session.Start` now guards every setup command (`remain-on-exit-format`,
+  compatibility `pipe-pane`, `pane-died`, and launch `respawn-pane`) on the
+  placeholder's random command name, requires `|END` on placeholder receipts,
+  and checks the launched `pane_start_command` and PID from `processReceipt`
+  before recording `Running.Pane`.
+- `Running.Wait`, `Session.Start` and `Session.Run` no longer impose a 10s
+  `finishLimit` or 2s cleanup timeout (including placeholder cleanup) on
+  tmux before 3.8, preventing client-kill crashes during slow printing
+  `after-*` hooks, and now remove only the run's own pane via `kill-pane`
+  (preserving user panes joined into its window). Managed programs
+  (`StartProgram` / `RunProgram`, tmux 3.8+) keep their 10s completion and 2s
+  cleanup bounds so a hung capture still releases its witness client.
+- `Running.Wait` now returns a recorded exit status or signal even while a
+  nonstop-writing background child keeps `pane_dead=0`, waiting only for a
+  user's `pipe-pane` (`pane_pipe=1` and `pane_dead=0`, up to 30 seconds without
+  a deadline or a dynamic margin before the caller's deadline).
+- `Running.Kill` now returns an error if tmux reported no process ID when the
+  command started. It returned nil before, or `ErrProgramReplaced` if a
+  `Session.StartProgram` pane was no longer the program's.
+  ([libtmux/central#40](https://github.com/libtmux/central/issues/40))
+
 ### Documentation
 
 - Fix the release numbering in the package READMEs and release guide to cover

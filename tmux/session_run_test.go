@@ -8,9 +8,12 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
@@ -297,7 +300,7 @@ func (r *aliveThenDeadRunner) Run(
 		return tmuxcmd.Result{RawStdout: framedSnapshotRecord(fields, snapshotRowValues(
 			r.version, map[string]string{
 				"session_id": "$1", "window_id": "@1", "window_index": "0",
-				"pane_id": "%1", "pane_index": "0", "pane_dead": dead,
+				"pane_id": "%1", "pane_index": "0", "pane_dead": dead, "pane_tty": "/dev/pts/1",
 			},
 		))}, nil
 	case slices.Contains(request.Arguments, "wait-for"):
@@ -342,6 +345,69 @@ func TestSettlingIsNotChargedTheLivenessBackoff(t *testing.T) {
 	}
 	if !runner.reapAsked {
 		t.Error("the reap nudge never fired, which the settle allowance is for")
+	}
+}
+
+// emptiedRunner answers for a pane another client emptied, either while its
+// command ran or once it had ended.
+type emptiedRunner struct {
+	version Version
+	ended   bool
+	removed atomic.Bool
+}
+
+func (r *emptiedRunner) Run(ctx context.Context, request tmuxcmd.Request) (tmuxcmd.Result, error) {
+	switch {
+	case slices.Contains(request.Arguments, "-V"):
+		return tmuxcmd.Result{Stdout: []string{"tmux " + r.version.String()}}, nil
+	case isIdentityProbeRequest(request):
+		return tmuxcmd.Result{ExitCode: 1, Stderr: identityProbeStderr(
+			snapshotIdentityFields(), snapshotRowValues(r.version, nil),
+		)}, nil
+	case slices.Contains(request.Arguments, "list-panes"):
+		fields, err := formatFieldsFor("list-panes", r.version)
+		if err != nil {
+			return tmuxcmd.Result{}, err
+		}
+		return tmuxcmd.Result{RawStdout: framedSnapshotRecord(fields, snapshotRowValues(
+			r.version, map[string]string{
+				"session_id": "$1", "window_id": "@1", "window_index": "0",
+				"pane_id": "%1", "pane_index": "0", "pane_dead": "0", "pane_tty": "",
+			},
+		))}, nil
+	case slices.Contains(request.Arguments, "wait-for") && !r.ended:
+		<-ctx.Done()
+		return tmuxcmd.Result{ExitCode: -1}, ctx.Err()
+	case slices.Contains(request.Arguments, "kill-pane"):
+		r.removed.Store(true)
+	}
+	return tmuxcmd.Result{}, nil
+}
+
+func TestWaitRefusesAnEmptiedPane(t *testing.T) {
+	t.Parallel()
+
+	for _, ended := range []bool{false, true} {
+		t.Run(fmt.Sprintf("command ended first %t", ended), func(t *testing.T) {
+			t.Parallel()
+
+			runner := &emptiedRunner{version: mustParseVersion(t, "3.8a"), ended: ended}
+			server := serverWithRunner(runner)
+			running := &Running{
+				session: Session{server: server, sessionID: "$1"},
+				window:  Window{server: server, sessionID: "$1", windowID: "@1"},
+				pane:    Pane{server: server, sessionID: "$1", windowID: "@1", paneID: "%1"},
+				channel: "emptied",
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			if result, err := running.Wait(ctx); !errors.Is(err, ErrProgramReplaced) {
+				t.Errorf("Wait() = (%+v, %v), want ErrProgramReplaced", result, err)
+			}
+			if runner.removed.Load() {
+				t.Error("Wait() removed the window that holds the emptied pane")
+			}
+		})
 	}
 }
 
@@ -407,7 +473,7 @@ func (r *finishingRunner) Run(
 				"pane_id": "%1", "pane_index": "0", "pane_dead": "1", "pane_dead_status": "7",
 			},
 		))}, nil
-	case slices.Contains(request.Arguments, "kill-window"):
+	case slices.Contains(request.Arguments, "kill-pane"):
 		r.kills.Add(1)
 	}
 	return tmuxcmd.Result{}, nil
@@ -415,7 +481,7 @@ func (r *finishingRunner) Run(
 
 // unreadableOutcomeRunner fails every list-panes lookup, the way a loaded
 // server answering finish's own listing might, and tracks pipe-pane and
-// kill-window calls separately.
+// kill-pane calls separately.
 type unreadableOutcomeRunner struct {
 	version   Version
 	pipeStops atomic.Int32
@@ -437,7 +503,7 @@ func (r *unreadableOutcomeRunner) Run(
 		return tmuxcmd.Result{ExitCode: -1}, errors.New("pane listing unreachable")
 	case slices.Contains(request.Arguments, "pipe-pane"):
 		r.pipeStops.Add(1)
-	case slices.Contains(request.Arguments, "kill-window"):
+	case slices.Contains(request.Arguments, "kill-pane"):
 		r.kills.Add(1)
 	}
 	return tmuxcmd.Result{}, nil
@@ -469,7 +535,7 @@ func TestFinishStopsAKeptPipeEvenWhenTheOutcomeIsUnreadable(t *testing.T) {
 		t.Errorf("pipe-pane stop calls = %d, want 1", got)
 	}
 	if got := runner.kills.Load(); got != 0 {
-		t.Errorf("kill-window calls = %d, want 0 for Keep", got)
+		t.Errorf("kill-pane calls = %d, want 0 for Keep", got)
 	}
 }
 
@@ -507,7 +573,7 @@ func (r *claimedWhileWaitingRunner) Run(
 			}()
 		})
 		return tmuxcmd.Result{ExitCode: -1}, errors.New("signal lost")
-	case slices.Contains(request.Arguments, "kill-window"):
+	case slices.Contains(request.Arguments, "kill-pane"):
 		r.kills.Add(1)
 	}
 	return tmuxcmd.Result{}, nil
@@ -566,7 +632,7 @@ func TestWaitDoesNotBlameAConcurrentClaimsCleanupOnItself(t *testing.T) {
 		t.Fatal("Wait() did not return after the claimed outcome was released")
 	}
 	if got := runner.kills.Load(); got != 0 {
-		t.Errorf("kill-window calls = %d, want 0: this call's own failed "+
+		t.Errorf("kill-pane calls = %d, want 0: this call's own failed "+
 			"waitForExit must not trigger its own cleanup", got)
 	}
 }
@@ -637,7 +703,7 @@ func TestWaitOutcomeOutlivesTheCallerThatReadIt(t *testing.T) {
 				wantKills = 0
 			}
 			if got := runner.kills.Load(); got != wantKills {
-				t.Errorf("kill-window sent %d times with Keep %v, want %d", got, keep, wantKills)
+				t.Errorf("kill-pane sent %d times with Keep %v, want %d", got, keep, wantKills)
 			}
 		})
 	}
@@ -803,6 +869,369 @@ func TestProgramCaptureCleansPrivateDirectoryOnFailure(t *testing.T) {
 	}
 	if len(entries) != 0 {
 		t.Fatalf("capture left %d temporary artifacts", len(entries))
+	}
+}
+
+// closesItsTerminal is a shell command that closes its terminal, ignores the
+// hangup that follows, and runs on until its tmux server is gone.
+const closesItsTerminal = `exec /bin/sh -c 'trap "" HUP; exec 0<&- 1>&- 2>&-; while kill -0 $PPID; do sleep 1; done'`
+
+// signalsSent runs the signal job tmux expanded, in shell, with an echo in
+// place of its kill, and returns what the job would have asked kill for. The
+// job finds the programs it runs on path.
+func signalsSent(ctx context.Context, t *testing.T, shell, path, job string) string {
+	t.Helper()
+	command := exec.CommandContext(ctx, shell, "-c", strings.Replace(job, "kill -s", "echo -s", 1))
+	command.Env = []string{"PATH=" + path}
+	output, err := command.Output()
+	if err != nil {
+		t.Fatalf("signal job %q: %v", job, err)
+	}
+	return strings.TrimSpace(string(output))
+}
+
+// startBystander starts a process that is no child of a tmux server.
+func startBystander(t *testing.T) *exec.Cmd {
+	t.Helper()
+	bystander := exec.Command("sleep", "300")
+	if err := bystander.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if bystander.ProcessState != nil {
+			return
+		}
+		if err := bystander.Process.Kill(); err != nil {
+			t.Error(err)
+		}
+		if _, err := bystander.Process.Wait(); err != nil {
+			t.Error(err)
+		}
+	})
+	return bystander
+}
+
+// The states a pane can print for the recorded ID, and who holds that ID by
+// then. Only a pane tmux still reads from vouches for it alone.
+func TestKillCommandSparesAReusedProcessID(t *testing.T) {
+	holder := startBystander(t).Process.Pid
+	ended := startBystander(t)
+	if err := ended.Process.Kill(); err != nil {
+		t.Fatal(err)
+	}
+	if err := ended.Wait(); ended.ProcessState == nil {
+		t.Fatal(err)
+	}
+	none := ended.Process.Pid
+	server, stranger := os.Getpid(), os.Getppid()
+	for _, test := range []struct {
+		name      string
+		recorded  int
+		pane      string
+		printed   string
+		dead      string
+		server    int
+		signalled bool
+	}{
+		{"open terminal", holder, "%1", "the ID", "0", server, true},
+		{"open terminal of a traced process", holder, "%1", "the ID", "0", stranger, true},
+		{"closed terminal before 3.8", holder, "%1", "the ID", "1", server, true},
+		{"reused after an exit before 3.8", holder, "%1", "the ID", "1", stranger, false},
+		{"free after an exit before 3.8", none, "%1", "the ID", "1", server, true},
+		{"closed terminal from 3.8", holder, "%1", "", "0", server, true},
+		{"reused after a respawn from 3.8", holder, "%1", "", "0", stranger, false},
+		{"free after a respawn from 3.8", none, "%1", "", "0", server, false},
+		{"ended from 3.8", holder, "%1", "", "1", server, false},
+		{"emptied from 3.8a", holder, "%1", "", "", server, false},
+		{"another process in the pane", holder, "%1", "1234567", "0", server, false},
+		{"another pane", holder, "%2", "the ID", "0", server, false},
+	} {
+		for _, source := range []string{"/proc", "ps"} {
+			t.Run(test.name+"/"+source, func(t *testing.T) {
+				job, path := killCommand("%1", test.recorded), ""
+				if source == "ps" {
+					path = os.Getenv("PATH")
+					if _, err := exec.LookPath("ps"); err != nil {
+						t.Skip("ps is not installed")
+					}
+					job = strings.Replace(job, "/proc/", filepath.Join(t.TempDir(), "proc")+"/", 1)
+				} else if _, err := os.Stat("/proc/self/status"); err != nil {
+					t.Skip("no Linux /proc here")
+				}
+				printed, want := test.printed, ""
+				if printed == "the ID" {
+					printed = strconv.Itoa(test.recorded)
+				}
+				if test.signalled {
+					want = "-s KILL -- -" + strconv.Itoa(test.recorded)
+				}
+				expanded := strings.NewReplacer(
+					"#{pane_id}", test.pane, "#{pane_pid}", printed,
+					"#{?pane_tty,#{pane_dead},}", test.dead, "#{pid}", strconv.Itoa(test.server),
+				).Replace(job)
+				// tmux 3.5 runs the job in the user's default shell.
+				for _, shell := range []string{"/bin/sh", "zsh", "fish", "csh"} {
+					installed, err := exec.LookPath(shell)
+					if err != nil {
+						continue
+					}
+					if got := signalsSent(t.Context(), t, installed, path, expanded); got != want {
+						t.Errorf("signal job in %s sent %q, want %q; tmux expanded it to %s", shell, got, want, expanded)
+					}
+				}
+			})
+		}
+	}
+}
+
+// A run-shell job writes down the command tmux expanded for it, which shows
+// what the signal job would do for each pane tmux could resolve.
+//
+//libtmux:real-tmux
+func TestKillCommandSignalsOnlyItsOwnPaneAndProcess(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+	defer cancel()
+	binary, explicit := configuredLiveTestTmux()
+	if !explicit {
+		binary = "tmux"
+	}
+	if _, err := exec.LookPath(binary); err != nil {
+		if explicit {
+			t.Fatal(err)
+		}
+		t.Skip("tmux is not installed")
+	}
+	server, err := NewServer(ServerOptions{
+		Binary: binary, SocketPath: filepath.Join(t.TempDir(), "s"), ConfigFile: os.DevNull,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := server.NewSession(ctx, NewSessionRequest{Name: "kill", Command: "cat"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := server.Kill(cleanup); err != nil && !errors.Is(err, ErrNoServer) {
+			t.Error(err)
+		}
+	})
+	version, err := server.Version(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// From 3.8 tmux hides the process ID of a closed terminal, and can clear
+	// the record of an exit without starting another process.
+	hidesClosed := version.AtLeast(mustParseVersion(t, "3.8"))
+	start := func(command string) *Running {
+		t.Helper()
+		running, err := session.Start(ctx, command, RunOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if running.process == 0 {
+			t.Fatalf("Start(%q) recorded no process ID", command)
+		}
+		return running
+	}
+	waitForRow := func(pane Pane, want string) {
+		t.Helper()
+		for {
+			result, err := server.literalCmd(ctx, "display-message", "-p", "-t", pane.ID().String(), "[#{pane_dead}|#{pane_dead_status}|#{pane_pid}]")
+			if err != nil {
+				t.Fatalf("pane %s never read %s: %v", pane.ID(), want, err)
+			}
+			if slices.Equal(result.Stdout, []string{want}) {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}
+	respawn := func(pane Pane, arguments ...string) {
+		t.Helper()
+		result, err := server.literalCmd(ctx, append([]string{"respawn-pane", "-t", pane.ID().String()}, arguments...)...)
+		if err != nil || len(result.Stderr) != 0 {
+			t.Fatalf("respawn-pane %q = (%+v, %v)", arguments, result, err)
+		}
+	}
+
+	owned, other, respawned := start("exec cat"), start("exec cat"), start("exec cat")
+	respawn(respawned.pane, "-k", "exec cat")
+	type kill struct {
+		name     string
+		handle   *Running
+		resolved Pane
+		want     bool
+	}
+	tests := []kill{
+		{"its own pane", owned, owned.pane, true},
+		{"another pane", owned, other.pane, false},
+		{"its own pane after a respawn", respawned, respawned.pane, false},
+	}
+	if !hidesClosed {
+		// The pane prints the ID of its ended process. Nothing holds it, so the
+		// signal can reach only what is left of the group.
+		exited := start("exit 7")
+		waitForRow(exited.pane, fmt.Sprintf("[1|7|%d]", exited.process))
+		tests = append(tests, kill{"its own pane once the process ended", exited, exited.pane, true})
+	} else {
+		closed, exited, reclosed, revived := start(closesItsTerminal), start("exit 7"), start("exec cat"), start("exit 7")
+		waitForRow(closed.pane, "[0||]")
+		waitForRow(exited.pane, "[1|7|]")
+		respawn(reclosed.pane, "-k", closesItsTerminal)
+		waitForRow(reclosed.pane, "[0||]")
+		waitForRow(revived.pane, "[1|7|]")
+		respawn(revived.pane, "-E")
+		waitForRow(revived.pane, "[0||]")
+		// The process lives on, but from tmux 3.8a its pane says it was emptied.
+		emptied := start(closesItsTerminal)
+		waitForRow(emptied.pane, "[0||]")
+		respawn(emptied.pane, "-E")
+		terminal, err := server.literalCmd(ctx, "display-message", "-p", "-t", emptied.pane.ID().String(), "#{pane_tty}")
+		if err != nil {
+			t.Fatal(err)
+		}
+		held := strings.Join(terminal.Stdout, "") != ""
+		// Another process got the ID the start recorded.
+		reused := &Running{pane: revived.pane, process: startBystander(t).Process.Pid}
+		tests = append(
+			tests,
+			kill{"its own pane once the process closed its terminal", closed, closed.pane, true},
+			kill{"another pane whose process closed its terminal", owned, closed.pane, false},
+			kill{"its own pane once the process ended", exited, exited.pane, false},
+			kill{"its own pane after a respawn whose process closed its terminal", reclosed, reclosed.pane, false},
+			kill{"its own pane after a respawn without a process", revived, revived.pane, false},
+			kill{"its own pane once it was emptied", emptied, emptied.pane, held},
+			kill{"its own pane when another process got the ID", reused, reused.pane, false},
+		)
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			want := ""
+			if test.want {
+				want = fmt.Sprintf("-s KILL -- -%d", test.handle.process)
+			}
+			expanded := filepath.Join(t.TempDir(), "job")
+			quoted := strings.ReplaceAll(killCommand(test.handle.pane.ID(), test.handle.process), "'", `'\''`)
+			write := "printf %s '" + quoted + "' > '" + expanded + "'"
+			if _, err := server.literalCmd(ctx, "run-shell", "-t", test.resolved.ID().String(), "--", write); err != nil {
+				t.Fatal(err)
+			}
+			job, err := os.ReadFile(expanded)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := signalsSent(ctx, t, "/bin/sh", os.Getenv("PATH"), string(job)); got != want {
+				t.Errorf("signal job for pane %s when tmux resolves pane %s sent %q, want %q; tmux expanded it to %s",
+					test.handle.pane.ID(), test.resolved.ID(), got, want, job)
+			}
+		})
+	}
+}
+
+func TestOutliveEndsLaterForTheSameReason(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		deadline time.Duration
+		cancel   time.Duration
+		want     error
+	}{
+		{"deadline", time.Minute, 0, context.DeadlineExceeded},
+		{"canceled", 0, time.Second, context.Canceled},
+		{"canceled before the deadline", time.Minute, time.Second, context.Canceled},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				if test.deadline != 0 {
+					ctx, cancel = context.WithTimeout(ctx, test.deadline)
+					defer cancel()
+				}
+				if test.cancel != 0 {
+					time.AfterFunc(test.cancel, cancel)
+				}
+				settling, stop := outlive(ctx, startSettleLimit)
+				defer stop()
+				<-ctx.Done()
+				ended := time.Now()
+				<-settling.Done()
+				if later := time.Since(ended); later != startSettleLimit || !errors.Is(settling.Err(), test.want) {
+					t.Errorf("ended %v later with %v, want %v later with %v", later, settling.Err(), startSettleLimit, test.want)
+				}
+			})
+		})
+	}
+}
+
+func TestKillReportsAnUnknownProcess(t *testing.T) {
+	runner := &versionRunner{binary: "3.8", daemon: "3.8"}
+	server := rawVersionServer(t, runner)
+	pane := Pane{server: server, paneID: "%42", windowID: "@42"}
+
+	command := &Running{session: Session{server: server}, pane: pane}
+	if err := command.Kill(t.Context()); !errors.Is(err, errProcessUnknown) {
+		t.Errorf("Kill() of a command without a process ID = %v, want %v", err, errProcessUnknown)
+	}
+	program := &Running{pane: pane, lifetime: &programLifetime{gate: make(chan struct{}, 1)}}
+	if err := program.Kill(t.Context()); !errors.Is(err, errProcessUnknown) || errors.Is(err, ErrProgramReplaced) {
+		t.Errorf("Kill() of a program without a process ID = %v, want %v only", err, errProcessUnknown)
+	}
+	if runner.requests != 0 {
+		t.Errorf("Kill() without a process ID sent tmux %d commands, want none", runner.requests)
+	}
+}
+
+func TestPlaceholderReceiptRequiresEndSentinel(t *testing.T) {
+	session := Session{sessionID: SessionID("$1")}
+	for _, test := range []struct {
+		name  string
+		lines []string
+		want  bool
+	}{
+		{"whole", []string{"m:@1|%2|4321|0|12|END"}, true},
+		{"cut in pane_index", []string{"m:@1|%2|4321|0|1"}, false},
+		{"cut before END", []string{"m:@1|%2|4321|0|12|EN"}, false},
+		{"missing", []string{"@1|%2|4321|0|12|END"}, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := placeholderReceipt(session, "m:", test.lines)
+			if (err == nil) != test.want {
+				t.Errorf("placeholderReceipt(%q) = (%+v, %v), want ok=%v", test.lines, got, err, test.want)
+			}
+		})
+	}
+}
+
+func TestReceivedProcessTakesOnlyAWholeReceipt(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		lines    []string
+		process  int
+		reported bool
+	}{
+		{"whole", []string{"from a hook", "id:4321||END"}, 4321, true},
+		{"whole with command", []string{"id:4321|\"echo a|b\"|END"}, 4321, true},
+		{"cut before END", []string{"id:4321|"}, 0, true},
+		{"cut in command", []string{"id:4321|\"echo"}, 0, true},
+		{"cut short", []string{"id:43"}, 0, true},
+		{"no process", []string{"id:||END"}, 0, true},
+		{"every process", []string{"id:1||END"}, 0, true},
+		{"missing", []string{"4321||END"}, 0, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if process, reported := receivedProcess(test.lines, "id:"); process != test.process || reported != test.reported {
+				t.Errorf("receivedProcess(%q) = (%d, %v), want (%d, %v)", test.lines, process, reported, test.process, test.reported)
+			}
+		})
+	}
+	if cmd, ok := receivedLaunchCommand([]string{`id:4321|"echo a|b"|END`}, "id:"); !ok || cmd != `"echo a|b"` {
+		t.Errorf("receivedLaunchCommand whole = (%q, %v), want (%q, true)", cmd, ok, `"echo a|b"`)
+	}
+	if cmd, ok := receivedLaunchCommand([]string{`id:4321|"echo a|b"`}, "id:"); ok {
+		t.Errorf("receivedLaunchCommand cut = (%q, %v), want (_, false)", cmd, ok)
 	}
 }
 

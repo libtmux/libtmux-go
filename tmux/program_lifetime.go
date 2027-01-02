@@ -17,22 +17,25 @@ type programWitness struct {
 	client   *ControlClient
 	pool     *controlLanePool
 	finished chan struct{}
-	progress chan struct{}
+	replies  chan ControlCommandResult
+	process  int // what a launch started, zero if tmux reported no ID
 	err      error
 }
 
 type programLifetime struct {
-	session  Session
-	pane     Pane
-	gate     chan struct{}
-	birthPID string
+	session Session
+	pane    Pane
+	gate    chan struct{}
+	birth   *placeholder // what the pane holds until the launch
 
 	witnessMu     sync.Mutex
 	current       *programWitness
 	stopOperation context.CancelFunc
 }
 
-func openProgramWitness(ctx context.Context, session Session, pane Pane, launch [][]string) (*programWitness, error) {
+// launch runs before the waiter in its command group. A nonempty receipt marks
+// the reply to launch that names the process, as [processReceipt] prints it.
+func openProgramWitness(ctx context.Context, session Session, pane Pane, launch [][]string, receipt string) (*programWitness, error) {
 	server := session.server
 	var client *ControlClient
 	var pool *controlLanePool
@@ -49,15 +52,16 @@ func openProgramWitness(ctx context.Context, session Session, pane Pane, launch 
 	if err != nil {
 		return nil, err
 	}
-	witness := &programWitness{
-		client: client, pool: pool, finished: make(chan struct{}),
-		progress: make(chan struct{}, 1),
-	}
 	wait := []string{
 		"wait-for", "-E", "-F",
 		"#{==:#{pane}," + pane.ID().String() + "}", "pane-created",
 	}
 	commands := append(slices.Clone(launch), wait)
+	witness := &programWitness{
+		client: client, pool: pool, finished: make(chan struct{}),
+		// The report in launch is a branch that adds one reply of its own.
+		replies: make(chan ControlCommandResult, len(commands)+1),
+	}
 	var lines []string
 	var arguments []string
 	for _, command := range commands {
@@ -74,7 +78,7 @@ func openProgramWitness(ctx context.Context, session Session, pane Pane, launch 
 	line := strings.Join(lines, " ; ")
 	request := &controlRequest{
 		ctx: context.WithoutCancel(ctx), command: arguments, line: line,
-		response: make(chan controlResponse, 1), progress: witness.progress,
+		response: make(chan controlResponse, 1), replies: witness.replies,
 	}
 	go func() {
 		results, callErr := client.submitControlRequest(request)
@@ -89,13 +93,28 @@ func openProgramWitness(ctx context.Context, session Session, pane Pane, launch 
 		witness.err = callErr
 		close(witness.finished)
 	}()
+	// tmux runs a launch whether or not ctx ends, and cleanup can only remove
+	// the pane of one whose waiter is known to be pending.
+	if launch != nil {
+		settling, stop := outlive(ctx, startSettleLimit)
+		defer stop()
+		ctx = settling
+	}
+	awaited, named := len(commands), receipt == ""
 	for {
 		select {
 		case <-ctx.Done():
 			return witness, errors.Join(ctx.Err(), witness.close())
 		case <-witness.finished:
 			return witness, errors.Join(ErrProgramReplaced, witness.err, witness.close())
-		case <-witness.progress:
+		case reply := <-witness.replies:
+			awaited--
+			if !named {
+				witness.process, named = receivedProcess(strings.Split(string(reply.RawStdout), "\n"), receipt)
+				if !named && awaited > 0 {
+					continue
+				}
+			}
 			pending, probeErr := witness.pending(ctx, server)
 			if probeErr != nil {
 				return witness, errors.Join(probeErr, witness.close())
@@ -239,7 +258,7 @@ func (l *programLifetime) operation(ctx context.Context, rollover bool, argument
 	var next *programWitness
 	adopted := false
 	if rollover {
-		next, err = openProgramWitness(ctx, l.session, l.pane, nil)
+		next, err = openProgramWitness(ctx, l.session, l.pane, nil, "")
 		if err != nil {
 			return CommandResult{}, err
 		}
@@ -258,7 +277,9 @@ func (l *programLifetime) operation(ctx context.Context, rollover bool, argument
 		l.replaceWitness(old, nil)
 		err = errors.Join(err, old.close())
 	}()
-	condition := "#{==:#{window_id}," + l.pane.windowID.String() + "}"
+	// if-shell accepts a pane that no longer exists and tests the target
+	// client's active pane instead, which may be a sibling in the owned window.
+	condition := "#{&&:#{==:#{pane_id}," + l.pane.ID().String() + "},#{==:#{window_id}," + l.pane.windowID.String() + "}}"
 	consume := []string{"wait-for", "-E", "-w", old.client.clientName.String(), "pane-created"}
 	if next == nil {
 		return guardedProgramCommand(ctx, l.pane, condition, consume, arguments)
@@ -310,14 +331,22 @@ func guardedProgramCommand(ctx context.Context, pane Pane, condition string, com
 	return requireRedactedLifecycleSuccess(subcommand, result, err)
 }
 
-func (l *programLifetime) launch(ctx context.Context, arguments []string) (Pane, error) {
+func (l *programLifetime) launch(ctx context.Context, arguments []string) (Pane, int, error) {
 	observer := l.session.server.commandObserver()
 	var started time.Time
 	if observer != nil {
 		started = time.Now()
 	}
-	guard := []string{"if-shell", "-F", "-t", l.pane.ID().String(), l.birthCondition(), "", "__libtmux_program_moved_" + rand.Text()}
-	witness, err := openProgramWitness(ctx, l.session, l.pane, [][]string{guard, arguments})
+	guard := []string{"if-shell", "-F", "-t", l.pane.ID().String(), l.birth.condition(), "", "__libtmux_program_moved_" + rand.Text()}
+	// A hook after the report would run before the waiter is pending, and a
+	// respawn in between would go unnoticed.
+	report, receipt := processReceipt(l.pane)
+	line, err := encodeControlCommand(report, false)
+	if err != nil {
+		return l.pane, 0, err
+	}
+	report = []string{"if-shell", "-F", "-t", l.pane.ID().String(), "#{after-list-panes}", "", line}
+	witness, err := openProgramWitness(ctx, l.session, l.pane, [][]string{guard, arguments, report}, receipt)
 	if observer != nil {
 		exitCode := 0
 		if err != nil {
@@ -331,11 +360,65 @@ func (l *programLifetime) launch(ctx context.Context, arguments []string) (Pane,
 	l.witnessMu.Lock()
 	l.current = witness
 	l.witnessMu.Unlock()
+	process := 0
 	if witness != nil {
-		l.birthPID = ""
+		l.birth = nil
+		process = witness.process
 	}
 	if err != nil {
-		return l.pane, fmt.Errorf("observe program launch: %w", err)
+		return l.pane, process, fmt.Errorf("observe program launch: %w", err)
 	}
-	return l.pane.Refresh(ctx)
+	// Cleanup targets the returned pane, and tmux reads an empty target as
+	// the current pane, so a failed refresh keeps the owned pane's record.
+	refreshed, err := l.pane.Refresh(ctx)
+	if err != nil {
+		return l.pane, process, err
+	}
+	// With such a hook the ID is read late, when a program that closed its
+	// terminal has none left. A respawn by now ends the witness, so an ID that
+	// belongs to another process is never signalled.
+	if process == 0 {
+		process, _ = refreshed.ProcessPID()
+	}
+	return refreshed, process, nil
+}
+
+// startSettleLimit is how long a start whose context ended waits for tmux to
+// answer the command that creates its pane or its program. Without the answer
+// there is nothing cleanup could safely remove.
+const startSettleLimit = 2 * time.Second
+
+// outlive returns a context that ends limit after ctx does, with ctx's error.
+func outlive(ctx context.Context, limit time.Duration) (context.Context, context.CancelFunc) {
+	bound, expire := context.WithoutCancel(ctx), func() {}
+	deadline, timed := ctx.Deadline()
+	if timed {
+		bound, expire = context.WithDeadline(bound, deadline.Add(limit))
+	}
+	settling, cancel := context.WithCancel(bound)
+	stop := context.AfterFunc(ctx, func() {
+		if timed && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return // The later deadline ends settling, and only it says why.
+		}
+		select {
+		case <-time.After(limit):
+			cancel()
+		case <-settling.Done():
+		}
+	})
+	return settling, func() {
+		stop()
+		cancel()
+		expire()
+	}
+}
+
+// withContextError adds the error of a context that has ended to err, unless
+// err already holds it. A command that outlives ctx can fail by itself.
+func withContextError(ctx context.Context, err error) error {
+	ended := ctx.Err()
+	if ended == nil || errors.Is(err, ended) {
+		return err
+	}
+	return errors.Join(ended, err)
 }

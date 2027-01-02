@@ -294,13 +294,13 @@ func (w Window) Kill(ctx context.Context) error {
 }
 
 // killForCleanup requires a successful removal or confirmation that the exact
-// window is already gone. A silent nonzero exit leaves removal unconfirmed.
-func (w Window) killForCleanup(ctx context.Context) error {
-	result, err := w.literalCmd(ctx, "kill-window")
-	if err == nil && commandExactTargetNotFound(result, "window", w.windowID.String()) {
+// pane is already gone. A silent nonzero exit leaves removal unconfirmed.
+func (p Pane) killForCleanup(ctx context.Context) error {
+	result, err := p.literalCmd(ctx, "kill-pane")
+	if err == nil && commandExactTargetNotFound(result, "pane", p.paneID.String()) {
 		return nil
 	}
-	_, err = requireLifecycleSuccess("kill-window", result, err)
+	_, err = requireLifecycleSuccess("kill-pane", result, err)
 	return err
 }
 

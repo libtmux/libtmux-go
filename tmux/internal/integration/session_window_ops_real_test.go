@@ -1100,13 +1100,14 @@ func TestSessionRunCleansUpCanceledStartup(t *testing.T) {
 				"-F", "#{window_id} #{window_name}",
 			}
 			wantWindows := mustRealCommand(t, base, listWindows...).Stdout
-			var originalWindow string
+			var originalWindow, originalPane string
 			var created, cleanupFailed bool
 			server, err := tmux.NewServer(tmux.ServerOptions{
 				Binary:     base.Executable(),
 				SocketPath: base.SocketPath(),
 				CommandObserver: func(trace tmux.CommandTrace) {
-					if trace.Subcommand == "kill-window" && trace.Err == nil && trace.ExitCode != 0 {
+					// The cleanup asks tmux whether the window is still the run's.
+					if trace.Subcommand == "if-shell" && trace.Err == nil && trace.ExitCode != 0 {
 						cleanupFailed = true
 					}
 					if trace.Subcommand != "new-window" || trace.Err != nil || trace.ExitCode != 0 {
@@ -1119,11 +1120,12 @@ func TestSessionRunCleansUpCanceledStartup(t *testing.T) {
 					cancelRun()
 					if test.replaceDaemon {
 						job := mustRealCommand(t, base, "display-message", "-p", "-t",
-							sessionName+":"+jobName, "#{window_id}")
-						if len(job.Stdout) != 1 {
-							t.Fatalf("original window ID = %q", job.Stdout)
+							sessionName+":"+jobName, "#{window_id} #{pane_id}")
+						fields := strings.Fields(strings.Join(job.Stdout, " "))
+						if len(fields) != 2 {
+							t.Fatalf("original target IDs = %q", job.Stdout)
 						}
-						originalWindow = job.Stdout[0]
+						originalWindow, originalPane = fields[0], fields[1]
 						if err := base.Kill(ctx); err != nil {
 							t.Fatalf("stop original daemon: %v", err)
 						}
@@ -1162,15 +1164,15 @@ func TestSessionRunCleansUpCanceledStartup(t *testing.T) {
 			}
 			if test.removeEarly {
 				if !cleanupFailed {
-					t.Error("kill-window did not report the job window was missing")
+					t.Error("the cleanup did not report that the job window was missing")
 				}
 				if errors.Is(err, tmux.ErrNotFound) {
 					t.Errorf("Run() error = %v, want only the startup cancellation", err)
 				}
 			}
 			if test.replaceDaemon && (!errors.Is(err, tmux.ErrDaemonReplaced) ||
-				!strings.Contains(err.Error(), "remove window "+originalWindow)) {
-				t.Errorf("Run() error = %v, want cleanup refusal for replaced daemon window %s", err, originalWindow)
+				!strings.Contains(err.Error(), "remove pane "+originalPane)) {
+				t.Errorf("Run() error = %v, want cleanup refusal for replaced daemon pane %s", err, originalPane)
 			}
 			if after := mustRealCommand(t, base, listWindows...).Stdout; !slices.Equal(after, wantWindows) {
 				t.Errorf("windows after canceled Run() = %q, want %q", after, wantWindows)
@@ -1277,20 +1279,20 @@ func TestCommandWindowCleanupReportsRefusal(t *testing.T) {
 				t.Fatalf("error = %v, want primary %s CommandError", err, test.primary)
 			}
 			job := mustRealCommand(t, base, "display-message", "-p", "-t",
-				session.ID().String()+":"+jobName, "#{window_id}")
+				session.ID().String()+":"+jobName, "#{pane_id}")
 			if len(job.Stdout) != 1 {
-				t.Fatalf("window left by failed cleanup = %q, want one ID", job.Stdout)
+				t.Fatalf("pane left by failed cleanup = %q, want one ID", job.Stdout)
 			}
-			if !strings.Contains(err.Error(), "remove window "+job.Stdout[0]) {
-				t.Errorf("error = %v, want cleanup diagnostic for window %s", err, job.Stdout[0])
+			if !strings.Contains(err.Error(), "remove pane "+job.Stdout[0]) {
+				t.Errorf("error = %v, want cleanup diagnostic for pane %s", err, job.Stdout[0])
 			}
 			var joined interface{ Unwrap() []error }
 			if !errors.As(err, &joined) || len(joined.Unwrap()) != 2 {
 				t.Fatalf("error = %v, want both the primary and cleanup errors", err)
 			}
 			cleanup, ok := errors.AsType[*tmux.CommandError](joined.Unwrap()[1])
-			if !ok || cleanup.Subcommand != "kill-window" || cleanup.Result.ExitCode != 71 {
-				t.Errorf("cleanup error = %v, want kill-window CommandError with status 71", joined.Unwrap()[1])
+			if !ok || cleanup.Subcommand != "kill-pane" || cleanup.Result.ExitCode != 71 {
+				t.Errorf("cleanup error = %v, want kill-pane CommandError with status 71", joined.Unwrap()[1])
 			}
 			if test.classification != nil && !errors.Is(err, test.classification) {
 				t.Errorf("error = %v, want it to match %v", err, test.classification)
@@ -1336,12 +1338,12 @@ func TestSessionRunRetriesFailedCompletionCleanup(t *testing.T) {
 			if !ok || primary.Subcommand != test.primary {
 				t.Fatalf("Run() error = %v, want %s failure", err, test.primary)
 			}
-			if test.retry == "pass" && strings.Contains(err.Error(), "remove window") {
+			if test.retry == "pass" && strings.Contains(err.Error(), "remove pane") {
 				t.Errorf("Run() error = %v, want only the read failure after removal", err)
 			}
-			if test.retry != "pass" && (strings.Count(err.Error(), "remove window @") != 1 ||
+			if test.retry != "pass" && (strings.Count(err.Error(), "remove pane %") != 1 ||
 				!strings.Contains(err.Error(), test.retry)) {
-				t.Errorf("Run() error = %v, want one window diagnostic for the failed retry", err)
+				t.Errorf("Run() error = %v, want one pane diagnostic for the failed retry", err)
 			}
 		})
 	}
@@ -1357,7 +1359,8 @@ func commandCleanupProxy(
 	removals := filepath.Join(root, "removals")
 	if err := os.WriteFile(proxy, []byte(`#!/bin/sh
 for argument do
-    if [ "$argument" = kill-window ]; then
+    case "$argument" in
+    kill-pane|"'kill-pane'"*)
         refusal=$LIBTMUX_TEST_CLEANUP_STDERR
         if [ -s "$LIBTMUX_TEST_CLEANUP_ATTEMPTS" ]; then
             refusal=$LIBTMUX_TEST_CLEANUP_RETRY
@@ -1370,7 +1373,8 @@ for argument do
             exit 71
         fi
         break
-    fi
+        ;;
+    esac
     if [ -n "$LIBTMUX_TEST_RUN_REFUSAL" ] && [ "$argument" = "$LIBTMUX_TEST_RUN_REFUSAL" ]; then
         printf '%s refused\n' "$argument" >&2
         exit 71
