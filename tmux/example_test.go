@@ -2807,10 +2807,11 @@ func ExampleSession_Run() {
 	}
 
 	// The command has a terminal, and its exit status is a result rather
-	// than an error. The window it ran in is gone by the time Run returns.
+	// than an error. It stays a second after printing: tmux can lose output
+	// written right before exit. The window is gone when Run returns.
 	result, err := session.Run(
 		ctx,
-		"printf 'built\\n'; exit 3",
+		"printf 'built\\n'; sleep 1; exit 3",
 		tmux.RunOptions{},
 	)
 	if err != nil {
@@ -2924,6 +2925,35 @@ func ExampleServer_Capability() {
 	}
 	fmt.Println(feature.ID, "requires", feature.Since)
 	// Output: program-owned requires 3.8
+}
+
+func ExampleVersionTooLowError() {
+	ctx, cancel := context.WithTimeout(context.Background(), exampleWaitBudget)
+	defer cancel()
+	server, cleanup, err := privateExampleServer(tmux.ServerOptions{})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer cleanup()
+	request := tmux.NewSessionRequest{Name: "refusal"}
+	if _, err := server.NewSession(ctx, request); err != nil {
+		fmt.Println(err)
+		return
+	}
+	want, err := tmux.ParseVersion("99.0")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	// RequireVersion fails before running anything when the daemon is older.
+	err = server.RequireVersion(ctx, want)
+	if refused, ok := errors.AsType[*tmux.VersionTooLowError](err); ok {
+		fmt.Println("needs", refused.Minimum)
+		return
+	}
+	fmt.Println(err)
+	// Output: needs 99.0
 }
 
 func ExampleServer_LoadBufferFrom() {
