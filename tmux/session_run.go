@@ -239,6 +239,15 @@ func (s Session) RunProgram(ctx context.Context, executable string, arguments []
 // or a crashed controller supplies no automatic application cleanup.
 // Final capture uses an owned private directory, removed even after a failed
 // write. Cleanup failures report their path through [os.PathError].
+//
+// Common outcomes (see tmux/docs/contracts.md for the full failure and output
+// tables):
+//
+//   - tmux older than 3.8: [VersionTooLowError] naming program-owned.
+//   - Empty executable or NUL byte: [ErrInvalidServerCommandRequest].
+//   - Missing executable: status 1 (with arguments) or 127 (alone).
+//   - Respawn or lost witness: [ErrProgramReplaced]; replacement preserved.
+//   - Uncertain launch: error with partial Running naming the intended pane.
 func (s Session) StartProgram(ctx context.Context, executable string, arguments []string, options RunOptions) (*Running, error) {
 	operands, err := programArguments(executable, arguments, s.server.effectiveProcessEnvironment(), nil)
 	if err != nil {
@@ -1041,7 +1050,7 @@ func awaitWriterStop(stopped <-chan struct{}) {
 // earlier. Kill reports only whether tmux could dispatch the request, not
 // whether a process still existed to receive it. If the pane no longer exists
 // while another client is attached, tmux can expand #{pane_pid} for that
-// client's active pane on this branch (see libtmux-go issue 354).
+// client's active pane until libtmux-go issue 354 is fixed.
 //
 // A StartProgram owner first consumes its pending generation witness in the
 // same daemon command group. Respawn or lost observation returns ErrProgramReplaced.
