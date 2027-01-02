@@ -131,9 +131,10 @@ func (reportedSignal) Signal() {}
 // binary on the command's PATH and returns as the process exits. A command
 // that never exits holds Run until ctx ends. If Run fails after tmux returns
 // the window ID, it attempts to remove that window regardless of
-// [RunOptions.Keep]. If removal fails, the error names the window ID
-// alongside the original cause. Use [Session.Start] and [Running.Wait] separately
-// to retry a failed wait or clean up the window yourself.
+// [RunOptions.Keep], except after [ErrProgramReplaced]: the pane then holds
+// what another client put there. If removal fails, the error names the window
+// ID alongside the original cause. Use [Session.Start] and [Running.Wait]
+// separately to retry a failed wait or clean up the window yourself.
 // [Server.RunShell] runs a command with no pane at all.
 //
 // On a session bound to a [Connection], Run works as it does elsewhere: the
@@ -169,7 +170,7 @@ func waitForRun(ctx context.Context, running *Running, err error) (RunResult, er
 		return result, errors.Join(waitErr, running.remove(cleanupCtx))
 	}
 	outcome := running.wait(ctx)
-	if !outcome.windowRemoved && (outcome.err != nil || outcome.cleanupErr != nil) {
+	if !outcome.windowRemoved && !errors.Is(outcome.err, ErrProgramReplaced) && (outcome.err != nil || outcome.cleanupErr != nil) {
 		outcome.cleanupErr = removeRunWindow(ctx, running.window)
 	}
 	return outcome.result, withRunCleanupError(outcome.err, outcome.cleanupErr)
@@ -298,25 +299,20 @@ func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []s
 	// The command's own exit would destroy the window before remain-on-exit
 	// could be set on it, so the window starts with cat, which holds its
 	// terminal until it is replaced once the pane is armed.
-	request := NewWindowRequest{Command: "cat"}
-	if options.WindowName != "" {
-		request.Name = &options.WindowName
-	}
-	window, err := s.NewWindow(ctx, request)
-	defer func() {
-		if err == nil || window.ID() == "" {
-			return
-		}
-		err = withRunCleanupError(err, removeRunWindow(ctx, window))
-	}()
-	if err != nil {
-		return nil, fmt.Errorf("start window: %w", err)
-	}
-	pane, err := window.ResolveActivePane(ctx)
+	own, err := s.newPlaceholder(ctx, options.WindowName, 0, func(pane Pane) []string {
+		return []string{"kill-window", "-t", pane.windowID.String()}
+	})
 	if err != nil {
 		return nil, err
 	}
-	if err := pane.EditOptions().SetRemainOnExit(ctx, RemainOnExitOn); err != nil {
+	window := Window{server: s.server, sessionID: s.ID(), windowID: own.pane.windowID, windowIndex: own.pane.windowIndex}
+	defer func() {
+		if err != nil {
+			err = withRunCleanupError(err, removeRunWindow(ctx, window))
+		}
+	}()
+	pane, err := refreshExactPane(ctx, own.pane)
+	if err != nil {
 		return nil, err
 	}
 	// An empty notice keeps tmux's status text out of captured command output.
@@ -398,7 +394,9 @@ func startInPlaceholder(ctx context.Context, pane Pane, request RespawnRequest) 
 func processReceipt(pane Pane) (command []string, marker string) {
 	marker = "libtmux-go-process-" + rand.Text() + ":"
 	id := pane.ID().String()
-	return []string{"list-panes", "-t", id, "-f", "#{==:#{pane_id}," + id + "}", "-F", marker + "#{pane_pid}|"}, marker
+	// The marker ends in the pane's ID, so that the line a hook prints in the
+	// same form for another pane does not start with it.
+	return []string{"list-panes", "-t", id, "-f", "#{==:#{pane_id}," + id + "}", "-F", marker + "#{pane_id}:#{pane_pid}|"}, marker + id + ":"
 }
 
 // receivedProcess finds the line processReceipt printed. A line without its
@@ -480,6 +478,8 @@ func (r *Running) Pane() Pane {
 // From tmux 3.8a, if another client emptied the command's pane with
 // respawn-pane -E, Wait ends with [ErrProgramReplaced] and leaves the pane. It
 // looks for that at growing intervals, so it can notice up to 30 seconds late.
+// It ends the same way if another client respawned the pane after the command
+// ended and before Wait had read its status and screen.
 //
 // Wait may be called more than once and concurrently; every call observes the
 // same completion. The outcome is read once, as soon as any call sees the
@@ -814,7 +814,7 @@ func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 	if err := r.checkProgram(ctx); err != nil {
 		return runOutcome{err: err}
 	}
-	if emptied(finished) {
+	if dead, ok := finished.Dead(); ok && !dead {
 		return runOutcome{err: ErrProgramReplaced}
 	}
 	// A signal-killed pane reports pane_dead_signal and no pane_dead_status, so
@@ -836,7 +836,67 @@ func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 		}
 		return runOutcome{result: result, err: fmt.Errorf("read screen: %w", captureErr)}
 	}
+	if r.lifetime == nil {
+		if err := checkStillEnded(ctx, finished); errors.Is(err, ErrProgramReplaced) {
+			return runOutcome{err: err}
+		} else if err != nil {
+			return runOutcome{err: fmt.Errorf("read screen: %w", err)}
+		}
+	}
 	return runOutcome{result: result}
+}
+
+// checkStillEnded returns [ErrProgramReplaced] if pane no longer shows the end
+// it was read with. Another client can respawn it after the status is read and
+// before the screen is, and the two would then be of different programs.
+func checkStillEnded(ctx context.Context, pane Pane) error {
+	id := pane.ID().String()
+	// if-shell tests another pane if this one is gone.
+	end := "#{&&:#{==:#{pane_id}," + id + "},#{==:#{pane_dead},1}}"
+	// From 3.8 an ended pane prints no process ID, and pane_dead_time has only
+	// one-second resolution, so status, signal and start command are compared
+	// as well.
+	if process, ok := pane.ProcessPID(); ok && process != 0 {
+		end = "#{&&:" + end + ",#{==:#{pane_pid}," + strconv.Itoa(process) + "}}"
+	} else if died, ok := pane.Formats().PaneDeadTime(); ok {
+		end = "#{&&:" + end + ",#{==:#{pane_dead_time}," + strconv.FormatInt(died.Unix(), 10) + "}}"
+	}
+	status := ""
+	if value, ok := pane.DeadStatus(); ok {
+		status = strconv.Itoa(value)
+	}
+	sig, _ := pane.DeadSignal()
+	end = "#{&&:" + end + ",#{==:#{pane_dead_status}," + status + "}}"
+	end = "#{&&:" + end + ",#{==:#{pane_dead_signal}," + sig + "}}"
+	start, hasStart := pane.StartCommand()
+	if !hasStart {
+		_, err := guardedProgramCommand(ctx, pane, end)
+		return err
+	}
+	// Compare pane_start_command in a top-level inner if-shell so its escaped
+	// punctuation is parsed once.
+	marker := "__libtmux_program_moved_" + rand.Text()
+	startCond := "#{==:#{pane_start_command}," + escapeFormatEqualityLiteral(start) + "}"
+	inner, err := encodeControlCommand([]string{"if-shell", "-F", "-t", id, startCond, "", marker}, false)
+	if err != nil {
+		return err
+	}
+	result, err := pane.server.literalCmd(ctx, "if-shell", "-F", "-t", id, end, inner, marker)
+	for _, line := range result.Stderr {
+		if line == "unknown command: "+marker {
+			return ErrProgramReplaced
+		}
+	}
+	_, err = requireRedactedLifecycleSuccess("if-shell", result, err)
+	return err
+}
+
+// escapeFormatEqualityLiteral escapes the characters tmux treats as literal
+// with a leading # in a top-level #{==:...} comparison
+// (https://github.com/tmux/tmux/blob/3.8/format.c#L6847-L6849).
+// Prefixing { or : turns text into a format expansion or literal #:.
+func escapeFormatEqualityLiteral(value string) string {
+	return strings.NewReplacer("#", "##", ",", "#,", "}", "#}").Replace(value)
 }
 
 func removeRunWindow(ctx context.Context, window Window) error {
@@ -1092,7 +1152,7 @@ func (r *Running) remove(ctx context.Context) error {
 	if r.lifetime == nil {
 		return r.window.Kill(ctx)
 	}
-	if r.lifetime.birthPID != "" {
+	if r.lifetime.birth != nil {
 		return r.lifetime.removePlaceholder(ctx)
 	}
 	_, err := r.lifetime.operation(ctx, false, "kill-pane", "-t", r.pane.ID().String())

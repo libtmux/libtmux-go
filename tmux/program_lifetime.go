@@ -23,10 +23,10 @@ type programWitness struct {
 }
 
 type programLifetime struct {
-	session  Session
-	pane     Pane
-	gate     chan struct{}
-	birthPID string
+	session Session
+	pane    Pane
+	gate    chan struct{}
+	birth   *placeholder // what the pane holds until the launch
 
 	witnessMu     sync.Mutex
 	current       *programWitness
@@ -337,7 +337,7 @@ func (l *programLifetime) launch(ctx context.Context, arguments []string) (Pane,
 	if observer != nil {
 		started = time.Now()
 	}
-	guard := []string{"if-shell", "-F", "-t", l.pane.ID().String(), l.birthCondition(), "", "__libtmux_program_moved_" + rand.Text()}
+	guard := []string{"if-shell", "-F", "-t", l.pane.ID().String(), l.birth.condition(), "", "__libtmux_program_moved_" + rand.Text()}
 	// A hook after the report would run before the waiter is pending, and a
 	// respawn in between would go unnoticed.
 	report, receipt := processReceipt(l.pane)
@@ -362,7 +362,7 @@ func (l *programLifetime) launch(ctx context.Context, arguments []string) (Pane,
 	l.witnessMu.Unlock()
 	process := 0
 	if witness != nil {
-		l.birthPID = ""
+		l.birth = nil
 		process = witness.process
 	}
 	if err != nil {

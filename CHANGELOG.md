@@ -43,6 +43,20 @@ span modules, such as documentation, CI and release tooling, are listed here.
   `respawn-pane -E` on tmux 3.8a or later. It waited until its context ended,
   or returned a result without a status or a signal. It can notice up to 30
   seconds late.
+- `Session.StartProgram` and `Session.Start` no longer remove a pane they did
+  not make. If tmux refused the new window and a user's `command-error` hook
+  printed the library's own line for another pane, the cleanup of a failed
+  `StartProgram` removed that pane, and its `Running` named it. `Start` did the
+  same to the pane's window if its context ended while the hook ran. Both now
+  have tmux check the pane's command for a random name that only this start
+  gave it.
+- A start no longer fails, and leaves a window running `cat`, because an
+  `after-new-window` hook printed the library's line for another pane.
+- `Running.Wait` and `Session.Run` now return `ErrProgramReplaced` and leave the
+  window if another client respawned the pane of a `Session.Start` or
+  `Session.Run` command after it ended and before the result was read,
+  including a replacement that exits in the same second. They returned the
+  ended command's status with the new command's screen, and closed its window.
 - `Running.Kill` now returns an error if tmux reported no process ID when the
   command started. It returned nil before, or `ErrProgramReplaced` if a
   `Session.StartProgram` pane was no longer the program's.

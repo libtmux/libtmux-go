@@ -1106,7 +1106,8 @@ func TestSessionRunCleansUpCanceledStartup(t *testing.T) {
 				Binary:     base.Executable(),
 				SocketPath: base.SocketPath(),
 				CommandObserver: func(trace tmux.CommandTrace) {
-					if trace.Subcommand == "kill-window" && trace.Err == nil && trace.ExitCode != 0 {
+					// The cleanup asks tmux whether the window is still the run's.
+					if trace.Subcommand == "if-shell" && trace.Err == nil && trace.ExitCode != 0 {
 						cleanupFailed = true
 					}
 					if trace.Subcommand != "new-window" || trace.Err != nil || trace.ExitCode != 0 {
@@ -1162,7 +1163,7 @@ func TestSessionRunCleansUpCanceledStartup(t *testing.T) {
 			}
 			if test.removeEarly {
 				if !cleanupFailed {
-					t.Error("kill-window did not report the job window was missing")
+					t.Error("the cleanup did not report that the job window was missing")
 				}
 				if errors.Is(err, tmux.ErrNotFound) {
 					t.Errorf("Run() error = %v, want only the startup cancellation", err)

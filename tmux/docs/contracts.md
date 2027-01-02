@@ -228,11 +228,18 @@ working directory/environment. A singleton uses a fixed `/bin/sh` exec
 bootstrap; the executable remains a positional argument and becomes the pane
 process. Resolving a leading-dash singleton may give it a resolved path as
 argv[0]; a custom argv[0] is not supported. Application argv never becomes
-shell source. Setup still uses the
-existing placeholder command and tmux's inherited window geometry. A native
-creation receipt pins the original pane and live placeholder PID before hooks
-run. Setup, launch and failed-start cleanup check that receipt in the daemon
-queue, so a hook selecting or adding another pane does not transfer ownership.
+shell source. Setup still uses a placeholder command and tmux's inherited
+window geometry.
+
+`Start` and `StartProgram` first make a window whose command is `cat` with a
+random name for this start. tmux's reply says which pane that is, but a user's
+hook can print the same line for another pane, even when tmux refused the
+window. So the first command a start sends to the pane, and each later one of
+`StartProgram` up to the launch, runs only if tmux finds that `cat` command and
+the process ID from the reply in the pane. So does the removal of a window
+whose creation failed. A start that tmux refused returns no `Running` and
+touches no pane. If the start's own line is lost, it cannot tell which window
+it made, and leaves it.
 
 These methods require `program-lifetime`, qualified on tmux 3.8. Retention and
 exit signaling are armed before launch. Launch and a pending `pane-created`
@@ -273,7 +280,8 @@ unmanaged operations; its input methods bypass generation admission. Geometry
 changes after launch do not alter what the application saw at startup.
 
 `ErrProgramReplaced` reports respawn, placement change or lost lifetime
-observation. Owned input and destructive operations refuse and preserve the
+observation. For a `Start` command, `Wait` returns it if another client
+respawned the ended pane before the result was read, and leaves the window. Owned input and destructive operations refuse and preserve the
 replacement. Once `Wait` releases the witness, input authority is gone. A
 partial `Running` may accompany a launch error; an owning run's partial result
 names its intended pane when known. Inspect that pane before manual recovery,

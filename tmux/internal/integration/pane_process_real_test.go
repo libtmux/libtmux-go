@@ -822,6 +822,211 @@ func cancelOnceAnswered(parent context.Context, t *testing.T, answered string) c
 	return ctx
 }
 
+// A start reads which pane it made from the line new-window prints. A user's
+// hook can print that line for another pane, here the one of a program that
+// runs. tmux may have made no window then, or the start's own line may be lost.
+//
+//libtmux:real-tmux
+func TestStartTakesNoPaneAHookNames(t *testing.T) {
+	for _, form := range []struct {
+		name    string
+		minimum string
+		start   func(context.Context, tmux.Session) (*tmux.Running, error)
+	}{
+		{"Start", "", func(ctx context.Context, session tmux.Session) (*tmux.Running, error) {
+			return session.Start(ctx, "exec sleep 300", tmux.RunOptions{})
+		}},
+		{"StartProgram", "3.8", func(ctx context.Context, session tmux.Session) (*tmux.Running, error) {
+			return session.StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
+		}},
+	} {
+		for _, test := range []struct {
+			name    string
+			refused bool   // the start's session is gone
+			bound   bool   // the start uses a connection
+			then    string // what the hook does after it printed
+			lost    bool   // only the hook's line arrives
+			want    error
+		}{
+			{name: "tmux refuses the window", refused: true, want: tmux.ErrCommand},
+			{name: "the refusal exits 0", refused: true, then: "run-shell true", want: tmux.ErrCommand},
+			{name: "tmux refuses the window over a connection", refused: true, bound: true, want: tmux.ErrCommand},
+			{name: "the context ends in the hook of a refusal", refused: true, then: "sleep", want: context.Canceled},
+			{name: "the hook fails after the window was made", then: "kill-window -t nosuch", want: tmux.ErrCommand},
+			{name: "the start's own line is lost", lost: true, want: tmux.ErrProgramReplaced},
+			{name: "the window was made"},
+		} {
+			t.Run(form.name+"/"+test.name, func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+				defer cancel()
+				base := tmuxtest.NewServer(ctx, t)
+				if form.minimum != "" {
+					tmuxtest.RequireVersion(ctx, t, base, form.minimum)
+				}
+				first := mustRealSnapshot(t, base).Sessions()[0]
+				other, err := form.start(ctx, first)
+				if err != nil {
+					t.Fatal(err)
+				}
+				server := base
+				if test.lost {
+					server, _ = holdingServer(t, base, "new-window", `printf '%s\n' "$output" | tail -n 1; exit $status`)
+				}
+				created, err := base.NewSession(ctx, tmux.NewSessionRequest{Name: "ends"})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if test.bound {
+					server = connectedSession(ctx, t, first).Server()
+				}
+				session, err := server.SessionByName(ctx, "ends")
+				if err != nil {
+					t.Fatal(err)
+				}
+				event := "after-new-window"
+				if test.refused {
+					tmuxtest.RequireVersion(ctx, t, base, "3.5") // command-error
+					event = "command-error"
+					if err := created.Kill(ctx); err != nil {
+						t.Fatal(err)
+					}
+				}
+				plain, ok := first.ActivePane()
+				if !ok {
+					t.Fatal("the session has no active pane")
+				}
+				for _, named := range []tmux.Pane{plain, other.Pane()} {
+					hook, startCtx := "display-message -p -t "+named.ID().String()+" '#{E:hook_flag_F}'", ctx
+					switch test.then {
+					case "":
+					case "sleep":
+						printed := filepath.Join(t.TempDir(), "printed")
+						hook += " ; run-shell 'touch " + printed + "; sleep 4'"
+						startCtx = cancelOnceAnswered(ctx, t, printed)
+					default:
+						hook += " ; " + test.then
+					}
+					mustRealCommand(t, base, "set-hook", "-g", event, hook)
+					before, clients := paneProcesses(t, base), len(mustRealCommand(t, base, "list-clients").Stdout)
+					running, err := form.start(startCtx, session)
+					mustRealCommand(t, base, "set-hook", "-gu", event)
+					after := paneProcesses(t, base)
+					if !errors.Is(err, test.want) {
+						t.Errorf("start error = %v, want %v", err, test.want)
+					}
+					for id, process := range before {
+						if after[id] != process {
+							t.Errorf("process of pane %s = %q after the start, want %q", id, after[id], process)
+						}
+						if running != nil && running.Pane().ID() == id || err != nil && strings.Contains(err.Error(), id.String()) {
+							t.Errorf("the start names pane %s, which it did not make: %v", id, err)
+						}
+					}
+					// Nothing tells a start whose line is lost which window is its own.
+					switch made := len(after) - len(before); {
+					case err == nil && (running == nil || after[running.Pane().ID()] == "" || made != 1):
+						t.Errorf("the start made %d panes and returned %v, want one and its handle", made, running)
+					case err != nil && !test.lost && made != 0:
+						t.Errorf("the failed start left %d panes", made)
+					}
+					if left := len(mustRealCommand(t, base, "list-clients").Stdout) - clients; err != nil && left != 0 {
+						t.Errorf("the failed start left %d clients", left)
+					}
+				}
+			})
+		}
+	}
+}
+
+// The status and the screen of an ended command are read one after the other.
+// Another client can respawn the pane in between, here from a hook. The result
+// would then pair one program's status with the other's screen.
+//
+//libtmux:real-tmux
+func TestWaitRefusesAPaneRespawnedWhileItIsRead(t *testing.T) {
+	options := tmux.RunOptions{WindowName: "gap"}
+	for _, form := range []struct {
+		name    string
+		minimum string
+		run     func(context.Context, tmux.Session, string) (tmux.RunResult, error)
+	}{
+		{"Run", "", func(ctx context.Context, session tmux.Session, command string) (tmux.RunResult, error) {
+			return session.Run(ctx, command, options)
+		}},
+		{"Start", "", func(ctx context.Context, session tmux.Session, command string) (tmux.RunResult, error) {
+			running, err := session.Start(ctx, command, options)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return running.Wait(ctx)
+		}},
+		{"StartProgram", "3.8", func(ctx context.Context, session tmux.Session, command string) (tmux.RunResult, error) {
+			running, err := session.StartProgram(ctx, "sh", []string{"-c", command}, options)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return running.Wait(ctx)
+		}},
+	} {
+		for _, event := range []string{"after-list-panes", "after-capture-pane"} {
+			for _, respawn := range []struct {
+				name    string
+				command string
+				hook    string
+				live    int
+			}{
+				{
+					name:    "live replacement",
+					command: "echo mine; sleep 0.5; exit 7",
+					hook:    `if-shell -F -t ":gap" "#{pane_dead}" "respawn-pane -k -t :gap 'echo other; exec sleep 300'"`,
+					live:    2,
+				},
+				{
+					name:    "dead replacement in same second",
+					command: "echo mine; exit 7",
+					hook:    `if-shell -F -t ":gap" "#{pane_dead}" "respawn-pane -k -t :gap 'echo other; exit 42' ; run-shell 'sleep 0.15'"`,
+					live:    1,
+				},
+			} {
+				t.Run(form.name+"/"+event+"/"+respawn.name, func(t *testing.T) {
+					ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+					defer cancel()
+					server := tmuxtest.NewServer(ctx, t)
+					if form.minimum != "" {
+						tmuxtest.RequireVersion(ctx, t, server, form.minimum)
+					}
+					if respawn.live == 1 {
+						// Align just after a second boundary so both exits share pane_dead_time.
+						now := time.Now()
+						time.Sleep(time.Until(now.Truncate(time.Second).Add(1020 * time.Millisecond)))
+					}
+					mustRealCommand(t, server, "set-hook", "-g", event, respawn.hook)
+					result, err := form.run(ctx, mustRealSnapshot(t, server).Sessions()[0], respawn.command)
+					mustRealCommand(t, server, "set-hook", "-gu", event)
+					if !errors.Is(err, tmux.ErrProgramReplaced) || len(result.Lines) != 0 {
+						t.Errorf("result = (%+v, %v), want ErrProgramReplaced and no screen", result, err)
+					}
+					if live := len(paneProcesses(t, server)); live != respawn.live {
+						t.Errorf("%d panes run, want %d", live, respawn.live)
+					}
+				})
+			}
+		}
+	}
+}
+
+// paneProcesses returns the process ID of each live pane on server.
+func paneProcesses(t *testing.T, server tmux.Server) map[tmux.PaneID]string {
+	t.Helper()
+	processes := map[tmux.PaneID]string{}
+	for _, line := range mustRealCommand(t, server, "list-panes", "-a", "-F", "#{pane_id} #{pane_pid} #{pane_dead}").Stdout {
+		if fields := strings.Fields(line); len(fields) == 3 && fields[2] == "0" {
+			processes[tmux.PaneID(fields[0])] = fields[1]
+		}
+	}
+	return processes
+}
+
 // A context can end after tmux made the pane, or started the program in it, and
 // before the start has heard so. The tmux here holds that answer back.
 //
