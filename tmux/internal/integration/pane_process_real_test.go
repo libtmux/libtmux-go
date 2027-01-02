@@ -1078,8 +1078,8 @@ func TestStartGuardsSetupAndLaunchReceipt(t *testing.T) {
 		// the same exit status 7 so only start_command/receipt catches it).
 		mustRealCommand(t, server, "set-hook", "-g", "after-list-panes",
 			`if-shell -F -t ":fast" "#{pane_dead}" "respawn-pane -k -t :fast 'echo other; exit 7'"`)
+		defer mustRealCommand(t, server, "set-hook", "-gu", "after-list-panes")
 		running, err := session.Start(ctx, "echo mine; exit 7", tmux.RunOptions{WindowName: "fast"})
-		mustRealCommand(t, server, "set-hook", "-gu", "after-list-panes")
 		if !errors.Is(err, tmux.ErrProgramReplaced) || running != nil {
 			// A fast command can still exit after Start returned; either Start
 			// refuses it here or Wait refuses it without returning [other].
