@@ -529,10 +529,20 @@ type Running struct {
 	// exited records that some Wait saw the command end; finishing reads the
 	// outcome once after that, and finished closes when completion holds it.
 	exited     atomic.Bool
+	replaced   atomic.Bool
 	finishing  sync.Once
 	mu         sync.Mutex
 	finished   chan struct{}
 	completion runOutcome
+}
+
+// markReplaced remembers that another client replaced or emptied this pane, so
+// subsequent Wait, Kill and remove calls refuse and leave the replacement.
+func (r *Running) markReplaced() {
+	r.replaced.Store(true)
+	if r.lifetime != nil {
+		_ = r.lifetime.release()
+	}
 }
 
 type runOutcome struct {
@@ -580,9 +590,15 @@ func (r *Running) Wait(ctx context.Context) (RunResult, error) {
 }
 
 func (r *Running) wait(ctx context.Context) runOutcome {
+	if r.replaced.Load() {
+		return runOutcome{err: ErrProgramReplaced}
+	}
 	finished := r.finishedSignal()
 	if !r.exited.Load() {
 		if err := r.waitForExit(ctx); err != nil {
+			if errors.Is(err, ErrProgramReplaced) {
+				r.markReplaced()
+			}
 			// Another Wait may have claimed the command's end while this one
 			// was waiting: exited is stored before that claim's own tmux
 			// round trips run, so seeing it true here means this call's
@@ -865,6 +881,9 @@ func (r *Running) askForAReap(ctx context.Context) {
 // unless Keep was set. A kept window loses any compatibility pipe from Start.
 func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 	defer func() {
+		if errors.Is(outcome.err, ErrProgramReplaced) {
+			r.markReplaced()
+		}
 		if r.lifetime != nil {
 			if !r.keep && !errors.Is(outcome.err, ErrProgramReplaced) {
 				cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
@@ -1196,6 +1215,12 @@ func awaitWriterStop(stopped <-chan struct{}) {
 // nothing.
 // Once Wait has cached completion, Kill has no effect.
 func (r *Running) Kill(ctx context.Context) error {
+	if r.replaced.Load() {
+		if r.lifetime != nil {
+			return ErrProgramReplaced
+		}
+		return nil
+	}
 	if r.lifetime != nil && r.exited.Load() {
 		return nil
 	}
@@ -1204,6 +1229,9 @@ func (r *Running) Kill(ctx context.Context) error {
 	}
 	if r.lifetime != nil {
 		_, err := r.lifetime.operation(ctx, true, "run-shell", "-b", "-t", r.pane.ID().String(), "--", killCommand(r.pane.ID(), r.process))
+		if errors.Is(err, ErrProgramReplaced) {
+			r.markReplaced()
+		}
 		return err
 	}
 	if _, err := r.session.server.RunShell(ctx, RunShellRequest{
@@ -1253,6 +1281,9 @@ func (r *Running) checkProgram(ctx context.Context) error {
 }
 
 func (r *Running) remove(ctx context.Context) error {
+	if r.replaced.Load() {
+		return ErrProgramReplaced
+	}
 	if r.lifetime == nil {
 		return r.window.Kill(ctx)
 	}
