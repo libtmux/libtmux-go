@@ -1213,6 +1213,7 @@ func TestReceivedProcessTakesOnlyAWholeReceipt(t *testing.T) {
 		reported bool
 	}{
 		{"whole", []string{"from a hook", "id:4321|"}, 4321, true},
+		{"whole with command", []string{"id:4321|\"echo a|b\"|END"}, 4321, true},
 		{"cut short", []string{"id:43"}, 0, true},
 		{"no process", []string{"id:|"}, 0, true},
 		{"every process", []string{"id:1|"}, 0, true},
@@ -1223,6 +1224,12 @@ func TestReceivedProcessTakesOnlyAWholeReceipt(t *testing.T) {
 				t.Errorf("receivedProcess(%q) = (%d, %v), want (%d, %v)", test.lines, process, reported, test.process, test.reported)
 			}
 		})
+	}
+	if cmd, ok := receivedLaunchCommand([]string{`id:4321|"echo a|b"|END`}, "id:"); !ok || cmd != `"echo a|b"` {
+		t.Errorf("receivedLaunchCommand whole = (%q, %v), want (%q, true)", cmd, ok, `"echo a|b"`)
+	}
+	if cmd, ok := receivedLaunchCommand([]string{`id:4321|"echo a|b"`}, "id:"); ok {
+		t.Errorf("receivedLaunchCommand cut = (%q, %v), want (_, false)", cmd, ok)
 	}
 }
 

@@ -317,17 +317,36 @@ func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []s
 		return nil, err
 	}
 	window := Window{server: s.server, sessionID: s.ID(), windowID: own.pane.windowID, windowIndex: own.pane.windowIndex}
+	launched := false
 	defer func() {
-		if err != nil {
-			err = withRunCleanupError(err, removeRunWindow(ctx, window))
+		if err == nil || errors.Is(err, ErrProgramReplaced) {
+			return
 		}
+		if !launched {
+			removeErr := own.run(context.WithoutCancel(ctx), []string{"kill-window", "-t", window.ID().String()})
+			if errors.Is(removeErr, ErrProgramReplaced) {
+				return
+			}
+			if removeErr != nil {
+				err = withRunCleanupError(err, fmt.Errorf("remove window %s: %w", window.ID(), removeErr))
+			}
+			return
+		}
+		err = withRunCleanupError(err, removeRunWindow(ctx, window))
 	}()
 	pane, err := refreshExactPane(ctx, own.pane)
 	if err != nil {
 		return nil, err
 	}
+	if got, ok := pane.StartCommand(); ok && got != `"`+own.command+`"` {
+		return nil, ErrProgramReplaced
+	}
+	target, err := exactPaneTarget(own.pane)
+	if err != nil {
+		return nil, err
+	}
 	// An empty notice keeps tmux's status text out of captured command output.
-	if err := pane.EditOptions().SetRemainOnExitFormat(ctx, ""); err != nil {
+	if err := own.run(ctx, []string{"set-option", "-t", target, "-p", "--", "remain-on-exit-format", ""}); err != nil {
 		return nil, err
 	}
 	version := pane.formats.tmuxVersion()
@@ -345,12 +364,16 @@ func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []s
 	// opened, never one a caller's own hook installed.
 	var installedPipe bool
 	if piping, _ := pane.Formats().PanePipe(); !piping && !version.AtLeast(paneExitDrainPipeVersion) {
-		installedPipe = pane.Pipe(ctx, PipePaneRequest{Command: new("exec cat")}) == nil
+		pipeErr := own.run(ctx, []string{"pipe-pane", "-t", target, "--", "exec cat"})
+		if errors.Is(pipeErr, ErrProgramReplaced) {
+			return nil, pipeErr
+		}
+		installedPipe = pipeErr == nil
 	}
 	// Channels are server-global, and tmux keeps a signal nobody is waiting
 	// for until the next waiter takes it, so each run owns a fresh name.
 	channel := "libtmux-go-run-" + rand.Text()
-	if err := pane.SetHook(ctx, "pane-died", "wait-for -S "+channel); err != nil {
+	if err := own.run(ctx, []string{"set-hook", "-t", target, "-p", "--", "pane-died", "wait-for -S " + channel}); err != nil {
 		return nil, err
 	}
 	respawn.Kill = true
@@ -358,46 +381,75 @@ func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []s
 	if options.StartDirectory != "" {
 		respawn.StartDirectory = &options.StartDirectory
 	}
-	started, process, err := startInPlaceholder(ctx, pane, respawn)
+	started, process, dispatched, err := startInPlaceholder(ctx, own, pane, respawn)
+	launched = dispatched
 	if err != nil {
 		return nil, fmt.Errorf("start command: %w", err)
 	}
 	return &Running{session: s, window: window, pane: started, process: process, channel: channel, keep: options.Keep, installedPipe: installedPipe}, nil
 }
 
-// startInPlaceholder respawns pane with the command and returns the ID of the
-// process tmux started, or zero if tmux reported none.
-func startInPlaceholder(ctx context.Context, pane Pane, request RespawnRequest) (Pane, int, error) {
+// startInPlaceholder guards pane against replacement, respawns it with the
+// command, and returns the pane, the process ID tmux started (or zero if none),
+// and whether the respawn command list ran cleanly.
+func startInPlaceholder(ctx context.Context, own placeholder, pane Pane, request RespawnRequest) (Pane, int, bool, error) {
 	target, err := exactPaneTarget(pane)
 	if err != nil {
-		return Pane{}, 0, err
+		return Pane{}, 0, false, err
 	}
-	commands, err := respawnArguments("respawn-pane", target, request)
+	respawn, err := respawnArguments("respawn-pane", target, request)
 	if err != nil {
-		return Pane{}, 0, err
+		return Pane{}, 0, false, err
 	}
 	// In a command list a bare ";" separates commands, and a subprocess's tmux
 	// also takes one that ends an operand.
 	if pane.server.connection == nil {
-		commands = escapeCommandListSeparators(commands)
-	} else if last := len(commands) - 1; commands[last] == ";" {
-		commands[last] = " ;"
+		respawn = escapeCommandListSeparators(respawn)
+	} else if last := len(respawn) - 1; respawn[last] == ";" {
+		respawn[last] = " ;"
 	}
+	marker := "__libtmux_program_moved_" + rand.Text()
+	guard := []string{"if-shell", "-F", "-t", pane.ID().String(), own.condition(), "", marker}
 	report, receipt := processReceipt(pane)
-	commands = append(append(commands, ";"), report...)
+	commands := make([]string, 0, len(guard)+len(respawn)+len(report)+2)
+	commands = append(commands, guard...)
+	commands = append(commands, ";")
+	commands = append(commands, respawn...)
+	commands = append(commands, ";")
+	commands = append(commands, report...)
 	result, err := pane.server.dispatchCommandList(ctx, commands)
+	if slices.Contains(result.Stderr, "unknown command: "+marker) {
+		return Pane{}, 0, false, ErrProgramReplaced
+	}
 	if _, err := requireRedactedLifecycleSuccess("respawn-pane", result, err); err != nil {
-		return Pane{}, 0, err
+		return Pane{}, 0, false, err
 	}
 	process, _ := receivedProcess(result.Stdout, receipt)
+	launchCmd, hasLaunchCmd := receivedLaunchCommand(result.Stdout, receipt)
 	started, err := pane.Refresh(ctx)
-	return started, process, err
+	if err != nil {
+		return Pane{}, process, true, err
+	}
+	// An after-list-panes hook may respawn a fast-exiting command before
+	// Refresh returns; compare against the receipt captured with respawn-pane.
+	if hasLaunchCmd && launchCmd != "" {
+		if got, ok := started.StartCommand(); ok && got != launchCmd {
+			return Pane{}, process, true, ErrProgramReplaced
+		}
+	}
+	if process != 0 {
+		if gotPID, ok := started.ProcessPID(); ok && gotPID != 0 && gotPID != process {
+			return Pane{}, process, true, ErrProgramReplaced
+		}
+	}
+	return started, process, true, nil
 }
 
-// processReceipt returns a command that prints the ID of the process pane was
-// just given, and the marker its line starts with. It belongs in the command
-// group that starts the process: tmux 3.8 stops printing the ID once it sees
-// that the process closed its terminal, which it cannot see within the group.
+// processReceipt returns a command that prints the ID and start command of the
+// process pane was just given, and the marker its line starts with. It belongs
+// in the command group that starts the process: tmux 3.8 stops printing the ID
+// once it sees that the process closed its terminal, which it cannot see within
+// the group.
 //
 // A user's after hook can follow the command that prints it. This one is
 // list-panes because each start reads its panes with that command anyway, so
@@ -407,7 +459,7 @@ func processReceipt(pane Pane) (command []string, marker string) {
 	id := pane.ID().String()
 	// The marker ends in the pane's ID, so that the line a hook prints in the
 	// same form for another pane does not start with it.
-	return []string{"list-panes", "-t", id, "-f", "#{==:#{pane_id}," + id + "}", "-F", marker + "#{pane_id}:#{pane_pid}|"}, marker + id + ":"
+	return []string{"list-panes", "-t", id, "-f", "#{==:#{pane_id}," + id + "}", "-F", marker + "#{pane_id}:#{pane_pid}|#{pane_start_command}|END"}, marker + id + ":"
 }
 
 // receivedProcess finds the line processReceipt printed. A line without its
@@ -418,7 +470,7 @@ func receivedProcess(lines []string, marker string) (process int, reported bool)
 		if !ok {
 			continue
 		}
-		digits, whole := strings.CutSuffix(value, "|")
+		digits, _, whole := strings.Cut(value, "|")
 		process, err := strconv.Atoi(digits)
 		if !whole || err != nil || process <= 1 {
 			return 0, true
@@ -426,6 +478,27 @@ func receivedProcess(lines []string, marker string) (process int, reported bool)
 		return process, true
 	}
 	return 0, false
+}
+
+// receivedLaunchCommand returns the pane_start_command field from the whole
+// processReceipt line ending in |END.
+func receivedLaunchCommand(lines []string, marker string) (string, bool) {
+	for _, line := range lines {
+		value, ok := strings.CutPrefix(line, marker)
+		if !ok {
+			continue
+		}
+		_, rest, found := strings.Cut(value, "|")
+		if !found {
+			return "", false
+		}
+		command, whole := strings.CutSuffix(rest, "|END")
+		if !whole {
+			return "", false
+		}
+		return command, true
+	}
+	return "", false
 }
 
 // Running is a command started by [Session.Start] or [Session.StartProgram]:
