@@ -625,10 +625,17 @@ func (r *Running) wait(ctx context.Context) runOutcome {
 	r.finishing.Do(func() {
 		r.exited.Store(true)
 		go func() {
-			// Let tmux finish reading the outcome without a library-chosen
-			// timeout: stopping a client during a printing after-hook ends the
-			// tmux server on 3.5 to 3.7c.
-			outcome := r.finish(context.WithoutCancel(ctx))
+			// Let Start/Run finish without a library-chosen timeout so a
+			// printing after-hook cannot crash tmux 3.5 to 3.7c. Managed
+			// programs (3.8+) keep finishLimit to release the witness on a
+			// hung capture.
+			finishCtx := context.WithoutCancel(ctx)
+			cancelFinish := func() {}
+			if r.lifetime != nil {
+				finishCtx, cancelFinish = context.WithTimeout(finishCtx, finishLimit)
+			}
+			defer cancelFinish()
+			outcome := r.finish(finishCtx)
 			r.mu.Lock()
 			r.completion = outcome
 			r.mu.Unlock()
@@ -642,6 +649,10 @@ func (r *Running) wait(ctx context.Context) runOutcome {
 		return runOutcome{err: fmt.Errorf("wait for command: %w", context.Cause(ctx))}
 	}
 }
+
+// finishLimit bounds reading a managed program's outcome on tmux 3.8+ so a
+// hung capture still releases its witness client.
+const finishLimit = 10 * time.Second
 
 // finishedSignal returns the channel closed once the outcome is stored.
 func (r *Running) finishedSignal() chan struct{} {

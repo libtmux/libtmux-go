@@ -299,9 +299,12 @@ have exited.
 A canceled `Wait` leaves the owner available for another wait. `RunProgram`
 attempts bounded pane cleanup after a failed startup or an interrupted wait
 before completion, regardless of `Keep`. Once completion starts, `Keep`
-retains the pane. Completion runs on `context.WithoutCancel(ctx)` with no
-library-chosen timeout, so reading the outcome or removing the pane never kills
-a client ahead of the caller's deadline. Completion releases observation even
+retains the pane. For `Start` and `Run`, completion runs on
+`context.WithoutCancel(ctx)` with no library-chosen timeout, so reading the
+outcome or removing the pane never kills a client ahead of the caller's
+deadline (preventing the printing-hook crash on tmux before 3.8). Managed
+programs (`StartProgram` / `RunProgram`, tmux 3.8+) keep a 10-second completion
+bound so a hung capture still releases the witness client. Completion releases observation even
 if capture or pane removal fails. A removal error names the pane and
 accompanies the primary error. An application may survive closing the pane's
 terminal if it ignores terminal hangup. Use `StartProgram`, explicit `Kill`,
