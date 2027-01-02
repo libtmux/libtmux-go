@@ -105,7 +105,7 @@ func (s Session) newPlaceholder(ctx context.Context, name string, settle time.Du
 	marker := "libtmux-program-birth-" + rand.Text() + ":"
 	for index, argument := range create {
 		if argument == "-F#{window_id}" {
-			create[index] = "-F" + marker + "#{window_id}|#{pane_id}|#{pane_pid}|#{window_index}|#{pane_index}"
+			create[index] = "-F" + marker + "#{window_id}|#{pane_id}|#{pane_pid}|#{window_index}|#{pane_index}|END"
 		}
 	}
 	creating, settled := ctx, func() {}
@@ -157,7 +157,11 @@ func placeholderReceipt(session Session, marker string, lines []string) (placeho
 	var receipt []string
 	for _, line := range lines {
 		if value, ok := strings.CutPrefix(line, marker); ok {
-			receipt = strings.Split(value, "|")
+			trimmed, whole := strings.CutSuffix(value, "|END")
+			if !whole {
+				return placeholder{}, ErrInvalidCommandOutput
+			}
+			receipt = strings.Split(trimmed, "|")
 			break
 		}
 	}

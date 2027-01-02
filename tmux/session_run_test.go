@@ -1184,6 +1184,27 @@ func TestKillReportsAnUnknownProcess(t *testing.T) {
 	}
 }
 
+func TestPlaceholderReceiptRequiresEndSentinel(t *testing.T) {
+	session := Session{sessionID: SessionID("$1")}
+	for _, test := range []struct {
+		name  string
+		lines []string
+		want  bool
+	}{
+		{"whole", []string{"m:@1|%2|4321|0|12|END"}, true},
+		{"cut in pane_index", []string{"m:@1|%2|4321|0|1"}, false},
+		{"cut before END", []string{"m:@1|%2|4321|0|12|EN"}, false},
+		{"missing", []string{"@1|%2|4321|0|12|END"}, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := placeholderReceipt(session, "m:", test.lines)
+			if (err == nil) != test.want {
+				t.Errorf("placeholderReceipt(%q) = (%+v, %v), want ok=%v", test.lines, got, err, test.want)
+			}
+		})
+	}
+}
+
 func TestReceivedProcessTakesOnlyAWholeReceipt(t *testing.T) {
 	for _, test := range []struct {
 		name     string
