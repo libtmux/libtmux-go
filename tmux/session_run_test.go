@@ -378,7 +378,7 @@ func (r *emptiedRunner) Run(ctx context.Context, request tmuxcmd.Request) (tmuxc
 	case slices.Contains(request.Arguments, "wait-for") && !r.ended:
 		<-ctx.Done()
 		return tmuxcmd.Result{ExitCode: -1}, ctx.Err()
-	case slices.Contains(request.Arguments, "kill-window"):
+	case slices.Contains(request.Arguments, "kill-pane"):
 		r.removed.Store(true)
 	}
 	return tmuxcmd.Result{}, nil
@@ -473,7 +473,7 @@ func (r *finishingRunner) Run(
 				"pane_id": "%1", "pane_index": "0", "pane_dead": "1", "pane_dead_status": "7",
 			},
 		))}, nil
-	case slices.Contains(request.Arguments, "kill-window"):
+	case slices.Contains(request.Arguments, "kill-pane"):
 		r.kills.Add(1)
 	}
 	return tmuxcmd.Result{}, nil
@@ -481,7 +481,7 @@ func (r *finishingRunner) Run(
 
 // unreadableOutcomeRunner fails every list-panes lookup, the way a loaded
 // server answering finish's own listing might, and tracks pipe-pane and
-// kill-window calls separately.
+// kill-pane calls separately.
 type unreadableOutcomeRunner struct {
 	version   Version
 	pipeStops atomic.Int32
@@ -503,7 +503,7 @@ func (r *unreadableOutcomeRunner) Run(
 		return tmuxcmd.Result{ExitCode: -1}, errors.New("pane listing unreachable")
 	case slices.Contains(request.Arguments, "pipe-pane"):
 		r.pipeStops.Add(1)
-	case slices.Contains(request.Arguments, "kill-window"):
+	case slices.Contains(request.Arguments, "kill-pane"):
 		r.kills.Add(1)
 	}
 	return tmuxcmd.Result{}, nil
@@ -535,7 +535,7 @@ func TestFinishStopsAKeptPipeEvenWhenTheOutcomeIsUnreadable(t *testing.T) {
 		t.Errorf("pipe-pane stop calls = %d, want 1", got)
 	}
 	if got := runner.kills.Load(); got != 0 {
-		t.Errorf("kill-window calls = %d, want 0 for Keep", got)
+		t.Errorf("kill-pane calls = %d, want 0 for Keep", got)
 	}
 }
 
@@ -573,7 +573,7 @@ func (r *claimedWhileWaitingRunner) Run(
 			}()
 		})
 		return tmuxcmd.Result{ExitCode: -1}, errors.New("signal lost")
-	case slices.Contains(request.Arguments, "kill-window"):
+	case slices.Contains(request.Arguments, "kill-pane"):
 		r.kills.Add(1)
 	}
 	return tmuxcmd.Result{}, nil
@@ -632,7 +632,7 @@ func TestWaitDoesNotBlameAConcurrentClaimsCleanupOnItself(t *testing.T) {
 		t.Fatal("Wait() did not return after the claimed outcome was released")
 	}
 	if got := runner.kills.Load(); got != 0 {
-		t.Errorf("kill-window calls = %d, want 0: this call's own failed "+
+		t.Errorf("kill-pane calls = %d, want 0: this call's own failed "+
 			"waitForExit must not trigger its own cleanup", got)
 	}
 }
@@ -703,7 +703,7 @@ func TestWaitOutcomeOutlivesTheCallerThatReadIt(t *testing.T) {
 				wantKills = 0
 			}
 			if got := runner.kills.Load(); got != wantKills {
-				t.Errorf("kill-window sent %d times with Keep %v, want %d", got, keep, wantKills)
+				t.Errorf("kill-pane sent %d times with Keep %v, want %d", got, keep, wantKills)
 			}
 		})
 	}

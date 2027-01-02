@@ -54,9 +54,23 @@ span modules, such as documentation, CI and release tooling, are listed here.
   `after-new-window` hook printed the library's line for another pane.
 - `Running.Wait` and `Session.Run` now return `ErrProgramReplaced` and leave the
   window if another client respawned the pane of a `Session.Start` or
-  `Session.Run` command after it ended and before the result was read,
-  including a replacement that exits in the same second. They returned the
-  ended command's status with the new command's screen, and closed its window.
+  `Session.Run` command before `waitForExit` noticed exit, or after it ended
+  and before the result was read, including a replacement that exits in the
+  same second. Once reported, `ErrProgramReplaced` persists on the `Running`
+  handle across later `Wait`, `Kill` and removal calls.
+- `Session.Start` now guards every setup command (`remain-on-exit-format`,
+  compatibility `pipe-pane`, `pane-died`, and launch `respawn-pane`) on the
+  placeholder's random command name, requires `|END` on placeholder receipts,
+  and checks the launched `pane_start_command` and PID from `processReceipt`
+  before recording `Running.Pane`.
+- `Running.Wait` and `Session.Run` no longer impose a 10s `finishLimit` or 2s
+  cleanup timeout that could kill clients during slow printing `after-*` hooks
+  on tmux before 3.8, and now remove only the run's own pane via `kill-pane`
+  (preserving user panes joined into its window).
+- `Running.Wait` now returns a recorded exit status or signal even while a
+  nonstop-writing background child keeps `pane_dead=0`, waiting only for a
+  user's `pipe-pane` (`pane_pipe=1` and `pane_dead=0`, up to 30 seconds without
+  a deadline or a dynamic margin before the caller's deadline).
 - `Running.Kill` now returns an error if tmux reported no process ID when the
   command started. It returned nil before, or `ErrProgramReplaced` if a
   `Session.StartProgram` pane was no longer the program's.

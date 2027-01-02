@@ -240,14 +240,18 @@ argv never becomes shell source. Setup uses a placeholder command and tmux's
 inherited window geometry.
 
 `Start` and `StartProgram` first make a window whose command is `cat` with a
-random name for this start. tmux's reply says which pane that is, but a user's
-hook can print the same line for another pane, even when tmux refused the
-window. So the first command a start sends to the pane, and each later one of
-`StartProgram` up to the launch, runs only if tmux finds that `cat` command and
-the process ID from the reply in the pane. So does the removal of a window
-whose creation failed. A start that tmux refused returns no `Running` and
-touches no pane. If the start's own line is lost, it cannot tell which window
-it made, and leaves it.
+random name for this start. tmux's reply ends with a trailing `|END` sentinel
+so truncated replies are rejected. Because a user's hook can print the same
+line for another pane even when tmux refused the window, every setup command
+(`remain-on-exit`, `remain-on-exit-format`, compatibility `pipe-pane`,
+`pane-died` hook, launch `respawn-pane`, and failed-start cleanup) runs only
+if tmux finds that `cat` command and the process ID from the reply in the
+pane. At launch, `processReceipt` captures `#{pane_pid}` and
+`#{pane_start_command}|END` in the same command group as `respawn-pane`; if a
+subsequent refresh sees a different command or live PID, `Start` returns
+`ErrProgramReplaced` without touching the replacement. A start that tmux
+refused returns no `Running` and touches no pane. If the start's own line is
+lost, it cannot tell which window it made, and leaves it.
 
 ### Ownership and generation checks
 
@@ -274,36 +278,46 @@ or `Kill`. Closing the connection ends observation; it does not prove
 application exit.
 
 `ErrProgramReplaced` reports respawn, placement change or lost lifetime
-observation. For a `Start` or `Run` command, `Wait` also returns it if
-another client respawned the ended pane before the result was read (including
-a replacement that exits in the same second), and leaves the window. Owned
-input and destructive operations refuse and preserve the replacement. Once
-`Wait` releases the witness, input authority is gone. A partial `Running` may
-accompany a launch error; an owning run's partial result names its intended
-pane when known. Inspect that pane before manual recovery, and use an explicit
-`WindowName` when an uncertain creation must be found by name. Unknown
-dispatch is not retried. A dropped handle or crashed controller does not clean
-up the application: keep ownership reachable and call `Kill` followed by
-`Wait`. Shutting down a disposable tmux server also closes PTYs; it does not
-guarantee that HUP-ignoring applications have exited.
+observation. Once `Running` reports `ErrProgramReplaced` from `Wait`, `Kill`,
+or cleanup, that state persists on the handle so later calls keep refusing and
+leave the replacement alone. For a `Start` or `Run` command, `Wait` also
+returns it if another client respawned the pane before `waitForExit` noticed
+exit or between status read and capture (including a replacement that exits in
+the same second), and leaves the window. Owned input and destructive operations
+refuse and preserve the replacement. Once `Wait` releases the witness, input
+authority is gone. A partial `Running` may accompany a launch error; an owning
+run's partial result names its intended pane when known. Inspect that pane
+before manual recovery, and use an explicit `WindowName` when an uncertain
+creation must be found by name. Unknown dispatch is not retried. A dropped
+handle or crashed controller does not clean up the application: keep ownership
+reachable and call `Kill` followed by `Wait`. Shutting down a disposable tmux
+server also closes PTYs; it does not guarantee that HUP-ignoring applications
+have exited.
 
 ### Cleanup and Kill
 
 A canceled `Wait` leaves the owner available for another wait. `RunProgram`
 attempts bounded pane cleanup after a failed startup or an interrupted wait
 before completion, regardless of `Keep`. Once completion starts, `Keep`
-retains the pane. Completion releases observation even if capture or pane
-removal fails. A removal error names the pane and accompanies the primary
-error. An application may survive closing the pane's terminal if it ignores
-terminal hangup. Use `StartProgram`, explicit `Kill`, and `Wait` to observe
-the main process's exit. Cleanup removes only the owned pane, preserving panes
-others added to its window; the window disappears when its last pane is
-removed. `Running.SendKeys`, `SendKeySequence`, `Enter` and `Writer` preserve
-input ownership. Client key-table routing is rejected. Each writer chunk and
-`Enter` has its own admission; a whole write is not atomic. `Running.Pane`
-exposes the raw object for observation, resizing and deliberate unmanaged
-operations; its input methods bypass generation admission. Geometry changes
-after launch do not alter what the application saw at startup.
+retains the pane. Completion runs on `context.WithoutCancel(ctx)` with no
+library-chosen timeout, so reading the outcome or removing the pane never kills
+a client ahead of the caller's deadline. Completion releases observation even
+if capture or pane removal fails. A removal error names the pane and
+accompanies the primary error. An application may survive closing the pane's
+terminal if it ignores terminal hangup. Use `StartProgram`, explicit `Kill`,
+and `Wait` to observe the main process's exit. Both `StartProgram` and
+`Start`/`Run` cleanup remove only the run's own pane via `kill-pane`,
+preserving user panes joined or added to its window; the window disappears when
+its last pane is removed. `Running.Wait` returns a recorded exit status or
+signal even while a nonstop-writing background child keeps `pane_dead=0`,
+except while a user's `pipe-pane` is still draining (`pane_pipe=1` and
+`pane_dead=0`), where it waits up to 30 seconds without a deadline or a dynamic
+margin before the caller's deadline. `Running.SendKeys`, `SendKeySequence`,
+`Enter` and `Writer` preserve input ownership. Client key-table routing is
+rejected. Each writer chunk and `Enter` has its own admission; a whole write is
+not atomic. `Running.Pane` exposes the raw object for observation, resizing and
+deliberate unmanaged operations; its input methods bypass generation admission.
+Geometry changes after launch do not alter what the application saw at startup.
 
 `Kill` dispatches SIGKILL to the process group whose ID tmux reported when it
 started the program. The signal job compares the pane tmux resolved with the
@@ -366,9 +380,10 @@ as a nonzero application result; the API has no separate exec-error channel.
 - Pane cleanup closes its terminal and does not attest that every descendant
   has exited.
 - On tmux before 3.8 (starting at 3.5), cancelling or timing out any client
-  while a user's `after-<command>` hook runs a `run-shell` job that prints or
-  exits non-zero ends the tmux server. This applies to every command whose
-  client the caller stops, not only one hook.
+  from the caller's side while a user's `after-<command>` hook runs a
+  `run-shell` job that prints or exits non-zero ends the tmux server. Reading
+  completion and removing the pane run without a library-chosen timeout so
+  normal calls never trigger this crash.
 - Program tests run on Linux; macOS is best-effort and not continuously
   exercised.
 
