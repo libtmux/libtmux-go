@@ -135,8 +135,15 @@ func (s Session) newPlaceholder(ctx context.Context, name string, settle time.Du
 			return placeholder{}, failed(err)
 		}
 	}
-	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
-	defer cancel()
+	// Keep the 2s cleanup bound only for StartProgram (settle > 0, tmux 3.8+).
+	// Start/Run may run on tmux 3.5 to 3.7c, where stopping a kill-pane client
+	// during a printing after-kill-pane hook ends the tmux server.
+	cleanupCtx := context.WithoutCancel(ctx)
+	cancelCleanup := func() {}
+	if settle > 0 {
+		cleanupCtx, cancelCleanup = context.WithTimeout(cleanupCtx, 2*time.Second)
+	}
+	defer cancelCleanup()
 	switch removeErr := made.run(cleanupCtx, remove(made.pane)); {
 	case removeErr == nil:
 		return made, failed(err)
