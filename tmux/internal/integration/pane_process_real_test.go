@@ -295,6 +295,25 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 		if refused, ok := errors.AsType[*tmux.VersionTooLowError](err); !ok || refused.Feature != "program-owned" {
 			t.Fatalf("StartProgram below the program-owned release = %v, want a refusal that names program-owned", err)
 		}
+		_, err = session.RunProgram(ctx, "cat", nil, tmux.RunOptions{})
+		if refused, ok := errors.AsType[*tmux.VersionTooLowError](err); !ok || refused.Feature != "program-owned" {
+			t.Fatalf("RunProgram below the program-owned release = %v, want a refusal that names program-owned", err)
+		}
+		connFloor, parseErr := tmux.ParseVersion(tmux.MinimumConnectionVersion)
+		if parseErr != nil {
+			t.Fatal(parseErr)
+		}
+		if owned.Current.AtLeast(connFloor) {
+			connection, connErr := session.OpenControl(ctx, tmux.ConnectionOptions{Lanes: 1})
+			if connErr != nil {
+				t.Fatal(connErr)
+			}
+			defer func() { _ = connection.Close() }()
+			_, err = connection.Session().StartProgram(ctx, "cat", nil, tmux.RunOptions{})
+			if refused, ok := errors.AsType[*tmux.VersionTooLowError](err); !ok || refused.Feature != "program-owned" {
+				t.Fatalf("Connection.StartProgram below the program-owned release = %v, want a refusal that names program-owned", err)
+			}
+		}
 	}
 	// A window made and then removed would leave the same panes.
 	if after := serverPaneIDs(ctx, t, server); !slices.Equal(after, before) || creations.Load() != 0 {
@@ -618,12 +637,14 @@ func TestRunResultLinesHoldRenderedText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Red text, a carriage return over the start of a line and a byte that
-	// is not UTF-8. The program then stays until the test has seen its
-	// output: tmux can lose what a program writes right before it exits.
+	// Red text, a carriage return over the start of a line, a byte that is
+	// not UTF-8, a wide CJK glyph, a combining acute accent, and a tab. The
+	// program stays until the test has seen its output: tmux can lose what a
+	// program writes right before it exits.
 	script := filepath.Join(t.TempDir(), "render")
 	body := "#!/bin/sh\nprintf '\\033[31mred\\033[0m\\n'\nprintf 'abc\\rX\\n'\n" +
-		"printf 'a\\377b\\n'\nprintf shown\nIFS= read -r _\n"
+		"printf 'a\\377b\\n'\nprintf 'wide:雪:\\n'\nprintf 'comb:e\\314\\201:\\n'\n" +
+		"printf 'tab:a\\tb:\\n'\nprintf shown\nIFS= read -r _\n"
 	if err := os.WriteFile(script, []byte(body), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -635,10 +656,12 @@ func TestRunResultLinesHoldRenderedText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// tmux drops the invalid byte before 3.6 and shows U+FFFD from it.
-	want := []string{"red", "Xbc", "ab", "shown"}
+	// tmux drops the invalid byte and expands tabs to spaces before 3.6;
+	// from 3.6 it emits U+FFFD and preserves literal tabs.
+	want := []string{"red", "Xbc", "ab", "wide:雪:", "comb:e\u0301:", "tab:a   b:", "shown"}
 	if version.AtLeast(version36) {
 		want[2] = "a\uFFFDb"
+		want[5] = "tab:a\tb:"
 	}
 	starts := map[string]func() (*tmux.Running, error){
 		"Start": func() (*tmux.Running, error) {
