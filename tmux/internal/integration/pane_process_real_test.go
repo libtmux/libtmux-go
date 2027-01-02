@@ -1058,7 +1058,7 @@ func TestStartGuardsSetupAndLaunchReceipt(t *testing.T) {
 		server := tmuxtest.NewServer(ctx, t)
 		session := mustRealSnapshot(t, server).Sessions()[0]
 		mustRealCommand(t, server, "set-hook", "-g", "after-set-option",
-			`if-shell -F -t ":opt" "#{==:#{pane_dead},0}" "respawn-pane -k -t :opt 'echo theirs; exec sleep 300' ; set-option -p -t :opt remain-on-exit-format SENTINEL"`)
+			`if-shell -F -t ":opt" "#{==:#{pane_dead},0}" "set-hook -gu after-set-option ; respawn-pane -k -t :opt 'echo theirs; exec sleep 300' ; set-option -p -t :opt remain-on-exit-format SENTINEL"`)
 		running, err := session.Start(ctx, "echo mine; exec sleep 300", tmux.RunOptions{WindowName: "opt"})
 		mustRealCommand(t, server, "set-hook", "-gu", "after-set-option")
 		if !errors.Is(err, tmux.ErrProgramReplaced) || running != nil {
