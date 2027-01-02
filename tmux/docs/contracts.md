@@ -365,10 +365,10 @@ as a nonzero application result; the API has no separate exec-error channel.
   ownership is not filesystem, network or privilege confinement.
 - Pane cleanup closes its terminal and does not attest that every descendant
   has exited.
-- On tmux 3.5 through 3.7c, cancelling or timing out any client while a user's
-  `after-<command>` hook runs a `run-shell` job that prints or exits non-zero
-  ends the tmux server. This applies to every command whose client the caller
-  stops, not only one hook.
+- On tmux before 3.8 (starting at 3.5), cancelling or timing out any client
+  while a user's `after-<command>` hook runs a `run-shell` job that prints or
+  exits non-zero ends the tmux server. This applies to every command whose
+  client the caller stops, not only one hook.
 - Program tests run on Linux; macOS is best-effort and not continuously
   exercised.
 

@@ -824,6 +824,9 @@ func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 	if err := r.checkProgram(ctx); err != nil {
 		return runOutcome{err: err}
 	}
+	if r.lifetime == nil && startChanged(r.pane, finished) {
+		return runOutcome{err: ErrProgramReplaced}
+	}
 	if dead, ok := finished.Dead(); ok && !dead {
 		return runOutcome{err: ErrProgramReplaced}
 	}
@@ -866,7 +869,9 @@ func checkStillEnded(ctx context.Context, pane Pane) error {
 	// From 3.8 an ended pane prints no process ID, and pane_dead_time has only
 	// one-second resolution, so status, signal and start command are compared
 	// as well.
-	if process, ok := pane.ProcessPID(); ok && process != 0 {
+	process, hasProcess := pane.ProcessPID()
+	hasPID := hasProcess && process != 0
+	if hasPID {
 		end = "#{&&:" + end + ",#{==:#{pane_pid}," + strconv.Itoa(process) + "}}"
 	} else if died, ok := pane.Formats().PaneDeadTime(); ok {
 		end = "#{&&:" + end + ",#{==:#{pane_dead_time}," + strconv.FormatInt(died.Unix(), 10) + "}}"
@@ -879,7 +884,10 @@ func checkStillEnded(ctx context.Context, pane Pane) error {
 	end = "#{&&:" + end + ",#{==:#{pane_dead_status}," + status + "}}"
 	end = "#{&&:" + end + ",#{==:#{pane_dead_signal}," + sig + "}}"
 	start, hasStart := pane.StartCommand()
-	if !hasStart {
+	// Before 3.8, pane_pid is always present; through 3.4, tmux
+	// double-escapes backslashes in pane_start_command so #{==:...} rejects
+	// a matching command that contains one.
+	if !hasStart || (hasPID && strings.Contains(start, `\`)) {
 		_, err := guardedProgramCommand(ctx, pane, end)
 		return err
 	}
@@ -897,6 +905,19 @@ func checkStillEnded(ctx context.Context, pane Pane) error {
 	}
 	_, err = requireRedactedLifecycleSuccess("if-shell", result, err)
 	return err
+}
+
+// startChanged reports whether pane no longer shows the command or live
+// process ID recorded when the command started.
+func startChanged(initial, pane Pane) bool {
+	want, hasWant := initial.StartCommand()
+	got, hasGot := pane.StartCommand()
+	if hasWant && hasGot && want != got {
+		return true
+	}
+	wantPID, hasWantPID := initial.ProcessPID()
+	gotPID, hasGotPID := pane.ProcessPID()
+	return hasWantPID && wantPID != 0 && hasGotPID && gotPID != 0 && wantPID != gotPID
 }
 
 // escapeFormatEqualityLiteral escapes the characters tmux treats as literal
