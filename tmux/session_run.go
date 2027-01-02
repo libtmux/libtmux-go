@@ -663,6 +663,9 @@ func (r *Running) waitForExit(ctx context.Context) error {
 		if err := r.checkProgram(ctx); err != nil {
 			return err
 		}
+		if r.lifetime == nil && startChanged(r.pane, pane) {
+			return ErrProgramReplaced
+		}
 		if emptied(pane) {
 			return ErrProgramReplaced
 		}
