@@ -1024,19 +1024,24 @@ func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 // before the screen is, and the two would then be of different programs.
 func checkStillEnded(ctx context.Context, pane Pane) error {
 	id := pane.ID().String()
-	dead := "0"
-	if isDead, ok := pane.Dead(); ok && isDead {
-		dead = "1"
-	}
+	isDead, _ := pane.Dead()
 	// if-shell tests another pane if this one is gone.
-	end := "#{&&:#{==:#{pane_id}," + id + "},#{==:#{pane_dead}," + dead + "}}"
-	// From 3.8 an ended pane prints no process ID, and pane_dead_time has only
-	// one-second resolution, so status, signal and start command are compared
-	// as well.
+	end := "#{==:#{pane_id}," + id + "}"
+	if isDead {
+		end = "#{&&:" + end + ",#{==:#{pane_dead},1}}"
+	}
+	// When pane_dead was 0 (recorded exit while a writing child drained), the
+	// child may exit and flip pane_dead 0 -> 1 (clearing pane_pid on 3.8+)
+	// before this check runs.
 	process, hasProcess := pane.ProcessPID()
 	hasPID := hasProcess && process != 0
 	if hasPID {
-		end = "#{&&:" + end + ",#{==:#{pane_pid}," + strconv.Itoa(process) + "}}"
+		pid := strconv.Itoa(process)
+		if isDead {
+			end = "#{&&:" + end + ",#{==:#{pane_pid}," + pid + "}}"
+		} else {
+			end = "#{&&:" + end + ",#{||:#{==:#{pane_pid}," + pid + "},#{&&:#{==:#{pane_dead},1},#{==:#{pane_pid},}}}}"
+		}
 	} else if died, ok := pane.Formats().PaneDeadTime(); ok {
 		end = "#{&&:" + end + ",#{==:#{pane_dead_time}," + strconv.FormatInt(died.Unix(), 10) + "}}"
 	}
