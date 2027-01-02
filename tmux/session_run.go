@@ -135,11 +135,11 @@ func (reportedSignal) Signal() {}
 // widens from a quarter second in case that signal is lost: it needs no tmux
 // binary on the command's PATH and returns as the process exits. A command
 // that never exits holds Run until ctx ends. If Run fails after tmux returns
-// the window ID, it attempts to remove its pane regardless of
+// the pane ID, it attempts to remove its pane regardless of
 // [RunOptions.Keep], except after [ErrProgramReplaced]: the pane then holds
 // what another client put there. If removal fails, the error names the pane ID
 // (or window ID for placeholder creation failures) alongside the original cause. Use [Session.Start] and [Running.Wait]
-// separately to retry a failed wait or clean up the window yourself.
+// separately to retry a failed wait or clean up the pane yourself.
 // [Server.RunShell] runs a command with no pane at all.
 //
 // On a session bound to a [Connection], Run works as it does elsewhere: the
@@ -284,7 +284,7 @@ func programArguments(executable string, arguments []string, singletonShell stri
 // Before tmux 3.7, Start attempts to install an output pipe running cat
 // unless the pane already has a pipe; a failed attempt only forfeits that
 // compatibility help. [Running.Wait] stops a pipe Start installed once the
-// outcome is read, whether or not Keep leaves the window itself in place.
+// outcome is read, whether or not Keep leaves the pane itself in place.
 //
 // If startup fails after tmux returns the pane ID, Start attempts to remove
 // its pane (preserving panes added by others). A removal failure names the pane
@@ -576,8 +576,9 @@ func (r *Running) Pane() Pane {
 // when its last pane is removed).
 // A command whose process tmux never reaps has no outcome to report, and
 // Wait ends with [ErrOutcomeUnrecorded] rather than the zero status that would
-// make a failed command look successful. A removal failure names the window
-// or owned pane ID and is joined to any error from reading the outcome.
+// make a failed command look successful. A removal failure names the pane ID
+// (or window ID for placeholder creation failures) and is joined to any error
+// from reading the outcome.
 // From tmux 3.8a, if another client emptied the command's pane with
 // respawn-pane -E, Wait ends with [ErrProgramReplaced] and leaves the pane. It
 // looks for that at growing intervals, so it can notice up to 30 seconds late.
@@ -952,8 +953,8 @@ func (r *Running) askForAReap(ctx context.Context) {
 }
 
 // finish reads the outcome after the pane-died hook. It retires managed
-// observation and removes the pane from StartProgram or the window from Start
-// unless Keep was set. A kept window loses any compatibility pipe from Start.
+// observation and removes the run's own pane unless Keep was set. A kept pane
+// loses any compatibility pipe from Start.
 func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 	defer func() {
 		if errors.Is(outcome.err, ErrProgramReplaced) {
@@ -1058,10 +1059,11 @@ func checkStillEnded(ctx context.Context, pane Pane) error {
 	end = "#{&&:" + end + ",#{==:#{pane_dead_status}," + status + "}}"
 	end = "#{&&:" + end + ",#{==:#{pane_dead_signal}," + sig + "}}"
 	start, hasStart := pane.StartCommand()
-	// Before 3.8, pane_pid is always present; through 3.4, tmux
-	// double-escapes backslashes in pane_start_command so #{==:...} rejects
-	// a matching command that contains one.
-	if !hasStart || (hasPID && strings.Contains(start, `\`)) {
+	ver := pane.formats.tmuxVersion()
+	before35 := ver != (Version{}) && !ver.AtLeast(Version{raw: "3.5", major: 3, minor: 5})
+	// Through 3.4, tmux double-escapes backslashes in pane_start_command, so
+	// #{==:...} rejects a matching command that contains one.
+	if !hasStart || (hasPID && strings.Contains(start, `\`) && (before35 || (ver == (Version{}) && isDead))) {
 		_, err := guardedProgramCommand(ctx, pane, end)
 		return err
 	}

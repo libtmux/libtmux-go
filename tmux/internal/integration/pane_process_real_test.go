@@ -1055,19 +1055,50 @@ func TestStartGuardsSetupAndLaunchReceipt(t *testing.T) {
 	t.Run("respawn during after-set-option", func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
 		defer cancel()
-		server := tmuxtest.NewServer(ctx, t)
+		base := tmuxtest.NewServer(ctx, t)
+		proxy := filepath.Join(t.TempDir(), "tmux")
+		// Respawn specifically right before SetRemainOnExitFormat runs (after
+		// newPlaceholder's remain-on-exit and refreshExactPane already returned)
+		// so removing own.run on SetRemainOnExitFormat overwrites SENTINEL.
+		script := `#!/bin/sh
+real="$LT_REAL_TMUX"
+sock="$LT_SOCK"
+flag="$LT_ONCE"
+is_fmt=0
+for a in "$@"; do
+  case "$a" in
+  *remain-on-exit-format*) is_fmt=1 ;;
+  esac
+done
+if [ "$is_fmt" = 1 ] && [ ! -f "$flag" ]; then
+  : > "$flag"
+  "$real" -S "$sock" -f /dev/null respawn-pane -k -t :opt 'echo theirs; exec sleep 300'
+  "$real" -S "$sock" -f /dev/null set-option -p -t :opt remain-on-exit-format SENTINEL
+fi
+exec "$real" "$@"
+`
+		if err := os.WriteFile(proxy, []byte(script), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		server, err := tmux.NewServer(tmux.ServerOptions{
+			Binary: proxy, SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(),
+			ProcessEnvironment: append(base.ProcessEnvironment(),
+				"LT_REAL_TMUX="+base.Executable(),
+				"LT_SOCK="+base.SocketPath(),
+				"LT_ONCE="+filepath.Join(t.TempDir(), "once")),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
 		session := mustRealSnapshot(t, server).Sessions()[0]
-		mustRealCommand(t, server, "set-hook", "-g", "after-set-option",
-			`if-shell -F -t ":opt" "#{==:#{pane_dead},0}" "set-hook -gu after-set-option ; respawn-pane -k -t :opt 'echo theirs; exec sleep 300' ; set-option -p -t :opt remain-on-exit-format SENTINEL"`)
 		running, err := session.Start(ctx, "echo mine; exec sleep 300", tmux.RunOptions{WindowName: "opt"})
-		mustRealCommand(t, server, "set-hook", "-gu", "after-set-option")
 		if !errors.Is(err, tmux.ErrProgramReplaced) || running != nil {
 			t.Fatalf("Start() = (%v, %v), want (nil, ErrProgramReplaced)", running, err)
 		}
-		if live := len(paneProcesses(t, server)); live != 2 {
+		if live := len(paneProcesses(t, base)); live != 2 {
 			t.Fatalf("%d panes run, want session pane and replacement", live)
 		}
-		got := mustRealCommand(t, server, "show-options", "-p", "-v", "-t", ":opt", "remain-on-exit-format").Stdout
+		got := mustRealCommand(t, base, "show-options", "-p", "-v", "-t", ":opt", "remain-on-exit-format").Stdout
 		if len(got) != 1 || got[0] != "SENTINEL" {
 			t.Fatalf("replacement remain-on-exit-format = %q, want [SENTINEL]", got)
 		}
@@ -1203,13 +1234,16 @@ for a in "$@"; do
   [ "$a" = "list-panes" ] && is_list=1
 done
 if [ "$is_list" = 1 ] && [ -f "$armed" ] && [ ! -f "$once" ]; then
-  : > "$once"
-  "$real" -S "$sock" -f /dev/null respawn-pane -k -t :fchg 'echo other; exit 42'
-  for _ in $(seq 1 40); do
-    d=$("$real" -S "$sock" -f /dev/null display-message -p -t :fchg '#{pane_dead}' 2>/dev/null)
-    [ "$d" = "1" ] && break
-    sleep 0.02
-  done
+  st=$("$real" -S "$sock" -f /dev/null display-message -p -t :fchg '#{pane_dead_status}' 2>/dev/null)
+  if [ -n "$st" ]; then
+    : > "$once"
+    "$real" -S "$sock" -f /dev/null respawn-pane -k -t :fchg 'echo other; exit 42'
+    for _ in $(seq 1 100); do
+      d=$("$real" -S "$sock" -f /dev/null display-message -p -t :fchg '#{pane_dead}' 2>/dev/null)
+      [ "$d" = "1" ] && break
+      sleep 0.02
+    done
+  fi
 fi
 exec "$real" "$@"
 `
@@ -1425,6 +1459,29 @@ func TestRunHandlesPaneDeadFlipAfterDrain(t *testing.T) {
 	}
 	if panes := mustRealCommand(t, server, "list-panes", "-a", "-F", "#{pane_id}").Stdout; len(panes) != 1 {
 		t.Fatalf("panes remaining = %q, want only session pane", panes)
+	}
+}
+
+// TestCheckStillEndedCatchesBackslashDrainRespawn verifies that on tmux 3.5+,
+// checkStillEnded still compares pane_start_command for a draining command
+// (pane_dead=0, non-empty pane_pid) containing a literal backslash.
+//
+//libtmux:real-tmux
+func TestCheckStillEndedCatchesBackslashDrainRespawn(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.5")
+	session := mustRealSnapshot(t, server).Sessions()[0]
+	mustRealCommand(t, server, "set-hook", "-g", "after-capture-pane",
+		`if-shell -F -t ":bslash" "#{==:#{pane_dead_status},7}" "respawn-pane -k -t :bslash 'echo other; exit 7'"`)
+	defer mustRealCommand(t, server, "set-hook", "-gu", "after-capture-pane")
+	res, err := session.Run(ctx, `sh -c '(timeout -s KILL 4 yes bg >/dev/tty 2>&1) & printf "a\\b\n"; sleep 0.2; exit 7'`, tmux.RunOptions{WindowName: "bslash"})
+	if !errors.Is(err, tmux.ErrProgramReplaced) || len(res.Lines) != 0 {
+		t.Fatalf("Run() = (%+v, %v), want ErrProgramReplaced and no screen", res, err)
+	}
+	if panes := mustRealCommand(t, server, "list-panes", "-a", "-F", "#{pane_id}").Stdout; len(panes) != 2 {
+		t.Fatalf("panes remaining = %q, want session pane and replacement", panes)
 	}
 }
 

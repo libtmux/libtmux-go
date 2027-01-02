@@ -38,7 +38,7 @@ span modules, such as documentation, CI and release tooling, are listed here.
   got its process ID since, unless that one is another child of the tmux
   server, such as a process of any pane, a popup or a `pipe-pane` command. It
   did with releases before tmux 3.8.
-- `Running.Wait` now returns `ErrProgramReplaced` and leaves the window if
+- `Running.Wait` now returns `ErrProgramReplaced` and leaves the pane if
   another client emptied the pane of a `Session.Start` command with
   `respawn-pane -E` on tmux 3.8a or later. It waited until its context ended,
   or returned a result without a status or a signal. It can notice up to 30
