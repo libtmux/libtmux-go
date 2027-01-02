@@ -175,8 +175,8 @@ func waitForRun(ctx context.Context, running *Running, err error) (RunResult, er
 		return result, errors.Join(waitErr, running.remove(cleanupCtx))
 	}
 	outcome := running.wait(ctx)
-	if !outcome.windowRemoved && !errors.Is(outcome.err, ErrProgramReplaced) && (outcome.err != nil || outcome.cleanupErr != nil) {
-		outcome.cleanupErr = removeRunWindow(ctx, running.window)
+	if !outcome.windowRemoved && !running.replaced.Load() && !errors.Is(outcome.err, ErrProgramReplaced) && (outcome.err != nil || outcome.cleanupErr != nil) {
+		outcome.cleanupErr = removeRunPane(ctx, running.pane)
 	}
 	return outcome.result, withRunCleanupError(outcome.err, outcome.cleanupErr)
 }
@@ -311,7 +311,7 @@ func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []s
 	// could be set on it, so the window starts with cat, which holds its
 	// terminal until it is replaced once the pane is armed.
 	own, err := s.newPlaceholder(ctx, options.WindowName, 0, func(pane Pane) []string {
-		return []string{"kill-window", "-t", pane.windowID.String()}
+		return []string{"kill-pane", "-t", pane.ID().String()}
 	})
 	if err != nil {
 		return nil, err
@@ -323,16 +323,16 @@ func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []s
 			return
 		}
 		if !launched {
-			removeErr := own.run(context.WithoutCancel(ctx), []string{"kill-window", "-t", window.ID().String()})
+			removeErr := own.run(context.WithoutCancel(ctx), []string{"kill-pane", "-t", own.pane.ID().String()})
 			if errors.Is(removeErr, ErrProgramReplaced) {
 				return
 			}
 			if removeErr != nil {
-				err = withRunCleanupError(err, fmt.Errorf("remove window %s: %w", window.ID(), removeErr))
+				err = withRunCleanupError(err, fmt.Errorf("remove pane %s: %w", own.pane.ID(), removeErr))
 			}
 			return
 		}
-		err = withRunCleanupError(err, removeRunWindow(ctx, window))
+		err = withRunCleanupError(err, removeRunPane(ctx, own.pane))
 	}()
 	pane, err := refreshExactPane(ctx, own.pane)
 	if err != nil {
@@ -943,7 +943,7 @@ func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 			}
 			return
 		}
-		outcome.cleanupErr = removeRunWindow(ctx, r.window)
+		outcome.cleanupErr = removeRunPane(ctx, r.pane)
 		outcome.windowRemoved = outcome.cleanupErr == nil
 	}()
 	finished, err := r.pane.Refresh(ctx)
@@ -1061,12 +1061,12 @@ func escapeFormatEqualityLiteral(value string) string {
 	return strings.NewReplacer("#", "##", ",", "#,", "}", "#}").Replace(value)
 }
 
-func removeRunWindow(ctx context.Context, window Window) error {
-	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
-	defer cancel()
-
-	if err := window.killForCleanup(cleanupCtx); err != nil {
-		return fmt.Errorf("remove window %s: %w", window.ID(), err)
+func removeRunPane(ctx context.Context, pane Pane) error {
+	// Run on context.WithoutCancel without a library-chosen timeout so
+	// stopping a kill-pane client during a printing after-kill-pane hook
+	// cannot end a tmux server below 3.8.
+	if err := pane.killForCleanup(context.WithoutCancel(ctx)); err != nil {
+		return fmt.Errorf("remove pane %s: %w", pane.ID(), err)
 	}
 	return nil
 }
@@ -1328,7 +1328,7 @@ func (r *Running) remove(ctx context.Context) error {
 		return ErrProgramReplaced
 	}
 	if r.lifetime == nil {
-		return r.window.Kill(ctx)
+		return removeRunPane(ctx, r.pane)
 	}
 	if r.lifetime.birth != nil {
 		return r.lifetime.removePlaceholder(ctx)
