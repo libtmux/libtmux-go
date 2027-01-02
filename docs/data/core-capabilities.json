@@ -47,7 +47,7 @@
   "run-applications": {
     "file": "examples/run-to-completion/main.go",
     "lang": "go",
-    "requires": "program-lifetime",
+    "requires": "program-owned",
     "ci": {
       "workflow": ".github/workflows/tests.yml",
       "job": "test",

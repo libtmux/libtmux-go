@@ -5,13 +5,17 @@ package integration
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -243,11 +247,14 @@ func TestPipeTreatsLeadingDashCommandAsPositionalAgainstRealTmux(t *testing.T) {
 func TestManagedProgramPreservesArguments(t *testing.T) {
 	ctx := t.Context()
 	base := tmuxtest.NewServer(ctx, t)
-	var launches atomic.Int32
+	var creations, launches atomic.Int32
 	var badTrace atomic.Bool
 	server, err := tmux.NewServer(tmux.ServerOptions{
 		SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(), ProcessEnvironment: base.ProcessEnvironment(),
 		CommandObserver: func(trace tmux.CommandTrace) {
+			if trace.Subcommand == "new-window" {
+				creations.Add(1)
+			}
 			if trace.Subcommand == "respawn-pane" {
 				launches.Add(1)
 				if trace.ExitCode != 0 || trace.Err != nil {
@@ -264,18 +271,17 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 		t.Fatalf("sessions: %v %v", sessions, err)
 	}
 	session := sessions[0]
+	owned, err := server.Capability(ctx, "program-owned")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// program-argv lists the two APIs program-owned gates, so it reads
+	// supported only where they take an argv.
 	capability, err := server.Capability(ctx, "program-argv")
-	if err != nil || !capability.Supported || capability.Since.String() != tmux.MinimumSupportedVersion {
-		t.Fatalf("program capability = %#v, %v", capability, err)
+	if err != nil || capability.Since.String() != "3.8" || capability.Supported != owned.Supported {
+		t.Fatalf("program-argv = %#v, %v; program-owned supported = %t", capability, err, owned.Supported)
 	}
-	lifetime, err := server.Capability(ctx, "program-lifetime")
-	if err != nil {
-		t.Fatal(err)
-	}
-	before, err := server.Windows(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
+	before := serverPaneIDs(ctx, t, server)
 	for _, invalid := range []struct {
 		executable string
 		arguments  []string
@@ -284,16 +290,36 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 			t.Fatal("StartProgram accepted invalid argv")
 		}
 	}
-	if !lifetime.Supported {
-		if _, err := session.StartProgram(ctx, "cat", nil, tmux.RunOptions{}); !errors.Is(err, tmux.ErrVersionTooLow) {
-			t.Fatalf("StartProgram below lifetime floor = %v", err)
+	if !owned.Supported {
+		_, err := session.StartProgram(ctx, "cat", nil, tmux.RunOptions{})
+		if refused, ok := errors.AsType[*tmux.VersionTooLowError](err); !ok || refused.Feature != "program-owned" {
+			t.Fatalf("StartProgram below the program-owned release = %v, want a refusal that names program-owned", err)
+		}
+		_, err = session.RunProgram(ctx, "cat", nil, tmux.RunOptions{})
+		if refused, ok := errors.AsType[*tmux.VersionTooLowError](err); !ok || refused.Feature != "program-owned" {
+			t.Fatalf("RunProgram below the program-owned release = %v, want a refusal that names program-owned", err)
+		}
+		connFloor, parseErr := tmux.ParseVersion(tmux.MinimumConnectionVersion)
+		if parseErr != nil {
+			t.Fatal(parseErr)
+		}
+		if owned.Current.AtLeast(connFloor) {
+			connection, connErr := session.OpenControl(ctx, tmux.ConnectionOptions{Lanes: 1})
+			if connErr != nil {
+				t.Fatal(connErr)
+			}
+			defer func() { _ = connection.Close() }()
+			_, err = connection.Session().StartProgram(ctx, "cat", nil, tmux.RunOptions{})
+			if refused, ok := errors.AsType[*tmux.VersionTooLowError](err); !ok || refused.Feature != "program-owned" {
+				t.Fatalf("Connection.StartProgram below the program-owned release = %v, want a refusal that names program-owned", err)
+			}
 		}
 	}
-	after, err := server.Windows(ctx)
-	if err != nil || len(after) != len(before) {
-		t.Fatalf("refused requests changed windows: %v, %v", after, err)
+	// A window made and then removed would leave the same panes.
+	if after := serverPaneIDs(ctx, t, server); !slices.Equal(after, before) || creations.Load() != 0 {
+		t.Fatalf("refused requests made %d windows; panes %v, want %v", creations.Load(), after, before)
 	}
-	if !lifetime.Supported {
+	if !owned.Supported {
 		legacy, err := session.Run(ctx, "printf legacy", tmux.RunOptions{})
 		if err != nil || !slices.Equal(legacy.Lines, []string{"legacy"}) {
 			t.Fatalf("legacy Run at core floor = %#v, %v", legacy, err)
@@ -304,13 +330,10 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 	output := filepath.Join(directory, "argv")
 	cwdOutput := filepath.Join(directory, "cwd")
 	values := []string{"a b", "", "$HOME", "$(exit 99)", "-n", ";", "tail;", "\\;", "line\nbreak", "雪"}
-	arguments := append([]string{"-c", `printf '%s\0' "$@" > "$ARGV_FILE"; pwd > "$CWD_FILE"; printf 'last-line'; exit 7`, "argv"}, values...)
-	result, err := session.RunProgram(ctx, "sh", arguments, tmux.RunOptions{
+	arguments := append([]string{"-c", `printf '%s\0' "$@" > "$ARGV_FILE"; pwd > "$CWD_FILE"; printf 'last-line'; IFS= read -r _; exit 7`, "argv"}, values...)
+	result := runProgramOnceShown(ctx, t, session, "sh", arguments, tmux.RunOptions{
 		StartDirectory: directory, Environment: map[string]string{"ARGV_FILE": output, "CWD_FILE": cwdOutput},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	}, "last-line")
 	if result.Status != 7 || strings.Join(result.Lines, "\n") != "last-line" {
 		t.Fatalf("result = %#v", result)
 	}
@@ -328,15 +351,15 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 	for _, executable := range []struct{ name, output string }{
 		{"-literal;$HOME", "singleton"}, {"-literal;$HOME\n", "newline"},
 	} {
-		if err := os.WriteFile(filepath.Join(directory, executable.name), []byte("#!/bin/sh\nprintf "+executable.output+"\n"), 0o700); err != nil {
+		if err := os.WriteFile(filepath.Join(directory, executable.name), []byte("#!/bin/sh\nprintf "+executable.output+"\nIFS= read -r _\n"), 0o700); err != nil {
 			t.Fatal(err)
 		}
 		for _, path := range []string{directory, ""} {
-			singleton, err := session.RunProgram(ctx, executable.name, nil, tmux.RunOptions{
+			singleton := runProgramOnceShown(ctx, t, session, executable.name, nil, tmux.RunOptions{
 				StartDirectory: directory, Environment: map[string]string{"PATH": path},
-			})
-			if err != nil || singleton.Status != 0 || !slices.Equal(singleton.Lines, []string{executable.output}) {
-				t.Fatalf("singleton executable %q with PATH %q = %#v, %v", executable.name, path, singleton, err)
+			}, executable.output)
+			if singleton.Status != 0 || !slices.Equal(singleton.Lines, []string{executable.output}) {
+				t.Fatalf("singleton executable %q with PATH %q = %#v", executable.name, path, singleton)
 			}
 		}
 	}
@@ -378,6 +401,310 @@ func TestManagedProgramPreservesArguments(t *testing.T) {
 	}
 	if got := launches.Load(); got != 6 || badTrace.Load() {
 		t.Fatalf("program launch traces = %d, invalid outcome %v", got, badTrace.Load())
+	}
+}
+
+// runProgramOnceShown starts a program that prints shown and then reads a
+// line, sends that line once the screen holds shown, and waits for the exit.
+// tmux can lose what a program writes right before it exits, so an output
+// case keeps its program there until the output has arrived.
+func runProgramOnceShown(
+	ctx context.Context, t *testing.T, session tmux.Session,
+	executable string, arguments []string, options tmux.RunOptions, shown string,
+) tmux.RunResult {
+	t.Helper()
+	running, err := session.StartProgram(ctx, executable, arguments, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seen, err := running.Pane().WaitForText(ctx, tmux.WaitForTextRequest{Text: shown}); err != nil {
+		t.Fatalf("screen %q never showed %q: %v", seen.Text, shown, err)
+	}
+	if err := running.Enter(ctx); err != nil {
+		t.Fatal(err)
+	}
+	result, err := running.Wait(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return result
+}
+
+func serverPaneIDs(ctx context.Context, t *testing.T, server tmux.Server) []tmux.PaneID {
+	t.Helper()
+	panes, err := server.Panes(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := make([]tmux.PaneID, 0, len(panes))
+	for _, pane := range panes {
+		ids = append(ids, pane.ID())
+	}
+	slices.Sort(ids)
+	return ids
+}
+
+// outlivedEnds are programs that exit 7 while something they started holds the
+// terminal and tmux has output left to read, so tmux records the status and
+// neither calls the pane dead nor signals it. What they started outlives them in
+// a process group of its own or by ignoring the hangup, and ends by itself or
+// with the pane.
+var outlivedEnds = []struct{ name, script string }{
+	{"a writer, exit at once", `set -m; (ulimit -t 20; exec yes bg) & exit 7`},
+	{"a writer, exit later", `set -m; (ulimit -t 20; exec yes bg) & sleep 0.3; exit 7`},
+	{"silent, output unread", `trap "" HUP; sleep 20 & seq 5000; exit 7`},
+}
+
+//libtmux:real-tmux
+func TestManagedProgramEndsWhileItsTerminalIsHeld(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions: %v %v", sessions, err)
+	}
+	_, connection, err := server.NewSessionConnection(ctx,
+		tmux.NewSessionRequest{Name: "held-bound"}, tmux.ConnectionOptions{Lanes: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = connection.Close() }()
+	for _, transport := range []struct {
+		name    string
+		session tmux.Session
+	}{{"process", sessions[0]}, {"connection", connection.Session()}} {
+		for _, program := range outlivedEnds {
+			t.Run(transport.name+"/"+program.name, func(t *testing.T) {
+				before := serverPaneIDs(ctx, t, server)
+				running, err := transport.session.StartProgram(ctx, "sh", []string{"-c", program.script}, tmux.RunOptions{})
+				if err != nil {
+					t.Fatal(err)
+				}
+				// The terminal stays held for longer than this.
+				waitCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+				defer cancel()
+				result, err := running.Wait(waitCtx)
+				if err != nil || result.Status != 7 || result.Signal != nil {
+					t.Errorf("Wait = status %d, signal %v, %v; want status 7", result.Status, result.Signal, err)
+				}
+				if after := serverPaneIDs(ctx, t, server); !slices.Equal(after, before) {
+					t.Errorf("panes after Wait = %v, want %v", after, before)
+				}
+			})
+		}
+	}
+}
+
+//libtmux:real-tmux
+func TestManagedProgramReportsItsEndAndRemovesOnlyItsPane(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions: %v %v", sessions, err)
+	}
+	argvFile := filepath.Join(t.TempDir(), "argv")
+	argv := []string{"a b", "", "$HOME", "tail;", ";", "line\nbreak", "雪", "a\xffb", "a\x1bb", "a\rb", "tab\there"}
+	// Every program exits at once, the case a late first read could miss.
+	programs := []struct {
+		name       string
+		executable string
+		arguments  []string
+		status     int
+		signal     os.Signal
+	}{
+		{"exit status", "sh", []string{"-c", "exit 7"}, 7, nil},
+		{"signal", "sh", []string{"-c", "kill -TERM $$"}, -1, syscall.SIGTERM},
+		{"singleton", "true", nil, 0, nil},
+		{"argv", "sh", append([]string{"-c", `printf '%s\0' "$@" > "$ARGV_FILE"; exit 9`, "argv"}, argv...), 9, nil},
+	}
+	// A session bound to a Connection starts and reads its programs through
+	// control clients, so each case runs on both.
+	for _, transport := range []string{"process", "connection"} {
+		t.Run(transport, func(t *testing.T) {
+			session := sessions[0]
+			if transport == "connection" {
+				_, connection, err := server.NewSessionConnection(ctx,
+					tmux.NewSessionRequest{Name: "end-bound"}, tmux.ConnectionOptions{Lanes: 1})
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer func() { _ = connection.Close() }()
+				session = connection.Session()
+			}
+			before := serverPaneIDs(ctx, t, server)
+			sessionsBefore, err := server.Sessions(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, program := range programs {
+				t.Run(program.name, func(t *testing.T) {
+					result, err := session.RunProgram(ctx, program.executable, program.arguments, tmux.RunOptions{
+						Environment: map[string]string{"ARGV_FILE": argvFile},
+					})
+					if err != nil || result.Status != program.status || result.Signal != program.signal {
+						t.Fatalf("RunProgram = %#v, %v; want status %d and signal %v",
+							result, err, program.status, program.signal)
+					}
+					if program.name == "argv" {
+						written, err := os.ReadFile(argvFile)
+						if got := strings.Split(strings.TrimSuffix(string(written), "\x00"), "\x00"); err != nil || !slices.Equal(got, argv) {
+							t.Fatalf("argv = %q, %v; want %q", got, err, argv)
+						}
+						if err := os.Remove(argvFile); err != nil {
+							t.Fatal(err)
+						}
+					}
+					if result.Pane == "" || slices.Contains(before, result.Pane) {
+						t.Fatalf("program pane = %q; panes before the call = %v", result.Pane, before)
+					}
+					if after := serverPaneIDs(ctx, t, server); !slices.Equal(after, before) {
+						t.Fatalf("panes after cleanup = %v, want %v", after, before)
+					}
+					remaining, err := server.Sessions(ctx)
+					if err != nil || !slices.EqualFunc(remaining, sessionsBefore, func(left, right tmux.Session) bool {
+						return left.ID() == right.ID()
+					}) {
+						t.Fatalf("sessions after cleanup = %v, %v; want %v", remaining, err, sessionsBefore)
+					}
+				})
+			}
+		})
+	}
+}
+
+//libtmux:real-tmux
+func TestManagedProgramResolvesItsExecutableOnThePanePath(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions: %v %v", sessions, err)
+	}
+	session := sessions[0]
+	directory := t.TempDir()
+	marker := filepath.Join(directory, "ran")
+	const name = "libtmux-go-path-probe"
+	script := "#!/bin/sh\nprintf '%s' \"$#\" > \"$MARKER\"\nexit 5\n"
+	if err := os.WriteFile(filepath.Join(directory, name), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// Two elements make tmux resolve the name itself; one goes through sh.
+	for _, arguments := range [][]string{{"argument"}, nil} {
+		found, err := session.RunProgram(ctx, name, arguments, tmux.RunOptions{
+			Environment: map[string]string{"PATH": directory, "MARKER": marker},
+		})
+		if err != nil || found.Status != 5 {
+			t.Fatalf("%s %q on the pane's PATH = %#v, %v; want status 5", name, arguments, found, err)
+		}
+		if count, err := os.ReadFile(marker); err != nil || string(count) != strconv.Itoa(len(arguments)) {
+			t.Fatalf("%s %q wrote %q, %v; want its argument count", name, arguments, count, err)
+		}
+		if err := os.Remove(marker); err != nil {
+			t.Fatal(err)
+		}
+		// Without that PATH nothing tmux or sh searches holds the name. The
+		// pane's process then ends with a status and no error says why.
+		missing, err := session.RunProgram(ctx, name, arguments, tmux.RunOptions{
+			Environment: map[string]string{"MARKER": marker},
+		})
+		want := 127
+		if len(arguments) != 0 {
+			want = 1
+		}
+		if err != nil || missing.Status != want {
+			t.Fatalf("%s %q off the pane's PATH = %#v, %v; want status %d", name, arguments, missing, err, want)
+		}
+		if _, err := os.Stat(marker); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("%s %q ran off the pane's PATH: %v", name, arguments, err)
+		}
+	}
+}
+
+//libtmux:real-tmux
+func TestRunResultLinesHoldRenderedText(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions: %v %v", sessions, err)
+	}
+	session := sessions[0]
+	owned, err := server.Capability(ctx, "program-owned")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Red text, a carriage return over the start of a line, a byte that is
+	// not UTF-8, a wide CJK glyph, a combining acute accent, and a tab. The
+	// program stays until the test has seen its output: tmux can lose what a
+	// program writes right before it exits.
+	script := filepath.Join(t.TempDir(), "render")
+	body := "#!/bin/sh\nprintf '\\033[31mred\\033[0m\\n'\nprintf 'abc\\rX\\n'\n" +
+		"printf 'a\\377b\\n'\nprintf 'wide:雪:\\n'\nprintf 'comb:e\\314\\201:\\n'\n" +
+		"printf 'tab:a\\tb:\\n'\nprintf shown\nIFS= read -r _\n"
+	if err := os.WriteFile(script, []byte(body), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	version, err := server.Version(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	version36, err := tmux.ParseVersion("3.6")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// tmux drops the invalid byte and expands tabs to spaces before 3.6;
+	// from 3.6 it emits U+FFFD and preserves literal tabs.
+	want := []string{"red", "Xbc", "ab", "wide:雪:", "comb:e\u0301:", "tab:a   b:", "shown"}
+	if version.AtLeast(version36) {
+		want[2] = "a\uFFFDb"
+		want[5] = "tab:a\tb:"
+	}
+	starts := map[string]func() (*tmux.Running, error){
+		"Start": func() (*tmux.Running, error) {
+			return session.Start(ctx, script, tmux.RunOptions{})
+		},
+	}
+	if owned.Supported {
+		_, connection, err := server.NewSessionConnection(ctx,
+			tmux.NewSessionRequest{Name: "render-bound"}, tmux.ConnectionOptions{Lanes: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = connection.Close() }()
+		starts["StartProgram"] = func() (*tmux.Running, error) {
+			return session.StartProgram(ctx, script, nil, tmux.RunOptions{})
+		}
+		starts["StartProgram/connection"] = func() (*tmux.Running, error) {
+			return connection.Session().StartProgram(ctx, script, nil, tmux.RunOptions{})
+		}
+	}
+	for name, start := range starts {
+		t.Run(name, func(t *testing.T) {
+			running, err := start()
+			if err != nil {
+				t.Fatal(err)
+			}
+			// WaitForText uses the subprocess transport even when the program
+			// itself is started and waited on through a Connection.
+			waitPane, err := server.Pane(ctx, running.Pane().ID())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if seen, err := waitPane.WaitForText(ctx, tmux.WaitForTextRequest{Text: "shown"}); err != nil {
+				t.Fatalf("screen %q never showed the output: %v", seen.Text, err)
+			}
+			if err := running.Enter(ctx); err != nil {
+				t.Fatal(err)
+			}
+			result, err := running.Wait(ctx)
+			if err != nil || result.Status != 0 || !slices.Equal(result.Lines, want) {
+				t.Fatalf("Wait = %#v, %v; want lines %q", result, err, want)
+			}
+		})
 	}
 }
 
@@ -622,8 +949,11 @@ func TestManagedProgramCaptureExcludesHookOutput(t *testing.T) {
 				t.Fatal(err)
 			}
 			want := []string{"application", "%begin 1 2 3", "%end 1 2 3", "quote'\\雪"}
-			arguments := append([]string{"%s\n"}, want...)
-			result, err := session.RunProgram(ctx, "printf", arguments, tmux.RunOptions{Keep: true})
+			// The program stays a second after printing: tmux can lose what
+			// a program writes right before it exits, and a bound session
+			// has no WaitForText to hold it until the screen shows it.
+			arguments := append([]string{"-c", `printf '%s\n' "$@"; sleep 1`, "sh"}, want...)
+			result, err := session.RunProgram(ctx, "sh", arguments, tmux.RunOptions{Keep: true})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -745,6 +1075,246 @@ func TestManagedProgramBirthPreservesHookPanes(t *testing.T) {
 				t.Error("startup or cleanup replaced an externally created pane")
 			}
 		})
+	}
+}
+
+// A shell between tmux and the program could print on its screen and drop an
+// environment name that is not an identifier.
+//
+//libtmux:real-tmux
+func TestManagedProgramWithoutArgumentsHasNoShell(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions: %v %v", sessions, err)
+	}
+	running, err := sessions[0].StartProgram(ctx, "cat", nil, tmux.RunOptions{Environment: map[string]string{
+		"my.key": "kept", "LC_ALL": "xx_XX.UTF-8", "SHELLOPTS": "xtrace",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := running.SendKeys(ctx, tmux.SendKeysRequest{Command: new("typed"), Literal: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := running.Enter(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// The terminal echoes the line and cat prints it.
+	if seen, err := running.Pane().WaitForText(ctx, tmux.WaitForTextRequest{Text: "typed\ntyped"}); err != nil {
+		t.Fatalf("screen %q: %v", seen.Text, err)
+	}
+	if runtime.GOOS == "linux" {
+		shown, err := server.Cmd(ctx, "display-message", "-p", "-t", running.Pane().ID().String(), "#{pane_pid}")
+		if err != nil || len(shown.Stdout) != 1 {
+			t.Fatalf("pane process = %#v, %v", shown, err)
+		}
+		process := filepath.Join("/proc", shown.Stdout[0])
+		argv, err := os.ReadFile(filepath.Join(process, "cmdline"))
+		if err != nil || string(argv) != "cat\x00" {
+			t.Errorf("pane process argv = %q, %v; want the program itself", argv, err)
+		}
+		environment, err := os.ReadFile(filepath.Join(process, "environ"))
+		if err != nil || !slices.Contains(strings.Split(string(environment), "\x00"), "my.key=kept") {
+			// The environment can hold secrets, so it is not printed.
+			t.Errorf("program environment lacks my.key=kept, %v", err)
+		}
+	}
+	// After C-d a hangup can end cat before it exits, so the test ends it.
+	if err := running.Kill(ctx); err != nil {
+		t.Fatal(err)
+	}
+	result, err := running.Wait(ctx)
+	if err != nil || result.Signal != syscall.SIGKILL || !slices.Equal(result.Lines, []string{"typed", "typed"}) {
+		t.Fatalf("result = %#v, %v; want only what cat showed", result, err)
+	}
+
+	// env reads these names as an option and as an assignment.
+	directory := t.TempDir()
+	for _, name := range []string{"-dash", "a=b"} {
+		if err := os.WriteFile(filepath.Join(directory, name), []byte("#!/bin/sh\nexit 9\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		result, err := sessions[0].RunProgram(ctx, name, nil, tmux.RunOptions{
+			Environment: map[string]string{"PATH": directory + string(os.PathListSeparator) + os.Getenv("PATH")},
+		})
+		if err != nil || result.Status != 9 {
+			t.Fatalf("RunProgram(%q) = status %d, %v; want 9", name, result.Status, err)
+		}
+	}
+	if result, err := sessions[0].RunProgram(ctx, "libtmux-no-such-program", nil, tmux.RunOptions{}); err != nil || result.Status != 127 {
+		t.Fatalf("missing program = %#v, %v; want status 127", result, err)
+	}
+}
+
+//libtmux:real-tmux
+func TestStartProgramNamesAFailedHook(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	for _, subcommand := range []string{"new-window", "set-option", "set-hook"} {
+		for _, trial := range []struct {
+			name, hook string
+			fails      bool
+		}{
+			{"prints", `run-shell "echo printed"`, false},
+			{"fails", `run-shell "echo printed; exit 1"`, true},
+			{"is refused", "select-pane -t %999", true},
+		} {
+			t.Run(subcommand+" "+trial.name, func(t *testing.T) {
+				session, err := server.NewSession(ctx, tmux.NewSessionRequest{Name: "hook-" + subcommand + "-" + trial.name})
+				if err != nil {
+					t.Fatal(err)
+				}
+				// after-set-hook runs for this command too, so its own exit
+				// status says nothing about whether the hook was set.
+				hook := "after-" + subcommand
+				if _, err := server.Cmd(ctx, "set-hook", "-t", session.ID().String(), hook, trial.hook); err != nil {
+					t.Fatal(err)
+				}
+				if set, err := server.Cmd(ctx, "show-hooks", "-t", session.ID().String(), hook); err != nil ||
+					!strings.Contains(strings.Join(set.Stdout, "\n"), strings.Fields(trial.hook)[0]) {
+					t.Fatalf("hook = %q, %v", set.Stdout, err)
+				}
+				before := serverPaneIDs(ctx, t, server)
+				result, err := session.RunProgram(ctx, "sh", []string{"-c", "exit 7"}, tmux.RunOptions{})
+				if trial.fails {
+					want := subcommand + " or a hook that ran after it failed"
+					if subcommand == "new-window" {
+						want = "a hook that ran after new-window failed"
+					}
+					if !errors.Is(err, tmux.ErrCommand) || !strings.Contains(err.Error(), want) {
+						t.Errorf("error = %v, want one that says %q", err, want)
+					}
+				} else if err != nil || result.Status != 7 || len(result.Lines) != 0 {
+					t.Errorf("result = %#v, %v; want status 7 and no lines", result, err)
+				}
+				if after := serverPaneIDs(ctx, t, server); !slices.Equal(after, before) {
+					t.Errorf("panes = %v, want %v", after, before)
+				}
+			})
+		}
+	}
+}
+
+// A tmux client that dies says nothing about a hook.
+//
+//libtmux:real-tmux
+func TestStartProgramBlamesNoHookForALostClient(t *testing.T) {
+	ctx := t.Context()
+	base := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, base, "3.8")
+	for _, subcommand := range []string{"new-window", "set-option"} {
+		t.Run(subcommand, func(t *testing.T) {
+			dying := filepath.Join(t.TempDir(), "tmux")
+			binary := strconv.Quote(testTmuxBinary(t))
+			script := "#!/bin/sh\ncase \"$*\" in *" + subcommand + "*) " + binary + " \"$@\"; kill -KILL $$ ;; esac\nexec " + binary + " \"$@\"\n"
+			if err := os.WriteFile(dying, []byte(script), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			server, err := tmux.NewServer(tmux.ServerOptions{
+				Binary: dying, SocketPath: base.SocketPath(), ConfigFile: base.ConfigFile(),
+				ProcessEnvironment: base.ProcessEnvironment(),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := serverPaneIDs(ctx, t, base)
+			_, err = mustRealSnapshot(t, server).Sessions()[0].StartProgram(ctx, "sleep", []string{"300"}, tmux.RunOptions{})
+			if err == nil || strings.Contains(err.Error(), "hook") {
+				t.Errorf("error = %v, want one that names no hook", err)
+			}
+			if after := serverPaneIDs(ctx, t, base); !slices.Equal(after, before) {
+				t.Errorf("panes = %v, want %v", after, before)
+			}
+		})
+	}
+}
+
+// tmux logs each command it runs, so its log says what the entry must list.
+//
+//libtmux:real-tmux
+func TestProgramOwnedListsTheCommandsAProgramUses(t *testing.T) {
+	ctx := t.Context()
+	server := tmuxtest.NewServer(ctx, t)
+	tmuxtest.RequireVersion(ctx, t, server, "3.8")
+	sessions, err := server.Sessions(ctx)
+	if err != nil || len(sessions) != 1 {
+		t.Fatalf("sessions: %v %v", sessions, err)
+	}
+	_, connection, err := server.NewSessionConnection(ctx,
+		tmux.NewSessionRequest{Name: "log-bound"}, tmux.ConnectionOptions{Lanes: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = connection.Close() }()
+	log := func() []string {
+		t.Helper()
+		shown, err := server.Cmd(ctx, "show-messages")
+		if err != nil || shown.ExitCode != 0 {
+			t.Fatalf("show-messages = %#v, %v", shown, err)
+		}
+		return shown.Stdout
+	}
+	before := len(log())
+	for _, session := range []tmux.Session{sessions[0], connection.Session()} {
+		running, err := session.StartProgram(ctx, "cat", nil, tmux.RunOptions{
+			WindowName: "named", StartDirectory: t.TempDir(), Environment: map[string]string{"KEY": "value"},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := running.Kill(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if result, err := running.Wait(ctx); err != nil || result.Signal != syscall.SIGKILL {
+			t.Fatalf("Wait() = %#v, %v", result, err)
+		}
+	}
+	entries := log()
+	// The newest entry is first.
+	entries = entries[:len(entries)-before]
+	logged := regexp.MustCompile(`^\S+ (?:\S+ )?command: (\S.*)`)
+	quoted := regexp.MustCompile(`"(\\.|[^"\\])*"|'[^']*'`)
+	flags := regexp.MustCompile(`^-[A-Za-z]+$`)
+	sent := map[string]bool{}
+	for _, entry := range entries {
+		// A client's command names the client; a hook's does not.
+		command := logged.FindStringSubmatch(entry)
+		if command == nil {
+			continue
+		}
+		words := strings.Fields(quoted.ReplaceAllString(command[1], "quoted"))
+		// Every gated call sends the version probe, run-shell -C, and this
+		// test reads the log.
+		if words[0] == "show-messages" || words[0] == "run-shell" && slices.Contains(words, "-C") {
+			continue
+		}
+		sent[words[0]] = true
+		for _, word := range words[1:] {
+			if flags.MatchString(word) && word != "-t" {
+				for _, letter := range word[1:] {
+					sent[words[0]+" -"+string(letter)] = true
+				}
+			}
+		}
+	}
+	owned, err := server.Capability(ctx, "program-owned")
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := map[string]bool{}
+	for _, command := range owned.Commands {
+		listed[command.Command] = true
+		for _, name := range command.Flags {
+			listed[command.Command+" "+name] = true
+		}
+	}
+	if !maps.Equal(listed, sent) {
+		t.Fatalf("program-owned lists %q; the programs used %q",
+			slices.Sorted(maps.Keys(listed)), slices.Sorted(maps.Keys(sent)))
 	}
 }
 

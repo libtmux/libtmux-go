@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strconv"
@@ -66,6 +67,148 @@ func TestCommandStartWaitReportsStatus(t *testing.T) {
 	}
 	if result.Status != 7 {
 		t.Errorf("Wait() status = %d, want 7", result.Status)
+	}
+}
+
+// tmux 3.7 and later keep a pane open, and signal nothing, while something the
+// command started holds the terminal and output is left to read. Here that
+// outlives the command in a process group of its own, which Kill does not
+// reach, or by ignoring the hangup, and ends by itself or with the pane.
+func TestCommandWaitEndsWhileItsTerminalIsHeld(t *testing.T) {
+	const (
+		writer = `sh -c 'set -m; (ulimit -t 20; exec yes bg) & sleep 0.3; exit 7'`
+		silent = `sh -c 'trap "" HUP; sleep 20 & seq 5000; exit 7'`
+	)
+	wait := func(ctx context.Context, session tmux.Session, command string) (tmux.RunResult, error) {
+		running, err := session.Start(ctx, command, tmux.RunOptions{})
+		if err != nil {
+			return tmux.RunResult{}, err
+		}
+		return running.Wait(ctx)
+	}
+	run := func(ctx context.Context, session tmux.Session, command string) (tmux.RunResult, error) {
+		return session.Run(ctx, command, tmux.RunOptions{})
+	}
+	killed := func(ctx context.Context, session tmux.Session, command string) (tmux.RunResult, error) {
+		running, err := session.Start(ctx, command, tmux.RunOptions{})
+		if err != nil {
+			return tmux.RunResult{}, err
+		}
+		for ended := false; !ended; time.Sleep(20 * time.Millisecond) {
+			pane, err := running.Pane().Refresh(ctx)
+			if err != nil {
+				return tmux.RunResult{}, err
+			}
+			_, ended = pane.DeadStatus()
+		}
+		if err := running.Kill(ctx); err != nil {
+			return tmux.RunResult{}, err
+		}
+		return running.Wait(ctx)
+	}
+	server := tmuxtest.NewServer(context.Background(), t)
+	session := oneSession(t.Context(), t, server)
+	for _, test := range []struct {
+		name    string
+		end     func(context.Context, tmux.Session, string) (tmux.RunResult, error)
+		command string
+	}{
+		{"Wait, a writer", wait, writer},
+		{"Wait, silent with output unread", wait, silent},
+		{"Run, a writer", run, writer},
+		{"Run, silent with output unread", run, silent},
+		{"Wait after Kill, a writer", killed, writer},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			// The terminal stays held for longer than this.
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			result, err := test.end(ctx, session, test.command)
+			if err != nil || result.Status != 7 || result.Signal != nil {
+				t.Errorf("status %d, signal %v, %v; want status 7", result.Status, result.Signal, err)
+			}
+		})
+	}
+	windows, err := server.Windows(t.Context())
+	if err != nil || len(windows) != 1 {
+		t.Errorf("windows after the commands = %d, %v; want the session's own one", len(windows), err)
+	}
+}
+
+// tmux keeps the pane of an ended command until its pipe-pane command has read
+// all output. Wait does too: removing the pane would lose the rest.
+func TestCommandWaitLeavesThePaneToItsPipe(t *testing.T) {
+	const rows = 100000
+	for _, by := range []string{"Start, a hook", "Start, Pipe", "StartProgram, Pipe"} {
+		t.Run(by, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 2*hangguard.Wait)
+			defer cancel()
+			server := tmuxtest.NewServer(ctx, t)
+			session := oneSession(ctx, t, server)
+			directory := t.TempDir()
+			file := func(name string) string { return filepath.Join(directory, name) }
+			exists := func(name string) bool { _, err := os.Stat(file(name)); return err == nil }
+			reader := "until test -e " + file("go") + "; do sleep 0.05; done; cat >" + file("log") + "; : >" + file("done")
+			if by == "Start, a hook" {
+				if _, err := server.Cmd(ctx, "set-hook", "-g", "after-new-window", `pipe-pane "`+reader+`"`); err != nil {
+					t.Fatal(err)
+				}
+			}
+			script := fmt.Sprintf("read go; seq 1 %d; exit 7", rows)
+			var running *tmux.Running
+			var err error
+			if by == "StartProgram, Pipe" {
+				tmuxtest.RequireVersion(ctx, t, server, "3.8")
+				running, err = session.StartProgram(ctx, "sh", []string{"-c", script}, tmux.RunOptions{})
+			} else {
+				running, err = session.Start(ctx, "sh -c '"+script+"'", tmux.RunOptions{})
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if by != "Start, a hook" {
+				if err := running.Pane().Pipe(ctx, tmux.PipePaneRequest{Command: &reader}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := running.Enter(ctx); err != nil {
+				t.Fatal(err)
+			}
+			waiting := time.Now()
+			returned := make(chan struct{})
+			go func() {
+				defer close(returned)
+				if result, err := running.Wait(ctx); err != nil || result.Status != 7 {
+					t.Errorf("Wait() = status %d, %v; want status 7", result.Status, err)
+				}
+			}()
+			// The reader starts only once Wait must have looked at the pane
+			// after the end: the time between two looks is about what Wait
+			// has run.
+			for ctx.Err() == nil {
+				pane, err := running.Pane().Refresh(ctx)
+				if _, ended := pane.DeadStatus(); ended || err != nil {
+					break
+				}
+				time.Sleep(20 * time.Millisecond)
+			}
+			select {
+			case <-returned:
+				t.Error("Wait() returned before the pipe had read all output")
+			case <-time.After(time.Since(waiting) + 2*time.Second):
+			}
+			if err := os.WriteFile(file("go"), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			<-returned
+			for !exists("done") && ctx.Err() == nil {
+				time.Sleep(20 * time.Millisecond)
+			}
+			log, err := os.ReadFile(file("log"))
+			if read := strings.Fields(string(log)); err != nil || len(read) != rows || read[rows-1] != strconv.Itoa(rows) {
+				t.Errorf("the pipe read %d rows, %v; want %d", len(read), err, rows)
+			}
+		})
 	}
 }
 

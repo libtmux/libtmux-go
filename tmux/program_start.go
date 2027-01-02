@@ -57,6 +57,11 @@ func (s Session) startManagedProgram(ctx context.Context, operands []string, opt
 		}
 	}()
 	if createErr != nil {
+		// The receipt proves that new-window made the pane, so what tmux
+		// reports as failed ran after it.
+		if exitedWithError(createErr) {
+			createErr = fmt.Errorf("start window: a hook that ran after new-window failed: %w", createErr)
+		}
 		return running, createErr
 	}
 	target, err := exactPaneTarget(pane)
@@ -69,6 +74,10 @@ func (s Session) startManagedProgram(ctx context.Context, operands []string, opt
 		{"set-hook", "-t", target, "-p", "--", "pane-died", "wait-for -S " + channel},
 	} {
 		if _, err = guardedProgramCommand(ctx, pane, lifetime.birthCondition(), command); err != nil {
+			// tmux does not say which of the two it was.
+			if exitedWithError(err) {
+				err = fmt.Errorf("start window: %s or a hook that ran after it failed: %w", command[0], err)
+			}
 			return running, err
 		}
 	}
@@ -80,6 +89,13 @@ func (s Session) startManagedProgram(ctx context.Context, operands []string, opt
 		return running, fmt.Errorf("start command: %w", err)
 	}
 	return running, nil
+}
+
+// exitedWithError reports whether tmux itself reported a failure, as opposed to
+// a client that was killed or a reply that was lost.
+func exitedWithError(err error) bool {
+	command, ok := errors.AsType[*CommandError](err)
+	return ok && command.Result.ExitCode > 0
 }
 
 // new-window prints this receipt before its after-hook can change the active

@@ -75,6 +75,27 @@ type RunResult struct {
 	// spaces a program wrote from the blank cells after them. tmux keeps at
 	// most the session's history-limit lines above the screen, 2000 by
 	// default, so the start of a longer output is gone.
+	//
+	// The end can be missing too: what a command writes right before it
+	// exits does not always reach the screen tmux keeps. Status and Signal
+	// are not affected. A command whose last lines matter waits before it
+	// exits, for input or for a moment, or writes them to a file.
+	//
+	// Something the command started can still be writing to the terminal when
+	// the command ends. Lines then holds what tmux has read about half a
+	// second after Wait found the end: the other output is in it too, and can
+	// have pushed the command's own lines out.
+	//
+	// For a command of Session.Start or Session.Run, Lines can also end early
+	// while the only clients attached to the server are control-mode clients,
+	// such as tmux -CC, that have stopped reading. tmux then stops reading the
+	// pane, and Wait does not wait for it to go on.
+	//
+	// Lines is the text tmux rendered, not the bytes written: colour and
+	// other attributes are dropped, a carriage return overwrites the line it
+	// is on, wide characters and combining marks are kept, tabs stay literal
+	// from tmux 3.6 and become spaces before it, and a byte that is not
+	// valid UTF-8 reads as U+FFFD from tmux 3.6 and is dropped before it.
 	Lines []string
 	// Pane is the pane the command ran in. It is live only when the run kept
 	// its window.
@@ -113,8 +134,9 @@ func (reportedSignal) Signal() {}
 // for a program that needs a terminal: the command runs with a tty, so it
 // sees isatty, colour, and a width, and what comes back is the screen tmux
 // rendered rather than the bytes the program wrote. That screen holds a
-// bounded history; see [RunResult.Lines]. For a large output, have the
-// command write it to a file, or follow it with [Running.StreamTo].
+// bounded history and can lack what the command wrote right before it exited;
+// see [RunResult.Lines]. For a large output, have the command write it to a
+// file, or follow it with [Running.StreamTo].
 //
 // tmux runs command as default-shell -c command, so it is written in the
 // language of the session's default-shell option, which tmux takes from
@@ -173,7 +195,7 @@ func waitForRun(ctx context.Context, running *Running, err error) (RunResult, er
 }
 
 // RunProgram runs an executable with literal arguments in a new terminal window.
-// It requires the program-lifetime capability (tmux 3.8). Nonzero exits are
+// It requires the program-owned capability (tmux 3.8). Nonzero exits are
 // results; terminal stdout and stderr are merged. Capture and stream limits
 // are those of [RunResult] and [Running.StreamTo].
 //
@@ -190,13 +212,21 @@ func (s Session) RunProgram(ctx context.Context, executable string, arguments []
 }
 
 // StartProgram starts an executable with literal arguments and returns its owner.
-// The executable resolves on the tmux server's PATH in the requested directory.
+// The executable resolves on the PATH of the environment tmux gives the pane,
+// which [RunOptions.Environment] can set, in the requested directory.
 // Arguments are copied before I/O; NUL and an empty executable fail before
-// creation. A singleton uses /bin/sh (or sh resolved from PATH when /bin/sh is
-// absent) with a fixed positional exec script. Argument values never become
-// shell source.
+// creation. Argument values never become shell source.
 //
-// The program-lifetime capability requires tmux 3.8, a filesystem that can
+// An executable without arguments starts through /usr/bin/env, which becomes
+// it. One whose name begins with - or contains =, which env would misread,
+// starts through a fixed /bin/sh script, and that shell's own messages, such
+// as bash's about a locale that is not installed, reach the program's screen.
+// Where one of the two is absent, the env or sh on the PATH of the [Server]'s
+// environment serves; [ServerOptions.ProcessEnvironment] replaces that.
+// A file the system refuses to execute, such as a binary for another machine,
+// can be read by /bin/sh as a script.
+//
+// The program-owned capability requires tmux 3.8, a filesystem that can
 // hard-link the tmux socket, and capture files readable by this process and
 // writable by the daemon. One control client stays open until Wait
 // finishes or ownership is lost; Kill alone does not release that observation.
@@ -209,12 +239,21 @@ func (s Session) RunProgram(ctx context.Context, executable string, arguments []
 // or a crashed controller supplies no automatic application cleanup.
 // Final capture uses an owned private directory, removed even after a failed
 // write. Cleanup failures report their path through [os.PathError].
+//
+// Common outcomes (see tmux/docs/contracts.md for the full failure and output
+// tables):
+//
+//   - tmux older than 3.8: [VersionTooLowError] naming program-owned.
+//   - Empty executable or NUL byte: [ErrInvalidServerCommandRequest].
+//   - Missing executable: status 1 (with arguments) or 127 (alone).
+//   - Respawn or lost witness: [ErrProgramReplaced]; replacement preserved.
+//   - Uncertain launch: error with partial Running naming the intended pane.
 func (s Session) StartProgram(ctx context.Context, executable string, arguments []string, options RunOptions) (*Running, error) {
-	operands, err := programArguments(executable, arguments, tmuxcmd.ResolveShell(s.server.effectiveProcessEnvironment(), nil))
+	operands, err := programArguments(executable, arguments, s.server.effectiveProcessEnvironment(), nil)
 	if err != nil {
 		return nil, err
 	}
-	capability, err := s.server.Capability(ctx, "program-lifetime")
+	capability, err := s.server.Capability(ctx, "program-owned")
 	if err != nil {
 		return nil, err
 	}
@@ -237,7 +276,9 @@ const singletonProgramExec = `case "$1" in
 *) exec "$@";;
 esac`
 
-func programArguments(executable string, arguments []string, singletonShell string) ([]string, error) {
+func programArguments(
+	executable string, arguments, environment []string, stat func(string) (os.FileInfo, error),
+) ([]string, error) {
 	if executable == "" {
 		return nil, invalidServerCommandRequest("respawn-pane", "Executable", "", "is required")
 	}
@@ -247,13 +288,19 @@ func programArguments(executable string, arguments []string, singletonShell stri
 			return nil, err
 		}
 	}
-	if len(operands) == 1 {
-		if singletonShell == "" {
-			singletonShell = "/bin/sh"
-		}
-		return []string{singletonShell, "-c", singletonProgramExec, "libtmux-program", executable}, nil
+	if len(operands) > 1 {
+		return operands, nil
 	}
-	return operands, nil
+	// tmux gives a single operand to the default shell as a command line. env
+	// becomes the program and adds nothing. A shell can print on the program's
+	// screen and drops environment names that are not identifiers, so it takes
+	// only the names env reads as an option or an assignment.
+	if !strings.HasPrefix(executable, "-") && !strings.Contains(executable, "=") {
+		if env := tmuxcmd.ResolveEnv(environment, stat); env != "" {
+			return []string{env, executable}, nil
+		}
+	}
+	return []string{tmuxcmd.ResolveShell(environment, stat), "-c", singletonProgramExec, "libtmux-program", executable}, nil
 }
 
 // Start runs command in a new window of this session and returns once it is
@@ -358,10 +405,11 @@ func (s Session) start(ctx context.Context, respawn RespawnRequest, operands []s
 // [Pane.OpenObservation]; [Running.Writer], [Running.SendKeys] and
 // [Running.SendKeySequence] deliver input while the command runs.
 // [Running.Wait] and [Running.Kill]
-// wait for and stop it. A line printed with nothing separating it from the
-// command's own exit can race tmux's control-mode notification of it and
-// never reach [PaneObservation.Reader]. [RunResult.Lines] from Wait captures
-// the final rendered screen and bounded history.
+// wait for and stop it. The pane has a pane-died hook of its own, so a user's
+// global one does not run for it. [RunResult.Lines] from Wait captures the final
+// rendered screen and bounded history. What a command prints right before it
+// exits can be missing from those lines, and separately from
+// [PaneObservation.Reader].
 type Running struct {
 	session       Session
 	window        Window
@@ -404,6 +452,21 @@ func (r *Running) Pane() Pane {
 // a widening liveness check, and reports its exit status and what its terminal
 // showed. Unless [RunOptions.Keep] was set, Start removes its window and
 // StartProgram removes its owned pane, preserving panes added by others.
+//
+// The command's own end is what counts, not that of everything it started.
+// tmux 3.7 and later do not signal it while something else holds the terminal
+// and output is left to read. Only the liveness check finds it then, at most 5
+// seconds later, and Wait can return about 6 seconds after the end. It looks
+// more often as a deadline of ctx comes near, but an end in about the last half
+// second before that, or earlier on a busy server, can still be reported as the
+// deadline. A later Wait returns it.
+//
+// A [Pane.Pipe] command that has yet to read all output also keeps tmux from
+// signalling the end. Wait then leaves the pane to it until it has, but only
+// until shortly before the deadline or, without one, for 30 seconds. What it
+// has not read by then is lost with the pane. Something the command started
+// that goes on writing can keep the pipe busy, and Wait waiting, that long.
+//
 // A command whose process tmux never reaps has no outcome to report, and
 // Wait ends with [ErrOutcomeUnrecorded] rather than the zero status that would
 // make a failed command look successful. A removal failure names the window
@@ -490,12 +553,13 @@ func (r *Running) outcome() runOutcome {
 }
 
 // livenessDelay bounds how long waitForExit trusts tmux's signal before it
-// asks whether the pane is already dead, and how far that interval backs off.
+// asks whether the command has ended, and how far that interval backs off.
 // The first check is soon enough to rescue a short command whose signal was
-// missed; the ceiling keeps a long command from being polled.
+// missed; the ceiling keeps the looks at a long command few, and bounds how
+// late an end tmux never signals is noticed.
 const (
 	initialLivenessDelay = 250 * time.Millisecond
-	maximumLivenessDelay = 30 * time.Second
+	maximumLivenessDelay = 5 * time.Second
 )
 
 // outcomeSettleDelay is how soon a pane found dead is re-read while tmux has
@@ -520,12 +584,26 @@ const (
 // signal once it has found the command's outcome readable. tmux records the
 // outcome as it reaps the command and signals afterwards, from the point where
 // it has finished with the pane's terminal, so the screen the command printed
-// arrives between the two.
+// arrives between the two. While something the command started holds the
+// terminal, that point may never come, and this is all the time tmux gets to
+// read what the command printed.
 const signalHandoverDelay = 500 * time.Millisecond
 
-// waitForExit returns when tmux signals the pane's death, or when the pane is
-// found already dead. The signal is edge-triggered and arrives once, so a wait
-// that trusted it alone would hang for as long as ctx allowed if it never
+// pipeDrainLimit is how long a wait whose ctx has no deadline leaves an ended
+// command's pane to a pipe-pane command that has yet to read all output.
+// Something that goes on writing can keep such a pipe busy forever. Before a
+// deadline the wait stops early enough to read the outcome and the screen: by
+// pipeDrainMargin, or by pipeDrainLooks times what the last look took if that
+// is longer, as it is on a busy server.
+const (
+	pipeDrainLimit  = 30 * time.Second
+	pipeDrainMargin = 1500 * time.Millisecond
+	pipeDrainLooks  = 8
+)
+
+// waitForExit returns when tmux signals the pane's death, or when the command's
+// outcome is found recorded. The signal is edge-triggered and arrives once, so a
+// wait that trusted it alone would hang for as long as ctx allowed if it never
 // came; the liveness check is the second exit, and it backs off so a command
 // that runs for an hour is asked about a handful of times.
 func (r *Running) waitForExit(ctx context.Context) error {
@@ -548,6 +626,7 @@ func (r *Running) waitForExit(ctx context.Context) error {
 	settleDelay := outcomeSettleDelay / 2
 	var settling time.Duration
 	var asked bool
+	var ended time.Time // when a look first found the outcome
 	for {
 		var changed <-chan struct{}
 		if r.lifetime != nil {
@@ -573,6 +652,7 @@ func (r *Running) waitForExit(ctx context.Context) error {
 			continue
 		case <-timer.C:
 		}
+		looked := time.Now()
 		pane, err := r.pane.Refresh(ctx)
 		if err != nil {
 			return err
@@ -580,10 +660,28 @@ func (r *Running) waitForExit(ctx context.Context) error {
 		if err := r.checkProgram(ctx); err != nil {
 			return err
 		}
-		if dead, ok := pane.Dead(); ok && dead {
-			if outcomeRecorded(pane) {
-				return awaitDeathSignal(ctx, signaled)
+		// A reaped command has ended even where the pane does not read dead.
+		// tmux reaps it once. If the terminal still holds unread bytes then,
+		// tmux 3.7 and later keep the pane open and unsignaled until
+		// everything else that holds the terminal has closed it.
+		if outcomeRecorded(pane) {
+			if ended.IsZero() {
+				ended = time.Now()
 			}
+			// A pipe-pane command that has yet to read all output keeps the
+			// pane open too, and loses the rest with the pane. tmux looks at
+			// the pane again, and signals, each time it has passed on all it
+			// had, which is at once for the pipe Start installs. Up to 3.7c
+			// a dead pane still reports the pipe.
+			left := pipeDrainLeft(ctx, ended, time.Since(looked))
+			dead, _ := pane.Dead()
+			if piping, _ := pane.Formats().PanePipe(); dead || !piping || left <= 0 {
+				return awaitDeathSignal(ctx, signaled, ended)
+			}
+			delay = min(nextLivenessDelay(ctx, delay), left)
+			continue
+		}
+		if dead, ok := pane.Dead(); ok && dead {
 			if settling >= limit {
 				return fmt.Errorf("%w: pane %s is dead and its command unreaped",
 					ErrOutcomeUnrecorded, pane.ID())
@@ -601,16 +699,38 @@ func (r *Running) waitForExit(ctx context.Context) error {
 			// listing panes fifty times a second.
 			//
 			// Settling is timed on its own. The liveness backoff before it
-			// grows to half a minute for a long command, and charging that
-			// to the first settle would spend the whole allowance on the
-			// wait that found the pane dead - the reap nudge below included.
+			// grows to seconds for a long command, and charging that to the
+			// first settle would spend the whole allowance on the wait that
+			// found the pane dead - the reap nudge below included.
 			settleDelay = nextSettleDelay(settleDelay)
 			settling += settleDelay
 			delay = settleDelay
 			continue
 		}
-		delay = min(delay*2, maximumLivenessDelay)
+		delay = nextLivenessDelay(ctx, delay)
 	}
+}
+
+// pipeDrainLeft returns how much longer a wait leaves the pane of a command to
+// a pipe-pane command. It found the outcome at ended, and its last look at the
+// pane took look.
+func pipeDrainLeft(ctx context.Context, ended time.Time, look time.Duration) time.Duration {
+	if deadline, ok := ctx.Deadline(); ok {
+		return time.Until(deadline) - max(pipeDrainMargin, pipeDrainLooks*look)
+	}
+	return pipeDrainLimit - time.Since(ended)
+}
+
+// nextLivenessDelay doubles the time between two looks at a running command up
+// to maximumLivenessDelay, and keeps it to half of what ctx has left, so that
+// few ends tmux never signals are lost to a deadline. One in about the last
+// half second before it still can be.
+func nextLivenessDelay(ctx context.Context, current time.Duration) time.Duration {
+	next := min(current*2, maximumLivenessDelay)
+	if deadline, ok := ctx.Deadline(); ok {
+		next = max(initialLivenessDelay, min(next, time.Until(deadline)/2))
+	}
+	return next
 }
 
 // nextSettleDelay is how long to wait before asking tmux again whether it has
@@ -647,8 +767,10 @@ func (r *Running) settleFor(ctx context.Context) time.Duration {
 // ended. A pane reads as dead as soon as tmux closes its terminal, which it
 // does before reaping the command: server_destroy_pane closes the descriptor
 // and only then returns early when the status is not ready, and through tmux
-// 3.5a pane_dead is that closed descriptor and nothing more. Either field
-// being readable is proof the command has been reaped.
+// 3.5a pane_dead is that closed descriptor and nothing more. The reverse
+// happens too: a pane whose terminal is still open has an outcome and does not
+// read as dead. Either field being readable is proof the command has been
+// reaped, and a respawn clears both.
 func outcomeRecorded(pane Pane) bool {
 	if _, ok := pane.DeadStatus(); ok {
 		return true
@@ -657,14 +779,19 @@ func outcomeRecorded(pane Pane) bool {
 	return ok
 }
 
-// awaitDeathSignal hands a wait that found the pane finished back to tmux's
-// own signal, which says more: tmux sends it once it has finished with the
-// pane's terminal, and the last of what the command printed reaches the screen
-// on the way there. The liveness check is there to notice a signal that never
-// comes, not to answer ahead of one that is on its way, so it gives up only
-// after a delay no healthy pane needs.
-func awaitDeathSignal(ctx context.Context, signaled <-chan error) error {
-	timer := time.NewTimer(signalHandoverDelay)
+// awaitDeathSignal gives tmux's own signal a short grace period after the
+// liveness check finds the command ended. tmux sends that signal once it has
+// finished with the pane's terminal, so the last of what the command printed
+// reaches the screen between the two. The wait gives up after a delay no
+// healthy pane needs, counted from ended, or after half of what ctx has left,
+// leaving the other half to read the outcome (which can still miss the
+// deadline).
+func awaitDeathSignal(ctx context.Context, signaled <-chan error, ended time.Time) error {
+	limit := signalHandoverDelay - time.Since(ended)
+	if deadline, ok := ctx.Deadline(); ok {
+		limit = min(limit, time.Until(deadline)/2)
+	}
+	timer := time.NewTimer(limit)
 	defer timer.Stop()
 	select {
 	case err := <-signaled:
@@ -809,10 +936,11 @@ func captureFinishedScreen(ctx context.Context, pane Pane, owned bool) (lines []
 // command printed before StreamTo opened its observation may or may not be in
 // it, and tmux can drop a line printed with nothing between it and the
 // command's exit. [RunResult.Lines] is a screen capture rather than a
-// notification stream and remains the authoritative record of what the command
-// showed. Streaming needs a control client, which a [Connection]-bound value
-// does not have, so it returns [ErrConnectionRequiresProcess] there before
-// waiting and leaves the command running; Wait alone does not.
+// notification stream, so it holds what the screen kept, within the limits
+// that field states. Streaming needs a control client, which a
+// [Connection]-bound value does not have, so it returns
+// [ErrConnectionRequiresProcess] there before waiting and leaves the command
+// running; Wait alone does not.
 func (r *Running) StreamTo(
 	ctx context.Context,
 	destination io.Writer,
@@ -919,9 +1047,10 @@ func awaitWriterStop(stopped <-chan struct{}) {
 // Kill runs through [Server.RunShell] with the pane as its target, so tmux
 // resolves the process group id itself, at the moment it runs, on whatever
 // host the server is on, rather than trusting a process id this program read
-// earlier. A pane that no longer exists makes that id resolve empty and Kill
-// a no-op; Kill reports only whether tmux could dispatch the request, not
-// whether a process still existed to receive it.
+// earlier. Kill reports only whether tmux could dispatch the request, not
+// whether a process still existed to receive it. If the pane no longer exists
+// while another client is attached, tmux can expand #{pane_pid} for that
+// client's active pane until libtmux-go issue 354 is fixed.
 //
 // A StartProgram owner first consumes its pending generation witness in the
 // same daemon command group. Respawn or lost observation returns ErrProgramReplaced.

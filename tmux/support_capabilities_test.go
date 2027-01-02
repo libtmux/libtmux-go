@@ -300,12 +300,15 @@ func TestCapabilityStatusUsesReleaseBoundaries(t *testing.T) {
 		version, id string
 		supported   bool
 	}{
-		{"3.3a", "program-argv", true},
 		{"3.3", "program-argv", false},
-		{"3.7c", "program-lifetime", false},
-		{"3.8-rc3", "program-lifetime", false},
-		{"3.8", "program-lifetime", true},
-		{"3.8a", "program-lifetime", true},
+		{"3.3a", "program-argv", false},
+		{"3.7c", "program-argv", false},
+		{"3.8-rc3", "program-argv", false},
+		{"3.8", "program-argv", true},
+		{"3.7c", "program-owned", false},
+		{"3.8-rc3", "program-owned", false},
+		{"3.8", "program-owned", true},
+		{"3.8a", "program-owned", true},
 		{"3.8-rc3", "layout-json", false},
 		{"3.8", "layout-json", true},
 		{"3.8a", "layout-json", true},
@@ -340,7 +343,22 @@ func TestCapabilitiesUseDaemonWithoutCreation(t *testing.T) {
 	if _, err := server.Capability(t.Context(), "unknown"); !errors.Is(err, ErrInvalidServerCommandRequest) || runner.requests != 0 {
 		t.Fatalf("unknown capability = %v, requests %d", err, runner.requests)
 	}
-	status, err := server.Capability(t.Context(), "program-lifetime")
+	// The ID program-owned replaced stays unknown, and its error says what
+	// to pass.
+	_, err := server.Capability(t.Context(), "program-lifetime")
+	if retired, ok := errors.AsType[*ServerCommandRequestError](err); !ok || runner.requests != 0 ||
+		!strings.HasSuffix(retired.Reason, "replaced by program-owned") {
+		t.Fatalf("retired capability = %v, requests %d", err, runner.requests)
+	}
+	for retired, replacement := range retiredCapabilityIDs {
+		published := func(id string) bool {
+			return slices.ContainsFunc(capabilityRegistry, func(record capabilityRecord) bool { return record.ID == id })
+		}
+		if published(retired) || !published(replacement) {
+			t.Fatalf("retired ID %s -> %s: the registry must hold only the replacement", retired, replacement)
+		}
+	}
+	status, err := server.Capability(t.Context(), "program-owned")
 	if err != nil || status.Supported || status.Current.String() != "3.3a" {
 		t.Fatalf("daemon capability = %#v, %v", status, err)
 	}
@@ -365,5 +383,25 @@ func TestCapabilitiesUseDaemonWithoutCreation(t *testing.T) {
 	cancel()
 	if _, err := server.Capabilities(canceled); !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled discovery = %v", err)
+	}
+}
+
+func TestProgramCapabilitiesRefuseDaemonBelowTheCoreFloor(t *testing.T) {
+	runner := &versionRunner{binary: "3.8", daemon: "3.3"}
+	server := rawVersionServer(t, runner)
+	for _, id := range []string{"program-argv", "program-owned"} {
+		status, err := server.Capability(t.Context(), id)
+		if err != nil || status.Supported || status.Current.String() != "3.3" {
+			t.Fatalf("%s below the core floor = %#v, %v", id, status, err)
+		}
+	}
+	session := Session{server: server}
+	for _, arguments := range [][]string{nil, {"-c", "exit 7"}} {
+		if _, err := session.StartProgram(t.Context(), "sh", arguments, RunOptions{}); !errors.Is(err, ErrVersionTooLow) {
+			t.Fatalf("StartProgram(%q) below the core floor = %v", arguments, err)
+		}
+	}
+	if runner.binaryProbes != 0 || runner.effects != 0 {
+		t.Fatalf("binary probes %d, effects %d", runner.binaryProbes, runner.effects)
 	}
 }

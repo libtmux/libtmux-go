@@ -17,8 +17,8 @@
       "handling": "refuse",
       "id": "program-argv",
       "name": "Literal program arguments",
-      "since": "3.3a",
-      "summary": "Pass an executable and literal arguments to a terminal process."
+      "since": "3.8",
+      "summary": "Pass an executable and literal arguments to a terminal process, with no shell reading them; the two APIs that take them start an owned program, so they need its release."
     },
     {
       "apis": [
@@ -27,10 +27,114 @@
       ],
       "commands": [
         {
+          "command": "attach-session",
+          "flags": [
+            "-f"
+          ]
+        },
+        {
+          "command": "capture-pane",
+          "flags": [
+            "-E",
+            "-J",
+            "-S",
+            "-b"
+          ]
+        },
+        {
+          "command": "delete-buffer",
+          "flags": [
+            "-b"
+          ]
+        },
+        {
+          "command": "display-message",
+          "flags": [
+            "-p"
+          ]
+        },
+        {
+          "command": "if-shell",
+          "flags": [
+            "-F"
+          ]
+        },
+        {
+          "command": "kill-pane"
+        },
+        {
+          "command": "list-clients",
+          "flags": [
+            "-F"
+          ]
+        },
+        {
+          "command": "list-panes",
+          "flags": [
+            "-F",
+            "-a"
+          ]
+        },
+        {
+          "command": "list-sessions",
+          "flags": [
+            "-F"
+          ]
+        },
+        {
+          "command": "list-windows",
+          "flags": [
+            "-F",
+            "-a"
+          ]
+        },
+        {
+          "command": "new-window",
+          "flags": [
+            "-F",
+            "-P",
+            "-d",
+            "-n"
+          ]
+        },
+        {
+          "command": "respawn-pane",
+          "flags": [
+            "-c",
+            "-e",
+            "-k"
+          ]
+        },
+        {
+          "command": "run-shell",
+          "flags": [
+            "-b"
+          ]
+        },
+        {
+          "command": "save-buffer",
+          "flags": [
+            "-b"
+          ]
+        },
+        {
+          "command": "set-hook",
+          "flags": [
+            "-p"
+          ]
+        },
+        {
+          "command": "set-option",
+          "flags": [
+            "-p"
+          ]
+        },
+        {
           "command": "wait-for",
           "flags": [
             "-E",
             "-F",
+            "-S",
             "-l",
             "-w"
           ]
@@ -38,10 +142,10 @@
       ],
       "error": "tmux.VersionTooLowError",
       "handling": "refuse",
-      "id": "program-lifetime",
-      "name": "Owned program lifetime",
+      "id": "program-owned",
+      "name": "Owned programs",
       "since": "3.8",
-      "summary": "Run a literal program and refuse owned input or destruction after its pane is respawned."
+      "summary": "Run a literal program in a pane the call owns until it exits, and report its status or signal and final screen; a wait-for -E witness refuses owned input or destruction after the pane is respawned."
     },
     {
       "apis": [

@@ -76,8 +76,13 @@ func (s Server) Capabilities(ctx context.Context) ([]CapabilityStatus, error) {
 	return capabilitiesForVersion(identity.version), nil
 }
 
+// retiredCapabilityIDs maps an ID a release of this module published to the
+// ID that replaced it, so a lookup by the old one says what to pass.
+var retiredCapabilityIDs = map[string]string{"program-lifetime": "program-owned"}
+
 // Capability looks up a feature ID on the connected daemon.
-// An unknown ID is rejected before probing. The query starts no server.
+// An unknown ID is rejected before probing, and the error for a retired ID
+// names its replacement. The query starts no server.
 func (s Server) Capability(ctx context.Context, id string) (CapabilityStatus, error) {
 	for index, record := range capabilityRegistry {
 		if record.ID == id {
@@ -88,7 +93,11 @@ func (s Server) Capability(ctx context.Context, id string) (CapabilityStatus, er
 			return statuses[index], nil
 		}
 	}
-	return CapabilityStatus{}, invalidServerCommandRequest("capabilities", "ID", id, "unknown capability")
+	reason := "unknown capability"
+	if replacement, retired := retiredCapabilityIDs[id]; retired {
+		reason = "unknown capability, replaced by " + replacement
+	}
+	return CapabilityStatus{}, invalidServerCommandRequest("capabilities", "ID", id, reason)
 }
 
 func capabilitiesForVersion(current Version) []CapabilityStatus {
@@ -153,18 +162,39 @@ const versionTooLowAPI = "tmux.VersionTooLowError"
 // manifest field; a feature may be available from that minimum.
 var capabilityRegistry = []capabilityRecord{
 	{
+		// Its release is program-owned's: no other API takes a literal argv.
 		ID: "program-argv", Name: "Literal program arguments",
-		Summary: "Pass an executable and literal arguments to a terminal process.",
-		Since:   MinimumSupportedVersion, Handling: handlingRefuse, Error: versionTooLowAPI,
+		Summary: "Pass an executable and literal arguments to a terminal process, with no shell reading them; the two APIs that take them start an owned program, so they need its release.",
+		Since:   "3.8", Handling: handlingRefuse, Error: versionTooLowAPI,
 		APIs:     []string{"tmux.Session.RunProgram", "tmux.Session.StartProgram"},
 		Commands: []capabilityCommand{{Command: "new-window"}, {Command: "respawn-pane"}},
 	},
 	{
-		ID: "program-lifetime", Name: "Owned program lifetime",
-		Summary: "Run a literal program and refuse owned input or destruction after its pane is respawned.",
+		ID: "program-owned", Name: "Owned programs",
+		Summary: "Run a literal program in a pane the call owns until it exits, and report its status or signal and final screen; a wait-for -E witness refuses owned input or destruction after the pane is respawned.",
 		Since:   "3.8", Handling: handlingRefuse, Error: versionTooLowAPI,
-		APIs:     []string{"tmux.Session.RunProgram", "tmux.Session.StartProgram"},
-		Commands: []capabilityCommand{{Command: "wait-for", Flags: []string{"-E", "-F", "-l", "-w"}}},
+		APIs: []string{"tmux.Session.RunProgram", "tmux.Session.StartProgram"},
+		// What a run and Running.Kill send, but for the target flag -t and
+		// the version probe that every gated call sends.
+		Commands: []capabilityCommand{
+			{Command: "attach-session", Flags: []string{"-f"}},
+			{Command: "capture-pane", Flags: []string{"-E", "-J", "-S", "-b"}},
+			{Command: "delete-buffer", Flags: []string{"-b"}},
+			{Command: "display-message", Flags: []string{"-p"}},
+			{Command: "if-shell", Flags: []string{"-F"}},
+			{Command: "kill-pane"},
+			{Command: "list-clients", Flags: []string{"-F"}},
+			{Command: "list-panes", Flags: []string{"-F", "-a"}},
+			{Command: "list-sessions", Flags: []string{"-F"}},
+			{Command: "list-windows", Flags: []string{"-F", "-a"}},
+			{Command: "new-window", Flags: []string{"-F", "-P", "-d", "-n"}},
+			{Command: "respawn-pane", Flags: []string{"-c", "-e", "-k"}},
+			{Command: "run-shell", Flags: []string{"-b"}},
+			{Command: "save-buffer", Flags: []string{"-b"}},
+			{Command: "set-hook", Flags: []string{"-p"}},
+			{Command: "set-option", Flags: []string{"-p"}},
+			{Command: "wait-for", Flags: []string{"-E", "-F", "-S", "-l", "-w"}},
+		},
 	},
 	{
 		ID:      "control-mode",

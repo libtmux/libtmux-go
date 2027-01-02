@@ -18,10 +18,60 @@ span modules, such as documentation, CI and release tooling, are listed here.
 
 ## Unreleased
 
+### tmux
+
+- `program-owned` replaces `program-lifetime` as the capability ID of
+  `Session.RunProgram` and `Session.StartProgram`, the ID the libtmux ports
+  share. `Server.Capability` no longer knows `program-lifetime`: callers must
+  pass `"program-owned"`, which `Server.Capabilities`, `capabilities.json` and
+  `VersionTooLowError.Feature` now report, and the error for the old ID names
+  the new one. It still requires tmux 3.8. (#352)
+- `Server.Capability(ctx, "program-argv")` now reads unsupported below tmux
+  3.8, and `capabilities.json` gives 3.8 as its `since` where it gave 3.3a.
+  `Session.RunProgram` and `Session.StartProgram`, the two APIs the entry
+  lists, already refused there, so only the report changes. (#352)
+- The `program-owned` entry of `Server.Capabilities` and `capabilities.json`
+  lists the tmux commands and flags that running and killing a program sends,
+  except the target flag `-t` and the version probe, `run-shell -C`. It listed
+  only `wait-for`. (#352)
+- `Session.StartProgram` and `Session.RunProgram` start an executable without
+  arguments through `env` instead of `/bin/sh`. Where that shell is bash, its
+  locale warning or trace no longer reaches the program's screen, and an
+  environment name such as `my.key` is no longer dropped. A name that begins
+  with `-` or contains `=` still starts through `sh`. A file the system refuses
+  to execute, such as a binary for another machine, gave status 126; `env` can
+  hand it to `/bin/sh` as a script, as tmux can for one with arguments. (#352)
+- `Session.StartProgram` and `Session.RunProgram` say in the error that a
+  user's hook failed, or for `set-option` and `set-hook` that the command or a
+  hook did, when that stops a start on a `Server` that is not bound to a
+  `Connection`. The error said only `new-window exited 1`. (#352)
+- `Running.Wait`, `Running.StreamTo`, `Session.Run` and `Session.RunProgram`
+  return a command's exit while something it started holds the terminal and
+  tmux has output left to read. On tmux 3.7 and later they waited until that
+  process ended or the context did. tmux sends no signal there, so they can
+  return about 6 seconds after the exit. `RunResult.Lines` also holds what the
+  other process wrote, which can push the command's own lines out. If a
+  `pipe-pane` command has yet to read all output, they wait for it until
+  shortly before the deadline or, without one, for 30 seconds. Before, that had
+  no limit. (#352)
+
 ### Documentation
 
 - Fix the release numbering in the package READMEs and release guide to cover
   all `0.x.y` versions. The workspace module uses `workspace/vX.Y.Z` tags.
+- `RunResult.Lines` now states that the end of a command's output can be
+  missing when the command exits right after writing, while `Status` and
+  `Signal` are exact, and that the lines are rendered text without colour.
+  The run-to-completion example keeps its program a second so its line is
+  shown. (#352)
+- `Running`, the contract and the run-to-completion example now state that a
+  run's own `pane-died` hook takes the place of a global one on its pane. (#352)
+- `Session.StartProgram` now documents that its executable resolves on the
+  `PATH` of the pane's environment, which `RunOptions.Environment` can set. It
+  said the tmux server's `PATH`. (#352)
+- `Running` and the run-to-completion example now state that a program's last
+  output can be missing from `RunResult.Lines` too, not only from an
+  observation's stream. (#352)
 
 ## v0.2.0, workspace/v0.2.0, mcp/v0.2.0 (2026-12-16)
 

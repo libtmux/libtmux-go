@@ -11,6 +11,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/libtmux/libtmux-go/tmux/internal/hangguard"
@@ -187,6 +188,124 @@ func (r *deadPaneRunner) Run(
 		return tmuxcmd.Result{ExitCode: -1}, ctx.Err()
 	}
 	return tmuxcmd.Result{}, nil
+}
+
+// openPaneRunner reports a command that runs for a while and then ends with
+// status 7 in a pane whose terminal tmux still holds open. Nothing signals it.
+// A pipe-pane command, if any, needs the time piped to read the output, and
+// tmux closes the pane after that.
+type openPaneRunner struct {
+	version Version
+	runs    time.Duration
+	piped   time.Duration
+	begun   time.Time
+}
+
+func (r *openPaneRunner) Run(ctx context.Context, request tmuxcmd.Request) (tmuxcmd.Result, error) {
+	switch {
+	case slices.Contains(request.Arguments, "-V"):
+		return tmuxcmd.Result{Stdout: []string{"tmux " + r.version.String()}}, nil
+	case isIdentityProbeRequest(request):
+		return tmuxcmd.Result{ExitCode: 1, Stderr: identityProbeStderr(
+			snapshotIdentityFields(), snapshotRowValues(r.version, nil),
+		)}, nil
+	case slices.Contains(request.Arguments, "list-panes"):
+		values := map[string]string{
+			"session_id": "$1", "window_id": "@1", "window_index": "0",
+			"pane_id": "%1", "pane_index": "0", "pane_dead": "0", "pane_tty": "/dev/pts/1",
+		}
+		if r.piped > 0 {
+			values["pane_pipe"] = "1"
+		}
+		if time.Since(r.begun) >= r.runs {
+			values["pane_dead_status"] = "7"
+		}
+		if r.piped > 0 && time.Since(r.begun) >= r.runs+r.piped {
+			values["pane_dead"] = "1" // up to 3.7c, pane_pipe stays 1
+		}
+		fields, err := formatFieldsFor("list-panes", r.version)
+		if err != nil {
+			return tmuxcmd.Result{}, err
+		}
+		return tmuxcmd.Result{RawStdout: framedSnapshotRecord(fields, snapshotRowValues(r.version, values))}, nil
+	case slices.Contains(request.Arguments, "wait-for"):
+		<-ctx.Done()
+		return tmuxcmd.Result{ExitCode: -1}, ctx.Err()
+	}
+	return tmuxcmd.Result{}, nil
+}
+
+// tmux does not call a pane dead, or signal its end, while something the
+// command started holds the terminal and tmux has output left to read. The
+// recorded status is the command's end all the same.
+func TestWaitForExitTakesARecordedEndOfALivePane(t *testing.T) {
+	for _, test := range []struct {
+		name           string
+		runs, deadline time.Duration
+		latest         time.Duration
+	}{
+		{"ended before the first look", 0, time.Hour, time.Second},
+		{"found at a later look", time.Minute, time.Hour, time.Minute + 5*time.Second + time.Second},
+		// The looks are further apart than the time left after this end.
+		{"found before the deadline", 40 * time.Second, time.Minute, time.Minute},
+		{"found right before the deadline", 59500 * time.Millisecond, time.Minute, time.Minute},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				runner := &openPaneRunner{version: mustParseVersion(t, "3.8"), runs: test.runs, begun: time.Now()}
+				server := serverWithRunner(runner)
+				running := &Running{
+					session: Session{server: server, sessionID: "$1"},
+					pane:    Pane{server: server, sessionID: "$1", windowID: "@1", paneID: "%1"},
+					channel: "open",
+				}
+				ctx, cancel := context.WithTimeout(t.Context(), test.deadline)
+				defer cancel()
+				err := running.waitForExit(ctx)
+				if took := time.Since(runner.begun); err != nil || took > test.latest {
+					t.Errorf("waitForExit() = %v after %v, want nil within %v", err, took, test.latest)
+				}
+			})
+		})
+	}
+}
+
+// tmux keeps an ended command's pane until its pipe-pane command has read all
+// output. Ending the wait sooner would remove the pane with the rest unread.
+func TestWaitForExitLeavesThePaneToItsPipe(t *testing.T) {
+	const never = 24 * time.Hour
+	for _, test := range []struct {
+		name             string
+		piped, deadline  time.Duration
+		earliest, latest time.Duration
+	}{
+		{"until it has read all", 20 * time.Second, 0, 20 * time.Second, 20*time.Second + 5*time.Second + time.Second},
+		{"for a limited time without a deadline", never, 0, pipeDrainLimit, pipeDrainLimit + 2*time.Second},
+		{"until shortly before a deadline", never, 2 * time.Minute, 2*time.Minute - 2*time.Second, 2*time.Minute - time.Second},
+		{"not at all once the deadline is near", never, time.Second, 0, time.Second - 100*time.Millisecond},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				runner := &openPaneRunner{version: mustParseVersion(t, "3.8"), piped: test.piped, begun: time.Now()}
+				server := serverWithRunner(runner)
+				running := &Running{
+					session: Session{server: server, sessionID: "$1"},
+					pane:    Pane{server: server, sessionID: "$1", windowID: "@1", paneID: "%1"},
+					channel: "piped",
+				}
+				ctx := t.Context()
+				if test.deadline > 0 {
+					var cancel context.CancelFunc
+					ctx, cancel = context.WithTimeout(ctx, test.deadline)
+					defer cancel()
+				}
+				err := running.waitForExit(ctx)
+				if took := time.Since(runner.begun); err != nil || took < test.earliest || took > test.latest {
+					t.Errorf("waitForExit() = %v after %v, want nil from %v to %v", err, took, test.earliest, test.latest)
+				}
+			})
+		})
+	}
 }
 
 // waitForExit reads its settle limit once. Reading it each pass shrinks it by
@@ -743,7 +862,7 @@ func TestManagedProgramReportsUnadoptedWitnessCloseFailure(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	capability, err := server.Capability(ctx, "program-lifetime")
+	capability, err := server.Capability(ctx, "program-owned")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -806,6 +925,33 @@ func TestProgramCaptureCleansPrivateDirectoryOnFailure(t *testing.T) {
 	}
 }
 
+func TestProgramArgumentsUsesAShellOnlyForNamesEnvMisreads(t *testing.T) {
+	binDir := t.TempDir()
+	env := filepath.Join(binDir, "env")
+	if err := os.WriteFile(env, nil, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	present := func(string) (os.FileInfo, error) { return os.Stat(env) }
+	missing := func(string) (os.FileInfo, error) { return nil, os.ErrNotExist }
+	for _, trial := range []struct {
+		executable string
+		arguments  []string
+		stat       func(string) (os.FileInfo, error)
+		want       []string
+	}{
+		{"cat", nil, present, []string{"/usr/bin/env", "cat"}},
+		{"cat", nil, missing, []string{env, "cat"}},
+		{"-dash", nil, present, []string{"/bin/sh", "-c", singletonProgramExec, "libtmux-program", "-dash"}},
+		{"./a=b/cat", nil, present, []string{"/bin/sh", "-c", singletonProgramExec, "libtmux-program", "./a=b/cat"}},
+		{"-dash", []string{"a=b"}, present, []string{"-dash", "a=b"}},
+	} {
+		got, err := programArguments(trial.executable, trial.arguments, []string{"PATH=" + binDir}, trial.stat)
+		if err != nil || !slices.Equal(got, trial.want) {
+			t.Errorf("programArguments(%q, %q) = %q, %v; want %q", trial.executable, trial.arguments, got, err, trial.want)
+		}
+	}
+}
+
 func TestResolveShellExecutableFallsBackToPath(t *testing.T) {
 	binDir := t.TempDir()
 	customShell := filepath.Join(binDir, "sh")
@@ -836,7 +982,7 @@ func TestResolveShellExecutableFallsBackToPath(t *testing.T) {
 		t.Fatalf("inherited server ResolveShell() = %q, want %q", inherited, customShell)
 	}
 
-	operands, err := programArguments("echo", nil, got)
+	operands, err := programArguments("echo", nil, []string{"PATH=" + binDir}, missingBinSh)
 	if err != nil {
 		t.Fatalf("programArguments() error = %v", err)
 	}

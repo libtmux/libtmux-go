@@ -690,7 +690,7 @@ Reference: [pkg.go.dev](https://pkg.go.dev/github.com/libtmux/libtmux-go/tmux),
 
 [`Session.RunProgram`][tmux-session-runprogram] runs an executable and literal
 arguments in a terminal window on tmux 3.8. Query
-[`Server.Capability`][tmux-server-capability] for `program-lifetime` first.
+[`Server.Capability`][tmux-server-capability] for `program-owned` first.
 [`Session.Run`][tmux-session-run] takes shell commands on tmux 3.3a or newer.
 A nonzero program exit status arrives in the result:
 
@@ -699,7 +699,9 @@ A nonzero program exit status arrives in the result:
 ```go
 // Given: ctx context.Context; session tmux.Session
 // The command runs with a terminal, so test -t holds where a pipe fails.
-command := "test -t 1 && echo stdout is a terminal; exit 3"
+// It stays a second after printing: tmux can lose what a program writes
+// right before it exits, while the exit status is exact.
+command := "test -t 1 && echo stdout is a terminal; sleep 1; exit 3"
 arguments := []string{"-c", command}
 result, err := session.RunProgram(ctx, "sh", arguments, tmux.RunOptions{})
 if err != nil {
