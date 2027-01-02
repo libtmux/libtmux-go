@@ -1078,10 +1078,18 @@ func TestStartGuardsSetupAndLaunchReceipt(t *testing.T) {
 		// the same exit status 7 so only start_command/receipt catches it).
 		mustRealCommand(t, server, "set-hook", "-g", "after-list-panes",
 			`if-shell -F -t ":fast" "#{pane_dead}" "respawn-pane -k -t :fast 'echo other; exit 7'"`)
-		result, err := session.Run(ctx, "echo mine; exit 7", tmux.RunOptions{WindowName: "fast"})
+		running, err := session.Start(ctx, "echo mine; exit 7", tmux.RunOptions{WindowName: "fast"})
 		mustRealCommand(t, server, "set-hook", "-gu", "after-list-panes")
-		if !errors.Is(err, tmux.ErrProgramReplaced) || len(result.Lines) != 0 {
-			t.Fatalf("Run() = (%+v, %v), want ErrProgramReplaced and no screen", result, err)
+		if !errors.Is(err, tmux.ErrProgramReplaced) || running != nil {
+			// A fast command can still exit after Start returned; either Start
+			// refuses it here or Wait refuses it without returning [other].
+			if err != nil {
+				t.Fatalf("Start() = (%v, %v), want (nil, ErrProgramReplaced)", running, err)
+			}
+			res, waitErr := running.Wait(ctx)
+			if !errors.Is(waitErr, tmux.ErrProgramReplaced) || len(res.Lines) != 0 {
+				t.Fatalf("Wait() = (%+v, %v), want ErrProgramReplaced and no screen", res, waitErr)
+			}
 		}
 		if live := len(mustRealCommand(t, server, "list-panes", "-a", "-F", "#{pane_id}").Stdout); live != 2 {
 			t.Fatalf("%d panes remain, want session pane and replacement", live)
@@ -1099,15 +1107,22 @@ func TestWaitPersistsReplacedAndGuardsBothStages(t *testing.T) {
 		defer cancel()
 		server := tmuxtest.NewServer(ctx, t)
 		session := mustRealSnapshot(t, server).Sessions()[0]
-		running, err := session.Start(ctx, "exec sleep 300", tmux.RunOptions{WindowName: "sticky"})
+		flag := filepath.Join(t.TempDir(), "second")
+		running, err := session.Start(ctx, "sh -c 'if [ -f "+flag+" ]; then echo other; sleep 0.4; exit 42; else sleep 300; fi'", tmux.RunOptions{WindowName: "sticky"})
 		if err != nil {
 			t.Fatal(err)
 		}
-		mustRealCommand(t, server, "respawn-pane", "-k", "-t", running.Pane().ID().String(), "echo other; sleep 0.4; exit 42")
+		if err := os.WriteFile(flag, []byte("1"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		// Bare respawn keeps pane_start_command identical, so once the
+		// replacement exits on 3.8+, only the persisted replaced flag stops a
+		// second Wait from returning exit 42 and removing the pane.
+		mustRealCommand(t, server, "respawn-pane", "-k", "-t", running.Pane().ID().String())
 		if _, err := running.Wait(ctx); !errors.Is(err, tmux.ErrProgramReplaced) {
 			t.Fatalf("first Wait() = %v, want ErrProgramReplaced", err)
 		}
-		time.Sleep(600 * time.Millisecond)
+		time.Sleep(700 * time.Millisecond)
 		if res, err := running.Wait(ctx); !errors.Is(err, tmux.ErrProgramReplaced) || res.Status == 42 {
 			t.Fatalf("second Wait() = (%+v, %v), want ErrProgramReplaced", res, err)
 		}
