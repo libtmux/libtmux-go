@@ -1015,6 +1015,34 @@ func TestWaitRefusesAPaneRespawnedWhileItIsRead(t *testing.T) {
 	}
 }
 
+// TestRunScreenContractAndCommandPunctuation checks that checkStillEnded
+// handles punctuation tmux's format parser interprets, and that RunResult.Lines
+// matches the documented plain-screen rendering contract.
+//
+//libtmux:real-tmux
+func TestRunScreenContractAndCommandPunctuation(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), hangguard.Wait)
+	defer cancel()
+	server := tmuxtest.NewServer(ctx, t)
+	session := mustRealSnapshot(t, server).Sessions()[0]
+
+	punctuated, err := session.Run(ctx, "printf 'ok'; : 'a:b{c},d#e' '#{==:1,1}'; sleep 0.2; exit 7", tmux.RunOptions{})
+	if err != nil {
+		t.Fatalf("punctuated Run error = %v", err)
+	}
+	if punctuated.Status != 7 || !slices.Equal(punctuated.Lines, []string{"ok"}) {
+		t.Fatalf("punctuated Run = %+v, want status 7 and [ok]", punctuated)
+	}
+
+	rendered, err := session.Run(ctx, "printf '\\033[31mred\\033[0m 雪 e\\xcc\\x81   \\n'; sleep 0.2", tmux.RunOptions{})
+	if err != nil {
+		t.Fatalf("rendered Run error = %v", err)
+	}
+	if rendered.Status != 0 || !slices.Equal(rendered.Lines, []string{"red 雪 e\u0301"}) {
+		t.Fatalf("rendered Run = %+v, want status 0 and [red 雪 e\\u0301]", rendered)
+	}
+}
+
 // paneProcesses returns the process ID of each live pane on server.
 func paneProcesses(t *testing.T, server tmux.Server) map[tmux.PaneID]string {
 	t.Helper()

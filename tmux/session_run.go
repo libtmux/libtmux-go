@@ -72,12 +72,17 @@ type RunResult struct {
 	// before reaping the child.
 	Signal os.Signal
 	// Lines is what the terminal showed when the command finished, its
-	// history included, without the blank lines tmux pads a screen with. A
-	// line the window's width wrapped is joined back into one, and each line
-	// ends at its last character that is not a space: a screen cannot tell
-	// spaces a program wrote from the blank cells after them. tmux keeps at
-	// most the session's history-limit lines above the screen, 2000 by
-	// default, so the start of a longer output is gone.
+	// history included, without the blank lines tmux pads a screen with.
+	// Capture runs without escape sequences, so colour and SGR attributes are
+	// dropped. Wide and combining cells, tabs, and line wraps follow tmux's
+	// rendered grid: wrapped lines are joined back into one, and each line
+	// ends at its last character that is not a space because a screen cannot
+	// tell spaces a program wrote from blank cells after them. Bytes that are
+	// not valid UTF-8 are passed through as tmux stored and rendered them.
+	// tmux keeps at most the session's history-limit lines above the screen,
+	// 2000 by default, so the start of a longer output is gone. Output
+	// printed immediately before exit can be missing, and removing the pane
+	// cuts any unread output still waiting for a user's pipe-pane command.
 	Lines []string
 	// Pane is the pane the command ran in. It is live only when the run kept
 	// its window.
@@ -194,7 +199,11 @@ func (s Session) RunProgram(ctx context.Context, executable string, arguments []
 }
 
 // StartProgram starts an executable with literal arguments and returns its owner.
-// The executable resolves on the tmux server's PATH in the requested directory.
+// The executable runs in the requested directory and environment; because
+// StartProgram launches through a control client attached to the session,
+// PATH in [RunOptions.Environment] overrides the session's PATH
+// (https://github.com/tmux/tmux/blob/3.8/spawn.c#L418-L422,
+// https://github.com/tmux/tmux/blob/3.8/spawn.c#L544-L552).
 // Arguments are copied before I/O; NUL and an empty executable fail before
 // creation. A singleton uses /bin/sh (or sh resolved from PATH when /bin/sh is
 // absent) with a fixed positional exec script. Argument values never become
@@ -280,7 +289,9 @@ func programArguments(executable string, arguments []string, singletonShell stri
 //
 // A session bound to a [Connection] can Start: [Running.Wait] holds a control
 // client of its own, not a lane, so [Running.Kill] and every other command stay
-// available while it waits.
+// available while it waits. On an unbound subprocess server, tmux replaces
+// PATH with the unattached client's PATH
+// (https://github.com/tmux/tmux/blob/3.8/spawn.c#L418-L422).
 func (s Session) Start(
 	ctx context.Context,
 	command string,
@@ -742,11 +753,10 @@ func emptied(pane Pane) bool {
 }
 
 // awaitDeathSignal hands a wait that found the pane finished back to tmux's
-// own signal, which says more: tmux sends it once it has finished with the
-// pane's terminal, and the last of what the command printed reaches the screen
-// on the way there. The liveness check is there to notice a signal that never
-// comes, not to answer ahead of one that is on its way, so it gives up only
-// after a delay no healthy pane needs.
+// own signal, which arrives once tmux has finished with the pane's terminal
+// and the last of what the command printed has reached the screen. The
+// liveness check catches a lost signal, so it waits out a short delay before
+// answering.
 func awaitDeathSignal(ctx context.Context, signaled <-chan error) error {
 	timer := time.NewTimer(signalHandoverDelay)
 	defer timer.Stop()
@@ -955,9 +965,9 @@ func captureFinishedScreen(ctx context.Context, pane Pane, owned bool) (lines []
 // The stream is what tmux pushed, which is not quite everything: output the
 // command printed before StreamTo opened its observation may or may not be in
 // it, and tmux can drop a line printed with nothing between it and the
-// command's exit. [RunResult.Lines] is a screen capture rather than a
-// notification stream and remains the authoritative record of what the command
-// showed. Streaming needs a control client, which a [Connection]-bound value
+// command's exit. [RunResult.Lines] is a final screen capture rather than a
+// notification stream; output printed right before exit may still be missing.
+// Streaming needs a control client, which a [Connection]-bound value
 // does not have, so it returns [ErrConnectionRequiresProcess] there before
 // waiting and leaves the command running; Wait alone does not.
 func (r *Running) StreamTo(
@@ -1117,17 +1127,21 @@ func (r *Running) Kill(ctx context.Context) error {
 }
 
 // killCommand returns the shell job that signals process, the one pane was
-// given at the start. tmux expands the formats in it for the pane it resolved,
-// which is the target client's active pane once pane is gone. The cases are:
+// given at the start. tmux lets run-shell continue past a missing target
+// (https://github.com/tmux/tmux/blob/3.8/cmd-run-shell.c#L51) and expands
+// formats for the target client's active pane
+// (https://github.com/tmux/tmux/blob/3.8/format.c#L7015-L7020). The cases are:
 //
 //   - The pane prints the ID and its terminal is open, so the process or
 //     something it started still runs.
 //   - The pane prints the ID of a process that closed its terminal or ended,
 //     as tmux does before 3.8. The ID must belong to a child of the server, or
 //     to no process, where the signal still reaches the rest of the group.
-//   - The pane prints no ID, and tmux has collected no exit since the pane's
-//     last respawn. Another client may have made that respawn, and one whose
-//     fork failed leaves the same, so only a child of the server will do.
+//   - The pane prints no ID (from 3.8 once its terminal closes,
+//     https://github.com/tmux/tmux/blob/3.8/format.c#L2580-L2585), and tmux has
+//     collected no exit since the pane's last respawn. Another client may have
+//     made that respawn, and one whose fork failed leaves the same, so only a
+//     child of the server will do.
 //
 // A pane without a terminal name was emptied and holds no process any more.
 // It names /bin/sh because tmux 3.5 runs jobs in the user's default shell. The
@@ -1135,7 +1149,7 @@ func (r *Running) Kill(ctx context.Context) error {
 func killCommand(pane PaneID, process int) string {
 	id, pid := pane.String(), strconv.Itoa(process)
 	return `/bin/sh -c 'p=; while read -r k v; do [ "$k" = PPid: ] && p=$v; done 2>/dev/null </proc/` + pid + `/status; ` +
-		`[ "$p" ] || p=$(echo $(ps -o ppid= -p ` + pid + `)); ` +
+		`[ "$p" ] || p=$(echo $(ps -o ppid= -p ` + pid + ` 2>/dev/null)); ` +
 		`case "#{pane_id}/#{pane_pid}/#{?pane_tty,#{pane_dead},}/$p" in ` +
 		id + "/" + pid + "/0/*|" + id + "/" + pid + "/1/|" + id + "/" + pid + "/1/#{pid}|" + id + "//0/#{pid}) " +
 		"kill -s KILL -- -" + pid + " 2>/dev/null;; esac; true'"
