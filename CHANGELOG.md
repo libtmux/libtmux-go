@@ -53,7 +53,7 @@ span modules, such as documentation, CI and release tooling, are listed here.
 - A start no longer fails, and leaves a window running `cat`, because an
   `after-new-window` hook printed the library's line for another pane.
 - `Running.Wait` and `Session.Run` now return `ErrProgramReplaced` and leave the
-  window if another client respawned the pane of a `Session.Start` or
+  pane if another client respawned the pane of a `Session.Start` or
   `Session.Run` command before `waitForExit` noticed exit, or after it ended
   and before the result was read, including a replacement that exits in the
   same second. Once reported, `ErrProgramReplaced` persists on the `Running`
@@ -63,10 +63,13 @@ span modules, such as documentation, CI and release tooling, are listed here.
   placeholder's random command name, requires `|END` on placeholder receipts,
   and checks the launched `pane_start_command` and PID from `processReceipt`
   before recording `Running.Pane`.
-- `Running.Wait` and `Session.Run` no longer impose a 10s `finishLimit` or 2s
-  cleanup timeout that could kill clients during slow printing `after-*` hooks
-  on tmux before 3.8, and now remove only the run's own pane via `kill-pane`
-  (preserving user panes joined into its window).
+- `Running.Wait`, `Session.Start` and `Session.Run` no longer impose a 10s
+  `finishLimit` or 2s cleanup timeout (including placeholder cleanup) on
+  tmux before 3.8, preventing client-kill crashes during slow printing
+  `after-*` hooks, and now remove only the run's own pane via `kill-pane`
+  (preserving user panes joined into its window). Managed programs
+  (`StartProgram` / `RunProgram`, tmux 3.8+) keep their 10s completion and 2s
+  cleanup bounds so a hung capture still releases its witness client.
 - `Running.Wait` now returns a recorded exit status or signal even while a
   nonstop-writing background child keeps `pane_dead=0`, waiting only for a
   user's `pipe-pane` (`pane_pipe=1` and `pane_dead=0`, up to 30 seconds without

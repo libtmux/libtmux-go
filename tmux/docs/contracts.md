@@ -283,7 +283,7 @@ or cleanup, that state persists on the handle so later calls keep refusing and
 leave the replacement alone. For a `Start` or `Run` command, `Wait` also
 returns it if another client respawned the pane before `waitForExit` noticed
 exit or between status read and capture (including a replacement that exits in
-the same second), and leaves the window. Owned input and destructive operations
+the same second), and leaves the pane. Owned input and destructive operations
 refuse and preserve the replacement. Once `Wait` releases the witness, input
 authority is gone. A partial `Running` may accompany a launch error; an owning
 run's partial result names its intended pane when known. Inspect that pane
@@ -304,7 +304,8 @@ retains the pane. For `Start` and `Run`, completion runs on
 outcome or removing the pane never kills a client ahead of the caller's
 deadline (preventing the printing-hook crash on tmux before 3.8). Managed
 programs (`StartProgram` / `RunProgram`, tmux 3.8+) keep a 10-second completion
-bound so a hung capture still releases the witness client. Completion releases observation even
+bound and 2-second cleanup bounds so a hung capture still releases the witness
+client. Completion releases observation even
 if capture or pane removal fails. A removal error names the pane and
 accompanies the primary error. An application may survive closing the pane's
 terminal if it ignores terminal hangup. Use `StartProgram`, explicit `Kill`,
@@ -346,7 +347,7 @@ the server has an `after-list-panes` hook.
 | Respawned between status read and capture (incl. same second) | `ErrProgramReplaced` | `ErrProgramReplaced` | Replacement left alone |
 | Owned pane gone when `Kill` runs | `ErrProgramReplaced` | `nil` (no-op) | Other panes untouched |
 | No PID reported at start when `Kill` runs | error (unknown PID) | error (unknown PID) | Nothing signalled |
-| Canceled `Wait` | `context.Canceled`; handle stays usable | `context.Canceled`; `Run` removes window | `Start` leaves window for retry |
+| Canceled `Wait` | `context.Canceled`; handle stays usable | `context.Canceled`; `Run` removes pane | `Start` leaves pane for retry |
 
 ### Output and screen contract
 

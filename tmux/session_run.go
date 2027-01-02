@@ -29,7 +29,7 @@ var errProcessUnknown = errors.New("tmux reported no process ID for the command"
 // RunOptions configures [Session.Run], [Session.Start], [Session.RunProgram]
 // and [Session.StartProgram]. Its zero value
 // runs the command in a window tmux names, in the session's default directory
-// and environment, and removes that window once the command has finished.
+// and environment, and removes its pane (and window when last) once finished.
 type RunOptions struct {
 	// WindowName names the window the command runs in; empty lets tmux choose.
 	WindowName string
@@ -135,10 +135,10 @@ func (reportedSignal) Signal() {}
 // widens from a quarter second in case that signal is lost: it needs no tmux
 // binary on the command's PATH and returns as the process exits. A command
 // that never exits holds Run until ctx ends. If Run fails after tmux returns
-// the window ID, it attempts to remove that window regardless of
+// the window ID, it attempts to remove its pane regardless of
 // [RunOptions.Keep], except after [ErrProgramReplaced]: the pane then holds
-// what another client put there. If removal fails, the error names the window
-// ID alongside the original cause. Use [Session.Start] and [Running.Wait]
+// what another client put there. If removal fails, the error names the pane ID
+// (or window ID for placeholder creation failures) alongside the original cause. Use [Session.Start] and [Running.Wait]
 // separately to retry a failed wait or clean up the window yourself.
 // [Server.RunShell] runs a command with no pane at all.
 //
@@ -286,10 +286,10 @@ func programArguments(executable string, arguments []string, singletonShell stri
 // compatibility help. [Running.Wait] stops a pipe Start installed once the
 // outcome is read, whether or not Keep leaves the window itself in place.
 //
-// If startup fails after tmux returns the window ID, Start attempts to
-// remove that window. A removal failure names the window ID and is joined
-// to the startup error. After a successful Start, the window stays in place
-// until Wait removes it or the caller removes it.
+// If startup fails after tmux returns the pane ID, Start attempts to remove
+// its pane (preserving panes added by others). A removal failure names the pane
+// or window ID and is joined to the startup error. After a successful Start,
+// the pane stays in place until Wait removes it or the caller removes it.
 //
 // A session bound to a [Connection] can Start: [Running.Wait] holds a control
 // client of its own, not a lane, so [Running.Kill] and every other command stay
@@ -571,8 +571,9 @@ func (r *Running) Pane() Pane {
 
 // Wait blocks until the command exits, on tmux's own wait-for signal backed by
 // a widening liveness check, and reports its exit status and what its terminal
-// showed. Unless [RunOptions.Keep] was set, Start removes its window and
-// StartProgram removes its owned pane, preserving panes added by others.
+// showed. Unless [RunOptions.Keep] was set, Start and StartProgram remove
+// the run's own pane, preserving panes added by others (the window disappears
+// when its last pane is removed).
 // A command whose process tmux never reaps has no outcome to report, and
 // Wait ends with [ErrOutcomeUnrecorded] rather than the zero status that would
 // make a failed command look successful. A removal failure names the window
@@ -587,7 +588,7 @@ func (r *Running) Pane() Pane {
 // same completion. The outcome is read once, as soon as any call sees the
 // command end, on a context no caller's cancellation reaches, because from
 // then on it belongs to every caller. A call whose context ends first reports
-// that context and leaves the window alone; a later call gets the outcome.
+// that context and leaves the pane alone; a later call gets the outcome.
 //
 // On a [Connection]-bound session the wait holds a control client of its own
 // rather than a lane, and ending it closes that client. Closing the
@@ -1146,7 +1147,7 @@ func captureFinishedScreen(ctx context.Context, pane Pane, owned bool) (lines []
 // StreamTo copies what the command prints into destination as it prints it and
 // then reports how it ended, so following a command and collecting its outcome
 // are one blocking call rather than a goroutine the caller writes. It returns
-// exactly what [Running.Wait] returns and, like Wait, removes the window unless
+// exactly what [Running.Wait] returns and, like Wait, removes the pane unless
 // [RunOptions.Keep] was set. Normal writers such as [bytes.Buffer] need no
 // caller synchronization: once ctx cancels, StreamTo gates destination and
 // allows an in-flight non-stalled Write to finish before returning. If a
