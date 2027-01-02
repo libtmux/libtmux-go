@@ -93,8 +93,9 @@ type RunResult struct {
 	//
 	// Lines is the text tmux rendered, not the bytes written: colour and
 	// other attributes are dropped, a carriage return overwrites the line it
-	// is on, and a byte that is not valid UTF-8 reads as U+FFFD from tmux
-	// 3.6 and is dropped before it.
+	// is on, wide characters and combining marks are kept, tabs stay literal
+	// from tmux 3.6 and become spaces before it, and a byte that is not
+	// valid UTF-8 reads as U+FFFD from tmux 3.6 and is dropped before it.
 	Lines []string
 	// Pane is the pane the command ran in. It is live only when the run kept
 	// its window.
@@ -769,14 +770,13 @@ func outcomeRecorded(pane Pane) bool {
 	return ok
 }
 
-// awaitDeathSignal hands a wait that found the command ended back to tmux's
-// own signal, which says more: tmux sends it once it has finished with the
-// pane's terminal, and the last of what the command printed reaches the screen
-// on the way there. The liveness check is there to notice a signal that never
-// comes, not to answer ahead of one that is on its way, so it gives up only
-// after a delay no healthy pane needs, counted from when the wait found the end
-// at ended, or after half of what ctx has left. The other half is for reading
-// the outcome, which can still miss the deadline.
+// awaitDeathSignal gives tmux's own signal a short grace period after the
+// liveness check finds the command ended. tmux sends that signal once it has
+// finished with the pane's terminal, so the last of what the command printed
+// reaches the screen between the two. The wait gives up after a delay no
+// healthy pane needs, counted from ended, or after half of what ctx has left,
+// leaving the other half to read the outcome (which can still miss the
+// deadline).
 func awaitDeathSignal(ctx context.Context, signaled <-chan error, ended time.Time) error {
 	limit := signalHandoverDelay - time.Since(ended)
 	if deadline, ok := ctx.Deadline(); ok {
@@ -1038,9 +1038,10 @@ func awaitWriterStop(stopped <-chan struct{}) {
 // Kill runs through [Server.RunShell] with the pane as its target, so tmux
 // resolves the process group id itself, at the moment it runs, on whatever
 // host the server is on, rather than trusting a process id this program read
-// earlier. A pane that no longer exists makes that id resolve empty and Kill
-// a no-op; Kill reports only whether tmux could dispatch the request, not
-// whether a process still existed to receive it.
+// earlier. Kill reports only whether tmux could dispatch the request, not
+// whether a process still existed to receive it. If the pane no longer exists
+// while another client is attached, tmux can expand #{pane_pid} for that
+// client's active pane on this branch (see libtmux-go issue 354).
 //
 // A StartProgram owner first consumes its pending generation witness in the
 // same daemon command group. Respawn or lost observation returns ErrProgramReplaced.
