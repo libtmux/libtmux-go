@@ -532,9 +532,10 @@ func (r *Running) wait(ctx context.Context) runOutcome {
 	r.finishing.Do(func() {
 		r.exited.Store(true)
 		go func() {
-			finishCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishLimit)
-			defer cancel()
-			outcome := r.finish(finishCtx)
+			// Let tmux finish reading the outcome without a library-chosen
+			// timeout: stopping a client during a printing after-hook ends the
+			// tmux server on 3.5 to 3.7c.
+			outcome := r.finish(context.WithoutCancel(ctx))
 			r.mu.Lock()
 			r.completion = outcome
 			r.mu.Unlock()
@@ -548,10 +549,6 @@ func (r *Running) wait(ctx context.Context) runOutcome {
 		return runOutcome{err: fmt.Errorf("wait for command: %w", context.Cause(ctx))}
 	}
 }
-
-// finishLimit bounds reading an ended command's outcome: a handful of tmux
-// commands, which only a server that has stopped answering takes this long.
-const finishLimit = 10 * time.Second
 
 // finishedSignal returns the channel closed once the outcome is stored.
 func (r *Running) finishedSignal() chan struct{} {
@@ -811,9 +808,7 @@ func (r *Running) finish(ctx context.Context) (outcome runOutcome) {
 			// so it runs on every path out of this function, not only the one
 			// that reads the outcome cleanly.
 			if r.installedPipe {
-				stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
-				defer cancel()
-				_ = r.pane.Pipe(stopCtx, PipePaneRequest{})
+				_ = r.pane.Pipe(ctx, PipePaneRequest{})
 			}
 			return
 		}
