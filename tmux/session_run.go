@@ -175,8 +175,12 @@ func waitForRun(ctx context.Context, running *Running, err error) (RunResult, er
 		return result, errors.Join(waitErr, running.remove(cleanupCtx))
 	}
 	outcome := running.wait(ctx)
+	// Skip retry while finish() may still be running, so a 1-lane Connection
+	// cannot deadlock waiting for the lane finish() holds.
 	if !outcome.windowRemoved && !running.replaced.Load() && !errors.Is(outcome.err, ErrProgramReplaced) && (outcome.err != nil || outcome.cleanupErr != nil) {
-		outcome.cleanupErr = removeRunPane(ctx, running.pane)
+		if !running.exited.Load() || running.isFinished() {
+			outcome.cleanupErr = removeRunPane(ctx, running.pane)
+		}
 	}
 	return outcome.result, withRunCleanupError(outcome.err, outcome.cleanupErr)
 }
@@ -647,6 +651,22 @@ func (r *Running) finishedSignal() chan struct{} {
 		r.finished = make(chan struct{})
 	}
 	return r.finished
+}
+
+// isFinished reports whether finish() has stored the outcome and returned.
+func (r *Running) isFinished() bool {
+	r.mu.Lock()
+	finished := r.finished
+	r.mu.Unlock()
+	if finished == nil {
+		return false
+	}
+	select {
+	case <-finished:
+		return true
+	default:
+		return false
+	}
 }
 
 // outcome returns the stored outcome as a copy the caller owns.
